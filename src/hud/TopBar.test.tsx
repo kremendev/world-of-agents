@@ -205,6 +205,96 @@ describe("the HUD's top bar (4d.2)", () => {
       expect(screen.getByRole('button', { name: 'New task' })).toHaveFocus();
     });
 
+    describe('the open task input (Dima, 2 Dec)', () => {
+      const top = (props: Partial<Parameters<typeof TopBar>[0]> = {}) => (
+        <TopBar
+          version="4.0.1"
+          mode={{ kind: 'demo', label: 'Demo' }}
+          office={INITIAL_OFFICE}
+          runText={null}
+          ledger={null}
+          demo={controls()}
+          rooms={rooms}
+          {...props}
+        />
+      );
+      /** A phone, "New task" pressed before the run has its tasks, a draft typed. */
+      const writing = () => {
+        undo = stubLayout(360, 800);
+        const { rerender } = render(top());
+        fireEvent.click(screen.getByRole('button', { name: 'New task' }));
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Build a lo' } });
+        return rerender;
+      };
+
+      it("stays open when the run's first task arrives, the draft and the focus with it, and still sends", () => {
+        const rerender = writing();
+        const input = screen.getByRole('textbox');
+        const demo = controls();
+        rerender(top({ office: three, demo }));
+        expect(screen.getByRole('textbox')).toBe(input);
+        expect(input).toHaveValue('Build a lo');
+        expect(input).toHaveFocus();
+        expect(screen.queryByRole('group', { name: 'Demo run' })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+        expect(demo.onSend).toHaveBeenCalledWith('Build a lo');
+        expect(screen.queryByRole('textbox')).toBeNull();
+      });
+
+      it.each(['Esc', 'its close button'])(
+        'closed by %s with tasks there, stays closed after Restart',
+        (by) => {
+          const rerender = writing();
+          const demo = controls();
+          rerender(top({ office: three, demo }));
+          if (by === 'Esc') fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
+          else fireEvent.click(screen.getByRole('button', { name: 'Close the task input' }));
+          expect(screen.queryByRole('textbox')).toBeNull();
+          fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
+          expect(demo.onRestart).toHaveBeenCalledOnce();
+          // the restarted run has no tasks yet: "New task" is there again, its input isn't
+          rerender(top({ demo }));
+          expect(screen.getByRole('button', { name: 'New task' })).toBeInTheDocument();
+          expect(screen.queryByRole('textbox')).toBeNull();
+        },
+      );
+
+      it.each([
+        ['playing', 'Pause'],
+        ['paused', 'Play'],
+        // Play is disabled then, so it can't take the focus
+        ['ended', 'Restart'],
+      ] as const)('closed with tasks there and the run %s, gives the focus to %s', (status, name) => {
+        const rerender = writing();
+        rerender(top({ office: three, demo: controls(status) }));
+        fireEvent.click(screen.getByRole('button', { name: 'Close the task input' }));
+        expect(screen.queryByRole('button', { name: 'New task' })).toBeNull();
+        expect(screen.getByRole('button', { name })).toHaveFocus();
+      });
+
+      it("goes with the demo, and doesn't come back with it", () => {
+        const rerender = writing();
+        rerender(top({ demo: null }));
+        expect(screen.queryByRole('textbox')).toBeNull();
+        rerender(top());
+        expect(screen.getByRole('button', { name: 'New task' })).toBeInTheDocument();
+        expect(screen.queryByRole('textbox')).toBeNull();
+      });
+
+      it("goes with the phone's layout, and doesn't come back with it", () => {
+        const rerender = writing();
+        undo();
+        undo = stubLayout(800, 800);
+        rerender(top({ office: three }));
+        expect(screen.queryByRole('textbox')).toBeNull();
+        undo();
+        undo = stubLayout(360, 800);
+        rerender(top());
+        expect(screen.getByRole('button', { name: 'New task' })).toBeInTheDocument();
+        expect(screen.queryByRole('textbox')).toBeNull();
+      });
+    });
+
     it('has no "New task" once the run has its tasks, nor in a wider window, where the input shows as before', () => {
       undo = stubLayout(400, 800);
       const { unmount } = bar({ rooms });

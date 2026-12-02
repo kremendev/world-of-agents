@@ -365,7 +365,9 @@ the Demo, Live, needs-you, the Team page, the fallback, reduced motion and the s
 **4.0.1** (Dima, 21 Nov): the raised-hand clip (CLIP, once Dima's files are there); a shorter Demo top bar on phones
 (10.81rem now); README picture 2's small Reviewer. Built 26 Nov (items 1 to 3 below, in the log); the clip wasn't there.
 
-**4.0.2**: the raised-hand clip (CLIP), once Dima's files are in `D:\Dev\assets\world-of-agents\tripo\raise-hand\`.
+**4.0.2**: the raised-hand clip (CLIP), once Dima's files are in `D:\Dev\assets\world-of-agents\tripo\raise-hand\`;
+keep the demo input while it has text or focus, desktop (Dima, 2 Dec: the desktop bar's input also disappears once the
+first task arrives, since 4.0.0).
 
 The apprentice figures (B); more clips (read, the keyboard smash, spar, drink, hammer, paint) through 4e's checks; the
 crease-lines render for Dima; the scrying orb's flat look; frame-time tuning from T's numbers.
@@ -882,3 +884,14 @@ crease-lines render for Dima; the scrying orb's flat look; frame-time tuning fro
   projects to v4.0.0: `claude plugin marketplace remove` says it deletes the plugin's data; the pane's store
   (`~/.claude/plugins/store/world-of-agents_world-of-agents-*.json`, last written 20 Nov) was still there after it, so
   the "This PC" count and mute stay, which the notes say. No tag.
+- **4.0.1, New task stays open (Dima, 2 Dec).** The phone's task input closed by itself when the run's first task
+  arrived, about 4 s after opening it in the demo's first seconds: the draft lost, the focus on the body; and after
+  Restart it opened again by itself, since its flag (`writing`) was never reset. Now only its close button, Esc or Send
+  closes it (`open = writing && phone && demo`), and it is reset when the phone's layout or the demo goes. Closing it
+  gives the focus to New task if it is there, else to Play or Pause. Choice the brief doesn't cover: once the run has
+  ended Play is disabled and can't take the focus, so Restart takes it. Why: the same bug otherwise (the focus on the
+  body), and Restart is the one control that works then. Eight tests in TopBar.test.tsx, all failing on db1b98a; eleven
+  planted bugs in the throwaway worktree, all caught, and five older ones on these lines again. In Edge on the bundled
+  page at 360 and 400: the input open with its draft and the focus for 60 s of the run (5.88rem), Esc giving the focus
+  to Pause, closed after Restart, Send giving the focus to New task, closed for good by a wider window or Live; no
+  console errors. Shots: `D:\Dev\scratch\t-shots-401\newtask-*.png`. The desktop bar's input is 4.0.2's (Later).

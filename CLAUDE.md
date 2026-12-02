@@ -1355,5 +1355,6 @@ mode, and the minimum Claude Code version is 2.1.312, the oldest measured with t
     item 1 done, the phone's Demo top bar in one row of controls under the title, 7.34rem; item 2 done, Follow an
     ordinary button while off; item 3 done, README picture 2 close in on the Reviewer at its Library desk; the
     raised-hand clip's files weren't there, so it moves to 4.0.2. v4.0.1 is prepared, not tagged (plugin.json 4.0.1,
-    docs/release-notes/v4.0.1.md, its checklist v4.0.1-check.md, README pins on #v4.0.1). Waits for Dima: his check,
-    then the tag.
+    docs/release-notes/v4.0.1.md, its checklist v4.0.1-check.md, README pins on #v4.0.1). On 2 Dec the phone's New task
+    was fixed (it closed by itself, draft lost, when the run's first task arrived, and opened again after Restart); the
+    desktop bar's input is 4.0.2's. Waits for Dima: his check, then the tag.

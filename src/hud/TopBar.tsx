@@ -206,11 +206,18 @@ export function TopBar({
   const chip = mode.kind ? MODE_CHIP[mode.kind] : undefined;
   const playing = demo?.status === 'playing';
   // On a phone the demo's task input waits behind "New task" and opens in place of the controls (4.0.1, Dima's brief:
-  // the bar at 7.5rem or less); closing it, by its button, Esc or sending, puts the focus back on "New task".
-  const asking = phone && demo !== null && tasks.length === 0;
+  // the bar at 7.5rem or less). Its button, Esc and sending close it, never the run's first task arriving (Dima, 2 Dec);
+  // the focus then goes to "New task" if it is there, else to Play or Pause, or to Restart once the run has ended (Play
+  // is disabled then and can't take it).
+  const canWrite = phone && demo !== null;
+  const asking = canWrite && tasks.length === 0;
   const [writing, setWriting] = useState(false);
-  const open = writing && asking;
+  // it goes with the phone's layout or the demo, and doesn't come back with them
+  if (writing && !canWrite) setWriting(false);
+  const open = writing && canWrite;
   const newTask = useRef<HTMLButtonElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const restart = useRef<HTMLButtonElement>(null);
   const refocus = useRef(false);
   const closeWriting = () => {
     setWriting(false);
@@ -219,7 +226,7 @@ export function TopBar({
   useEffect(() => {
     if (!refocus.current) return;
     refocus.current = false;
-    newTask.current?.focus();
+    (newTask.current ?? (toggle.current?.disabled ? restart.current : toggle.current))?.focus();
   });
 
   const run = (
@@ -324,6 +331,7 @@ export function TopBar({
                 icon={playing ? 'pause' : 'play'}
                 onClick={playing ? demo.onPause : demo.onPlay}
                 disabled={demo.status === 'ended'}
+                buttonRef={toggle}
               />
             ) : (
               <>
@@ -347,7 +355,7 @@ export function TopBar({
               onClick={demo.onNext}
               disabled={demo.status !== 'playing'}
             />
-            <IconButton label="Restart" icon="restart" onClick={demo.onRestart} />
+            <IconButton label="Restart" icon="restart" onClick={demo.onRestart} buttonRef={restart} />
             {asking && (
               <IconButton label="New task" icon="add" onClick={() => setWriting(true)} buttonRef={newTask} />
             )}
