@@ -268,8 +268,10 @@ docs/             v3-brief.md (the v3 plan and milestones), v3-spike.md (milesto
                   v4.0-plan.md (the Forge Keep in 3D: waits for Dima's review), step3-brief.md (v1 step 3 brief), v2-brief.md (the v2 plan, run
                   table and security controls), v2-hooks.md (real hook payload fields and what send.mjs forwards), media/ (the README's
                   two pictures of the keep, from a replay of run 3's redacted fixtures, D22), release-notes/ (v3.0.0.md, v3.0.1.md: each
-                  GitHub release's text, written before the tag), ASSETS.md (v4's models: Dima's, all rights reserved,
-                  not under the MIT licence, which covers the code only; never relicense them)
+                  GitHub release's text, written before the tag), CHANGELOG.md (what each version from v3 on brought; the
+                  README describes the current one only), SAFETY.md (the details behind the README's "What it never
+                  does": what send.mjs sends, the guard, the pane, the debug switch), ASSETS.md (v4's models: Dima's, all
+                  rights reserved, not under the MIT licence, which covers the code only; never relicense them)
 ```
 
 ## How the hall is drawn
@@ -709,6 +711,10 @@ the HUD's is Dima's approved mockup in docs/v4-build-plan.md. The same rule hold
   same name, so nothing loads twice (tested for milestone 0, with hooks counted and a real hall). Don't add a warning.
 - `version` in `plugin.json` pins installs: people on GitHub get a new copy only when that string changes. Change it with
   every release. A marketplace added from a local folder loads `plugin/` in place, so it ignores the version.
+- Each release also adds its entry at the top of `docs/CHANGELOG.md` (with any setup step after updating) and moves the
+  README's "This README describes vX" line and the `#vX` pins: the README's Get started step 1 and Updating, and
+  plugin/README.md. No version history goes on the README, and a change to the guard, the hook script, the pane or what
+  is written where goes into `docs/SAFETY.md` too.
 - The team editor (v3.4c, T8, Dima's decision) is the one way the hall's page writes anything. From v3.9 a key comes with
   the folder of the pane's session, and its session cookie stays bound to that project (`keys.ts` `projectOf()`): the page
   reads and changes that project's team, its notes and the PC's library, and nothing it sends can name another project
@@ -1363,4 +1369,6 @@ mode, and the minimum Claude Code version is 2.1.312, the oldest measured with t
     hall). v4.0.1 is released (3 Dec): `release:check` passed, tag `v4.0.1` on `3fd4f12`, main fast-forwarded to it, the
     GitHub release from docs/release-notes/v4.0.1.md; an install from the README's pinned `#v4.0.1` line in a throwaway
     config reports 4.0.1 and its cache is `plugin/` as tagged, and the Pages demo shows v4.0.1. His projects woa-test
-    and woa-v3-test moved to it (3 Dec). Next: 4.0.2 (the plan's Later).
+    and woa-v3-test moved to it (3 Dec). The README was reworked for new users (3 Dec, Dima's draft, its facts checked
+    against the code and real runs): Get started near the top, the version history in docs/CHANGELOG.md, the safety
+    details in docs/SAFETY.md; main fast-forwarded to it, docs only. Next: 4.0.2 (the plan's Later).

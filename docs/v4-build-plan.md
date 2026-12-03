@@ -367,7 +367,9 @@ the Demo, Live, needs-you, the Team page, the fallback, reduced motion and the s
 
 **4.0.2**: the raised-hand clip (CLIP), once Dima's files are in `D:\Dev\assets\world-of-agents\tripo\raise-hand\`;
 keep the demo input while it has text or focus, desktop (Dima, 2 Dec: the desktop bar's input also disappears once the
-first task arrives, since 4.0.0); Play demo and Back to live drop the focus to body (360 and 1440).
+first task arrives, since 4.0.0); Play demo and Back to live drop the focus to body (360 and 1440);
+setup-team and the pane say "Its guild leads still work" on a PC with no team at all, which is false; the guard denies
+every start there.
 
 The apprentice figures (B); more clips (read, the keyboard smash, spar, drink, hammer, paint) through 4e's checks; the
 crease-lines render for Dima; the scrying orb's flat look; frame-time tuning from T's numbers.

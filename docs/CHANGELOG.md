@@ -1,0 +1,153 @@
+# Changelog
+
+What each version brought from v3 on, newest first. Every release since then also has its full notes in
+[release-notes](release-notes).
+The [README](../README.md) describes the current version only.
+
+## v4.0.1
+
+Small changes to the HUD after v4.0.0. **A shorter Demo top bar on phones:** the title's row and one row of buttons,
+Rooms and Activity as icons, Play and Pause as one button, and **New task** opening the task input in place of the
+buttons, which keeps your draft and the focus until you close it. **Follow** looks like an ordinary button while it is
+off, and orange "Following" while the camera follows. The README's second picture shows the Reviewer large. The details
+are in the [release notes](release-notes/v4.0.1.md).
+
+## v4.0
+
+**The Forge Keep in 3D.** The hall's page is now a walled town on a floating island, nine areas joined by paths, where
+the five agents walk to where their work is: a goblin Lead/PM, an elf Designer, two orc devs and a reaper Reviewer.
+Turn it, pan it and zoom in; zoomed in, a house opens so you can see inside. Resting agents wander the keep's idle
+places and talk, the furnace glows with the work, and an agent that needs you raises a hand over its name tag.
+
+**A HUD you work in.** The run and its tasks along the top, the rooms on the left, the agents along the bottom with a
+card for each (Follow, Show in Activity), the activity feed and the task board in a drawer on the right, and a banner
+with **Show me** when an agent needs your approval. It works while the keep loads, on a phone, by keyboard, and with
+reduced motion.
+
+Where the browser can't draw WebGL 2, the page shows the pixel-art hall of v3. The keep's 3D models are Dmitriy
+Kremen's, all rights reserved, not under the MIT licence (see [Credits and license](../README.md#credits-and-license)). Nothing changes in the
+plugin, so updating needs no new setup. The details are in the [release notes](release-notes/v4.0.0.md).
+
+## v3.10
+
+**A team per project, one skill library.** Each project now has a team of its own: its own specialists and its own
+notes. Skills live once in your library, which every project on this PC shares, and a project's skills are simply its
+specialists' skills. A new project starts with no specialists: on the Team page you add the starter team (the eight you
+know) in one click, copy another project's specialists, or add your own. A project's team lives in
+`~/.world-of-agents/projects`, never in the project's folder, so a cloned repo can't bring a team of its own.
+
+**Add skills three ways.** On the Team page's Library tab, **+ Add a skill** now offers four ways in: from your Claude
+skills (the ones in `~/.claude/skills`, yours and the built-in ones), from a GitHub link to one SKILL.md, by pasting a
+whole SKILL.md, or by writing one, as before. The first three end on one check screen: the whole text with its flags,
+what its header held that the library leaves out (`allowed-tools` and `hooks` among them, with what they would have
+done), the files it names that don't come along, its cost every time a specialist that has it starts, and any reason it
+can't be added. What is saved is exactly the text you saw, with where it came from and its license. A skill from GitHub
+can be checked for an update, which shows the differences line by line before you take them or keep what you have.
+
+**Bigger skills, one cap per specialist.** A skill's text may be up to 20,000 characters (it was 8,000), and what it's
+for one line of up to 1,024. A specialist's skills may come to 40,000 characters together; its page shows what they
+cost every time it starts.
+
+**After updating from v3.8**, every project you set up keeps its guild leads, but its specialists can't start until it
+has a team of its own. Type `/world-of-agents:setup-team-write` in it, or press **Give this project its own team** in
+the pane: it copies your shared team once, its notes waiting on the Notes tab for you to keep or drop one by one, and
+gives you three commands to run once in Git Bash. The shared team stays as an unused backup. The details are in the
+[release notes](release-notes/v3.10.0.md).
+
+## v3.8
+
+**The project names the Lead.** Claude Code 2.1.325 warns that a plugin setting a session's main agent will stop
+working, so the plugin no longer does: the project setup writes it into `.claude/settings.local.json` with the rest of
+its settings. After updating, type `/world-of-agents:setup-project-write` in each project (it upgrades the settings and
+keeps the rules you added), then start a new session. Until then a session there is plain Claude Code, and the guard
+tells it to run the setup when it tries to edit a file or start an agent. `woa` needs nothing. The setup also drops a
+rule Claude Code said matches nothing, `Write(~/.world-of-agents/**)`: the `Edit` rule beside it covers writes too. The
+details are in the [release notes](release-notes/v3.8.0.md).
+
+## v3.7
+
+v3.7.0 brings three steps at once: v3.5.0 and v3.6.0 were never released on their own. The details are in the
+[release notes](release-notes/v3.7.0.md).
+
+**Notes for the guild leads, only with your approval.** The Designer, the Frontend dev, the Backend dev and the
+Reviewer may end a report with one proposed note: a fact about the project worth remembering, such as where something
+lives or how it is tested. The hall holds it in memory and the feed says one came; nothing is written until you approve
+it on the Team page's new **Notes** tab, where you see each one whole, flagged for links, commands and wording that
+reads like an instruction. An approved note reaches that guild lead at the start of its later runs; you can remove it
+at any time. No agent writes notes itself, and the Lead keeps none: it keeps a project's state in `BACKLOG.md`.
+
+**The Team page.** **Open Team page** in the pane (until now **Change skills**) opens the hall's Team page, its own view with the hall kept
+running behind it: search, a Specialists tab and a Skills tab. Add specialists of your own (a name, a guild, one line of
+what it does, Reads only, Edits files or Edits files and runs checks, up to 5 skills, always on Sonnet), change them,
+delete them, or switch one off: its guild lead can't start it until you switch it on again, and the guard says why.
+Take a skill off with Undo at hand. After an update the pane says when your team's specialist files come from an older
+plugin, and `/world-of-agents:setup-team-write` refreshes only those. The page you work in has a new, plainer look; the
+hall stays pixel art.
+
+**The hall runs on its own.** Closing the session that started it, or reloading the plugin, no longer stops it, and it
+stops itself after 30 minutes with no agent activity and no hall page open. From now on a newer plugin replaces an
+older hall through the hall's own API. The hall keeps the last three sessions' activity in memory, so going back
+to a session shows its run as it was. The devs and every specialist with a shell run `npm run check` themselves as their
+last step, always, and never `cd` first. TypeScript 6, ESLint 10, `npm audit` clean.
+
+## v3.4
+
+**After updating, no agent starts until you type `/world-of-agents:setup-team`** (then `-write`), which creates the
+team in `~/.world-of-agents/team` and prints the two commands that add it to a project. Guilds: the four guild leads
+hand focused work to 8 specialists (React designer, Motion designer, React dev, Test writer, API dev, Database dev,
+Security warden, QA tester), each with a few short skills, when you ask for one or when the work is more than a small
+change; the guard reads who may start whom from the team, and the setup's new version keeps agents out of that folder.
+Agent memory is off. **Change skills** (from v3.7 **Open Team page**)
+in the pane opens the hall's Team panel through a one-time link, to add, change and delete skills and give them to
+specialists, each change a line in the pane. The details are in the [release notes](release-notes/v3.4.0.md).
+
+## v3.3
+
+Big-project tools. **Quality gates**, off until you turn them on per project (`/world-of-agents:setup-gates`), run the
+project's `npm run check` each time a dev finishes and send the dev back to fix what fails, at most 3 times. They run
+without asking you, which is why they are opt-in and the pane warns about them in Auto and Accept edits. The Lead keeps
+a **`BACKLOG.md`** that carries on from one session to the next, and **plans a milestone once** in plan mode for one
+approval. The devs end each task by running `npm run check` themselves and report whether it passed. The details are in the
+[release notes](release-notes/v3.3.0.md).
+
+## v3.2
+
+The token ledger. The team pane counts every turn of every agent, per session, and shows the total for this PC with
+what those tokens would cost at API prices ("about": it is an estimate), and the hall's header shows the same total.
+Only numbers are kept, in the plugin's own store. Every other Claude Code session on this PC counts too once you press
+"Recount": a fixed script reads only the token counts in Claude Code's transcripts, and each session it covers takes the
+transcript's exact count. The hall's badge names its plugin version, and the pane says so when another install's hall
+holds the port. The details are in the [release notes](release-notes/v3.2.0.md).
+
+## v3.1
+
+Better reviews. Click the Reviewer, or "Open review" on a review in the activity feed, and a **review board** opens
+beside the hall: the verdict, the files checked, the findings with file and line, what the Reviewer says it ran and,
+on its own line, the Read, Grep and Glob calls the hall saw it make. The Reviewer now runs on Opus and ends its report
+with fixed headings, and the guard denies an Agent call that tries to choose a model or to run an agent remotely. A
+**"For you" strip** keeps
+messages to you, approval waits and failures at the top of the feed until you click them, with an **"Only for me"**
+filter, and **Copy** copies a long message or a review as the page shows it, hidden characters left out. The details
+are in the [release notes](release-notes/v3.1.0.md).
+
+## v3.0.1
+
+Small fixes. The setup keeps the permission rules you added yourself, in an upgrade and in a first setup, the pane warns
+when the plugin is on for every project, and "Written." no longer promises Manual mode. It needs Claude Code 2.1.312 or
+later. The details are in the [release notes](release-notes/v3.0.1.md).
+
+## v3
+
+v3 brings the team into the Claude desktop app. Installed as a plugin in one project, it adds:
+
+- **The guard.** A hook that can only deny: an agent start outside the team's table, Claude Code's own agents included, and a shell command that names a `.env` or `.envrc` file.
+- **The setup skills.** `/world-of-agents:setup-project` shows, and `/world-of-agents:setup-project-write` writes, the Lead/PM as the main agent (from v3.8), Manual mode, subagent depth 2 and a safe-command list for that project. A project set up by an earlier version is upgraded.
+- **The team pane.** Beside the conversation: what each agent is doing, who waits for your approval, a warning when nothing asks before acting or when the plugin is on for every project, your context and plan limits, three preset prompts and the link to the hall.
+- **A hall that starts itself.** The plugin carries a prebuilt hall and starts it at your first message: no `npm run hall`, no clone and no `npm install`.
+- **A voice on Windows.** "Backend dev needs your approval." and "The team is done." out loud, muted with one click.
+
+The guard now denies Claude Code's built-in agents, which v2 never checked. That change in behaviour is why this is a major version. The details are in the [release notes](release-notes/v3.0.0.md), and the [README](../README.md) describes each part as it is now.
+
+## Tested versions
+
+Tested on Windows 11 with Node.js 24.22.0. Claude Code 2.1.312 and 2.1.319 load the plugin and pass the pane's own tests (`claude plugin validate` and `claude plugin test`), and the desktop app was checked with its engine at 2.1.321. v3.0.0 also ran on 2.1.299, but from v3.0.1 the pane reads one setting with a call nobody has tried on versions before 2.1.312; 2.1.295 and 2.1.296 refuse the pane.
