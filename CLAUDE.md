@@ -1358,4 +1358,9 @@ mode, and the minimum Claude Code version is 2.1.312, the oldest measured with t
     docs/release-notes/v4.0.1.md, its checklist v4.0.1-check.md, README pins on #v4.0.1). On 2 Dec the phone's New task
     was fixed (it closed by itself, draft lost, when the run's first task arrived, and opened again after Restart), and
     the phone's focus, which fell on the body (Send gives it to Play or Pause, the drawer and the Rooms menu to the
-    open input); the desktop bar's input is 4.0.2's. Waits for Dima: his check, then the tag.
+    open input); the desktop bar's input is 4.0.2's, and Play demo and Back to live dropping the focus to the body too.
+    Its check passed (3 Dec): step 1 on Dima's PC, steps 2 to 5 on Claude's run (Chromium in the cloud, b1f85a0's bundled
+    hall). v4.0.1 is released (3 Dec): `release:check` passed, tag `v4.0.1` on `3fd4f12`, main fast-forwarded to it, the
+    GitHub release from docs/release-notes/v4.0.1.md; an install from the README's pinned `#v4.0.1` line in a throwaway
+    config reports 4.0.1 and its cache is `plugin/` as tagged, and the Pages demo shows v4.0.1. His projects woa-test
+    and woa-v3-test moved to it (3 Dec). Next: 4.0.2 (the plan's Later).
