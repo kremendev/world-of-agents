@@ -202,7 +202,9 @@ describe("the HUD's top bar (4d.2)", () => {
       fireEvent.click(screen.getByRole('button', { name: 'Send' }));
       expect(demo.onSend).toHaveBeenCalledWith('Build a login page');
       expect(screen.queryByRole('textbox')).toBeNull();
-      expect(screen.getByRole('button', { name: 'New task' })).toHaveFocus();
+      // the focus on the run's own button (2 Dec): New task goes when the run's first task arrives
+      expect(screen.getByRole('button', { name: 'New task' })).not.toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Pause' })).toHaveFocus();
     });
 
     describe('the open task input (Dima, 2 Dec)', () => {
@@ -270,6 +272,41 @@ describe("the HUD's top bar (4d.2)", () => {
         fireEvent.click(screen.getByRole('button', { name: 'Close the task input' }));
         expect(screen.queryByRole('button', { name: 'New task' })).toBeNull();
         expect(screen.getByRole('button', { name })).toHaveFocus();
+      });
+
+      it('sent, gives the focus to Pause, which keeps it when the first task arrives', () => {
+        const rerender = writing();
+        fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+        expect(screen.getByRole('button', { name: 'Pause' })).toHaveFocus();
+        rerender(top({ office: three }));
+        expect(screen.getByRole('button', { name: 'Pause' })).toHaveFocus();
+      });
+
+      it.each([
+        ['playing', 'Pause'],
+        ['paused', 'Play'],
+        ['ended', 'Restart'],
+      ] as const)(
+        'New task, focused when the first task takes it away, the run %s, gives the focus to %s',
+        (status, name) => {
+          const rerender = writing();
+          fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
+          expect(screen.getByRole('button', { name: 'New task' })).toHaveFocus();
+          // an update that keeps it leaves the focus on it
+          rerender(top());
+          expect(screen.getByRole('button', { name: 'New task' })).toHaveFocus();
+          rerender(top({ office: three, demo: controls(status) }));
+          expect(screen.queryByRole('button', { name: 'New task' })).toBeNull();
+          expect(screen.getByRole('button', { name })).toHaveFocus();
+        },
+      );
+
+      it('New task, not focused when the first task takes it away, moves no focus', () => {
+        const rerender = writing();
+        fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
+        screen.getByRole('button', { name: 'Rooms' }).focus();
+        rerender(top({ office: three }));
+        expect(screen.getByRole('button', { name: 'Rooms' })).toHaveFocus();
       });
 
       it("goes with the demo, and doesn't come back with it", () => {

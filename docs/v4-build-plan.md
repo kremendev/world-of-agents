@@ -895,3 +895,20 @@ crease-lines render for Dima; the scrying orb's flat look; frame-time tuning fro
   page at 360 and 400: the input open with its draft and the focus for 60 s of the run (5.88rem), Esc giving the focus
   to Pause, closed after Restart, Send giving the focus to New task, closed for good by a wider window or Live; no
   console errors. Shots: `D:\Dev\scratch\t-shots-401\newtask-*.png`. The desktop bar's input is 4.0.2's (Later).
+- **4.0.1, the focus never lands on something gone (Dima, 2 Dec).** Seen in Edge at 360 on 1cf86b3: the focus on the
+  body after Send once the first task arrived, when New task was focused as it arrived, and after the drawer's Close
+  and Esc, the Rooms menu's Esc and a room chosen in it while the input was open. One rule now. The input's close button
+  and Esc give the focus to New task, or the run's own button when New task isn't there: Play or Pause, or Restart once
+  the run has ended. **Send's rule changed**: the focus goes straight to that button, no longer to New task (the rule
+  above, of 1cf86b3), because New task goes when the run's first task arrives, seconds after a Send, and the focus then
+  fell on the body. New task focused when it goes hands it to the same button (its ref's cleanup sees it, before React
+  takes it away); if the focus is anywhere else, nothing moves. Closing the drawer or the Rooms menu while the input is
+  open, which hides Activity and Rooms, gives it to the input. Choice beyond the list: a room chosen in the Rooms menu
+  closes it, and with the input closed the focus fell on the body too (since 4d.9), in any window with the menu, so it
+  goes to Rooms, as Esc already gave it; a wide window's rail keeps it on the room. Why: the same rule, the same line.
+  Thirteen tests in TopBar.test and App.hud.test, eleven failing on 1cf86b3 (the other two hold what must not move);
+  thirty planted bugs in the throwaway worktree, all caught (twenty-one for this and nine older ones on these lines).
+  In Edge on the bundled page: 32 focus checks at 360 and 400, three more at 1000 and 1440 (a room chosen), the New task
+  run again, and the input left open through a whole run to its end, Esc then giving the focus to Restart; no console
+  errors. Left as it was (seen at 360 and 1440, since 4.0.0): "Play demo" and "Back to live" go when pressed, the focus
+  with them.

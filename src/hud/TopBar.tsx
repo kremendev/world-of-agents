@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react';
 import { agentById } from '../office/roster';
 import { STATE_STYLE } from '../office/states';
 import { STATUS_CHIP } from '../office/tasks';
@@ -50,6 +50,8 @@ type Props = {
     onToggle: () => void;
     buttonRef?: Ref<HTMLButtonElement>;
   };
+  /** A phone's open task input, where Rooms and Activity are hidden: what gives the focus back to them gives it this. */
+  taskField?: RefObject<HTMLInputElement | null>;
 };
 
 /** Today's dashboard: up to 5 tiles, or 4 and "+N" when there are more. */
@@ -194,6 +196,7 @@ export function TopBar({
   onTeam,
   rooms,
   activity,
+  taskField,
 }: Props) {
   const { tasks } = office;
   const phone = usePhone();
@@ -206,27 +209,37 @@ export function TopBar({
   const chip = mode.kind ? MODE_CHIP[mode.kind] : undefined;
   const playing = demo?.status === 'playing';
   // On a phone the demo's task input waits behind "New task" and opens in place of the controls (4.0.1, Dima's brief:
-  // the bar at 7.5rem or less). Its button, Esc and sending close it, never the run's first task arriving (Dima, 2 Dec);
-  // the focus then goes to "New task" if it is there, else to Play or Pause, or to Restart once the run has ended (Play
-  // is disabled then and can't take it).
+  // the bar at 7.5rem or less). Its button, Esc and sending close it, never the run's first task arriving (Dima, 2 Dec).
   const canWrite = phone && demo !== null;
   const asking = canWrite && tasks.length === 0;
   const [writing, setWriting] = useState(false);
   // it goes with the phone's layout or the demo, and doesn't come back with them
   if (writing && !canWrite) setWriting(false);
   const open = writing && canWrite;
-  const newTask = useRef<HTMLButtonElement>(null);
+  // Where the focus goes when what had it goes (Dima, 2 Dec), never nowhere: closing the input gives it to "New task" if
+  // it is there, else to the run: Play or Pause, or Restart once the run has ended (Play is disabled then and can't take
+  // it). Sending gives it to the run at once, and so does "New task" when the run's first task takes it away.
+  const newTask = useRef<HTMLButtonElement | null>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const restart = useRef<HTMLButtonElement>(null);
-  const refocus = useRef(false);
+  const focusNext = useRef<'new-task' | 'run' | null>(null);
+  const newTaskRef = useCallback((button: HTMLButtonElement) => {
+    newTask.current = button;
+    return () => {
+      newTask.current = null;
+      if (document.activeElement === button) focusNext.current = 'run';
+    };
+  }, []);
   const closeWriting = () => {
     setWriting(false);
-    refocus.current = true;
+    focusNext.current = 'new-task';
   };
   useEffect(() => {
-    if (!refocus.current) return;
-    refocus.current = false;
-    (newTask.current ?? (toggle.current?.disabled ? restart.current : toggle.current))?.focus();
+    const to = focusNext.current;
+    focusNext.current = null;
+    if (!to) return;
+    const run = toggle.current?.disabled ? restart.current : toggle.current;
+    ((to === 'new-task' && newTask.current) || run)?.focus();
   });
 
   const run = (
@@ -357,7 +370,12 @@ export function TopBar({
             />
             <IconButton label="Restart" icon="restart" onClick={demo.onRestart} buttonRef={restart} />
             {asking && (
-              <IconButton label="New task" icon="add" onClick={() => setWriting(true)} buttonRef={newTask} />
+              <IconButton
+                label="New task"
+                icon="add"
+                onClick={() => setWriting(true)}
+                buttonRef={newTaskRef}
+              />
             )}
           </div>
           {!phone && demo.onBackToLive && (
@@ -371,11 +389,13 @@ export function TopBar({
           <TaskBar
             onSend={(task) => {
               demo.onSend(task);
-              closeWriting();
+              setWriting(false);
+              focusNext.current = 'run';
             }}
             compact
             autoFocus
             onCancel={closeWriting}
+            fieldRef={taskField}
           />
           <IconButton label="Close the task input" icon="close" onClick={closeWriting} />
         </div>

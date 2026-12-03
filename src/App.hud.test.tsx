@@ -724,6 +724,84 @@ describe('narrow windows (4d.9, D15)', () => {
     expect(handle).toHaveFocus();
   });
 
+  describe('on a phone, what closes gives the focus to what is there (Dima, 2 Dec)', () => {
+    const opened = async () => {
+      undoLayout();
+      undoLayout = stubLayout(360, 760);
+      render(<App />);
+      await settle();
+    };
+    const input = () => screen.getByRole('textbox', { name: 'Task for the Lead/PM' });
+    const button = (name: string | RegExp) => screen.getByRole('button', { name });
+
+    it.each(['its Close button', 'Esc'])(
+      'the drawer, closed by %s while the task input is open: the input, its draft kept',
+      async (by) => {
+        await opened();
+        fireEvent.click(button(/^Activity/));
+        fireEvent.click(button('New task'));
+        fireEvent.change(input(), { target: { value: 'Build a lo' } });
+        screen.getByRole('tab', { name: 'Activity' }).focus();
+        if (by === 'Esc') fireEvent.keyDown(document, { key: 'Escape' });
+        else fireEvent.click(button('Close the drawer'));
+        expect(screen.queryByRole('complementary', { name: 'Activity and tasks' })).toBeNull();
+        expect(input()).toHaveFocus();
+        expect(input()).toHaveValue('Build a lo');
+      },
+    );
+
+    it.each(['Esc', 'a room chosen'])(
+      'the Rooms menu, closed by %s while the task input is open: the input',
+      async (by) => {
+        await opened();
+        fireEvent.click(button('Rooms'));
+        fireEvent.click(button('New task'));
+        const rail = screen.getByRole('navigation', { name: 'Rooms' });
+        const room = button(/^Tavern/);
+        room.focus();
+        if (by === 'Esc') fireEvent.keyDown(document, { key: 'Escape' });
+        else fireEvent.click(room);
+        expect(rail).not.toHaveClass('open');
+        expect(input()).toHaveFocus();
+      },
+    );
+
+    it('the Rooms menu, closed by a room chosen: its button, as Esc gives it', async () => {
+      await opened();
+      fireEvent.click(button('Rooms'));
+      const room = button(/^Tavern/);
+      room.focus();
+      fireEvent.click(room);
+      expect(world.flyToRoom).toHaveBeenLastCalledWith('tavern');
+      expect(screen.getByRole('navigation', { name: 'Rooms' })).not.toHaveClass('open');
+      expect(button('Rooms')).toHaveFocus();
+    });
+
+    it('a task sent: Pause, which keeps it when the first task arrives', async () => {
+      vi.useFakeTimers();
+      await opened();
+      fireEvent.click(button('New task'));
+      fireEvent.change(input(), { target: { value: 'Build a login page' } });
+      fireEvent.click(button('Send'));
+      expect(button('Pause')).toHaveFocus();
+      expect(button('New task')).toBeInTheDocument();
+      for (let i = 0; i < 600 && screen.queryByRole('button', { name: 'New task' }); i++) {
+        act(() => void vi.advanceTimersByTime(100));
+      }
+      expect(screen.queryByRole('button', { name: 'New task' })).toBeNull();
+      expect(button('Pause')).toHaveFocus();
+    });
+  });
+
+  it('a room chosen in the rail of a wide window, no menu there, keeps the focus on it', async () => {
+    render(<App />);
+    await settle();
+    const room = screen.getByRole('button', { name: /^Tavern/ });
+    room.focus();
+    fireEvent.click(room);
+    expect(room).toHaveFocus();
+  });
+
   it("on a phone, the card takes the agent list's place, the focus on its heading and back (Dima, 21 Nov)", async () => {
     undoLayout();
     undoLayout = stubLayout(320, 480);

@@ -121,7 +121,7 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
   // a room or the whole keep stops Follow, as Show me does: else the camera went back to the figure after the flight
   const showView = (next: View) => {
     setView(next);
-    setRoomsOpen(false);
+    if (roomsOpen) closeRooms();
     setFollowing(null);
     world?.follow(null);
     world?.flyToRoom(next);
@@ -130,6 +130,12 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
   const [roomsOpen, setRoomsOpen] = useState(false);
   const roomsButton = useRef<HTMLButtonElement>(null);
   const railId = useId();
+  // On a phone the open task input hides Rooms and Activity: the focus that would go back to one goes to it (2 Dec).
+  const taskField = useRef<HTMLInputElement>(null);
+  const closeRooms = () => {
+    setRoomsOpen(false);
+    (roomsButton.current ?? taskField.current)?.focus();
+  };
   // a phone's width (48rem): the drawer's handle in the top bar (Dima, 21 Nov)
   const phone = usePhone();
   const drawerId = useId();
@@ -286,7 +292,7 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
   useEffect(() => {
     const to = drawerFocus.current;
     drawerFocus.current = null;
-    if (to === 'handle') handleRef.current?.focus();
+    if (to === 'handle') (handleRef.current ?? taskField.current)?.focus();
     if (to === 'tab')
       document.querySelector<HTMLElement>('.hud-drawer [role="tab"][aria-selected="true"]')?.focus();
   }, [drawerOpen]);
@@ -298,8 +304,7 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (roomsOpen) {
-        setRoomsOpen(false);
-        roomsButton.current?.focus();
+        closeRooms();
         return;
       }
       if (card !== null) {
@@ -617,6 +622,7 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
                   onToggle: drawerOpen ? closeDrawer : openDrawer,
                   buttonRef: handleRef,
                 }}
+                taskField={taskField}
               />
             </header>
             <div ref={under} className="hud-under">

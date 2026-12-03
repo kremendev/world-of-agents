@@ -1,29 +1,33 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { MAX_TASK_CHARS, cleanTask } from './task';
 
 /**
  * The task bar at the top of the right-hand column, in the demo only: a real run's task is typed in Claude Code, and
  * the page never sends anything to an agent. Sending hands the cleaned text up and clears the field; empty sends do nothing.
  * `compact` (the HUD's top bar, 4d.2): one row, its label and note there for screen readers only. `autoFocus` and
- * `onCancel` (a phone's top bar, 4.0.1): the field takes the focus as it opens, and Esc in it closes it, nothing else.
+ * `onCancel` (a phone's top bar, 4.0.1): the field takes the focus as it opens, and Esc in it closes it, nothing else;
+ * `fieldRef` is for the page to give it the focus back.
  */
 export function TaskBar({
   onSend,
   compact = false,
   autoFocus = false,
   onCancel,
+  fieldRef,
 }: {
   onSend: (task: string) => void;
   compact?: boolean;
   autoFocus?: boolean;
   onCancel?: () => void;
+  fieldRef?: RefObject<HTMLInputElement | null>;
 }) {
   const [draft, setDraft] = useState('');
   const id = useId();
-  const field = useRef<HTMLInputElement>(null);
+  const own = useRef<HTMLInputElement>(null);
+  const field = fieldRef ?? own;
   useEffect(() => {
     if (autoFocus) field.current?.focus();
-  }, [autoFocus]);
+  }, [autoFocus, field]);
 
   const send = (event: FormEvent) => {
     event.preventDefault();
