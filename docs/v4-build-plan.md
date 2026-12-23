@@ -366,10 +366,16 @@ the Demo, Live, needs-you, the Team page, the fallback, reduced motion and the s
 (10.81rem now); README picture 2's small Reviewer. Built 26 Nov (items 1 to 3 below, in the log); the clip wasn't there.
 
 **4.0.2**: the raised-hand clip (CLIP), once Dima's files are in `D:\Dev\assets\world-of-agents\tripo\raise-hand\`;
-keep the demo input while it has text or focus, desktop (Dima, 2 Dec: the desktop bar's input also disappears once the
-first task arrives, since 4.0.0); Play demo and Back to live drop the focus to body (360 and 1440);
-setup-team and the pane say "Its guild leads still work" on a PC with no team at all, which is false; the guard denies
-every start there.
+the rest of this list was built in 4.1.0.
+
+**4.1.0** (23 Dec, Dima: "work until project becomes more useful"): "Copy summary" on the task board (`runSummary()`), and
+4.0.2's three fixes: the desktop demo input kept while it has text or focus; the focus after Play demo and Back to live
+(and Go live, Play and Pause, the same fault); "Its guild leads still work" on a PC with no team at all (team-check.mjs
+answers 5 there). Not built, a rule of Dima's: a list of the files each agent changed, since send.mjs forwards no path.
+The top bar hands the focus over in a layout effect: in an effect, a press on a busy page now and then lost it (seen in
+Chromium, 23 Dec). App's `focusActivity` effect has the same shape; not seen failing, not changed.
+The top bar hands the focus over in a layout effect: in an effect, a press on a busy page now and then lost it (seen in
+Chromium, 23 Dec). App's `focusActivity` effect has the same shape; not seen failing, not changed.
 
 The apprentice figures (B); more clips (read, the keyboard smash, spar, drink, hammer, paint) through 4e's checks; the
 crease-lines render for Dima; the scrying orb's flat look; frame-time tuning from T's numbers.

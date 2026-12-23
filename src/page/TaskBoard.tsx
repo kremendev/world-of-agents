@@ -2,9 +2,22 @@ import { useId } from 'react';
 import { doneCount, type OfficeState } from '../state/office';
 import { agentById } from '../office/roster';
 import { STATUS_CHIP } from '../office/tasks';
+import { CopyButton } from './CopyButton';
+import { runSummary } from './summary';
 
-/** Every task in the run, in the order it was announced: status chip, title and owner. */
-export function TaskBoard({ office }: { office: OfficeState }) {
+/**
+ * Every task in the run, in the order it was announced: status chip, title and owner. Once there are some, "Copy
+ * summary" puts the run on the clipboard as Markdown (v4.1, runSummary()).
+ */
+export function TaskBoard({
+  office,
+  runText = null,
+  demo = false,
+}: {
+  office: OfficeState;
+  runText?: string | null;
+  demo?: boolean;
+}) {
   const { tasks } = office;
   const headingId = useId();
 
@@ -15,6 +28,9 @@ export function TaskBoard({ office }: { office: OfficeState }) {
         <span className="muted">
           {doneCount(office)} of {tasks.length} done
         </span>
+        {tasks.length > 0 && (
+          <CopyButton text={runSummary(office, runText, demo)} label="Copy summary" className="board-copy" />
+        )}
       </div>
       {tasks.length === 0 ? (
         <p className="muted">No tasks yet</p>

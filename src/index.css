@@ -537,6 +537,16 @@ p {
   margin-bottom: 12px;
 }
 
+/* the count and Copy summary (v4.1) go under the title whole, never cut in words, where one row can't hold them */
+.task-board .panel-head {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.task-board .panel-head > * {
+  white-space: nowrap;
+}
+
 .chip {
   display: inline-block;
   padding: 2px 8px;

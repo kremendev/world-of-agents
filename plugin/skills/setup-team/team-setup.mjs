@@ -18,6 +18,7 @@ import {
   GUILDS,
   giveOwnTeam,
   installCommands,
+  isSetUp,
   libraryDir,
   NOTE_AGENTS,
   projectOf,
@@ -130,7 +131,9 @@ function given(home, writing, folder, project, now) {
     : [];
   if (!writing) {
     return [
-      "This project has no team of its own yet, so its specialists can't start. Its guild leads still work.",
+      isSetUp(home)
+        ? "This project has no team of its own yet, so its specialists can't start. Its guild leads still work."
+        : "This PC has no World of Agents team yet, so no agent can start in this project, the Lead's four included.",
       '',
       ...(shared
         ? [

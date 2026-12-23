@@ -12,7 +12,7 @@ A minute later in the same run:
 
 ![Close in on the Library, where the Reviewer, a hooded skeleton, reads the Backend dev's server.js at its desk by a candle, the bookshelves behind it. The Reviewer's card is open: Skeleton, model Opus, reading, its task and its read-only tools, with Follow and Show in Activity.](docs/media/live-review.png)
 
-This README describes v4.0.1. What each version changed is in the [changelog](docs/CHANGELOG.md).
+This README describes v4.1.0. What each version changed is in the [changelog](docs/CHANGELOG.md).
 
 ## What you need
 
@@ -32,7 +32,7 @@ This sets up World of Agents in one project. Step 1 is once per PC, steps 2 to 7
 In a terminal (on Windows, Git Bash):
 
 ```bash
-claude plugin marketplace add kremendev/world-of-agents#v4.0.1
+claude plugin marketplace add kremendev/world-of-agents#v4.1.0
 ```
 
 This only tells Claude Code where to find World of Agents. It turns nothing on.
@@ -107,7 +107,7 @@ Beside the conversation: the five agents with their state and task, who is waiti
 ### What the hall shows
 
 - The Forge Keep fills the window, with the page's panels over it: the run and its tasks at the top, the rooms on the left (a button flies the camera there; Cutaway opens every house), the agents at the bottom, and Activity and the task board in a drawer on the right. A click on an agent, in the world or in the list, opens its card; Follow keeps it in view.
-- The Lead/PM plans in the War hall, and each task it hands out becomes a card on the task board.
+- The Lead/PM plans in the War hall, and each task it hands out becomes a card on the task board. **Copy summary** there puts the run on your clipboard as Markdown, for a pull request or your notes: the tasks, each review's verdict and findings, and the Lead's last message to you.
 - Each dev fetches its scroll from the War hall's board, then goes to its desk.
 - Agents read and write at their desks, their screens lit while they work.
 - The furnace in the Forge burns brighter the more agents are working.
@@ -153,7 +153,7 @@ When a new version comes out, in a terminal (Git Bash), with the new version's t
 
 ```bash
 claude plugin marketplace remove world-of-agents
-claude plugin marketplace add kremendev/world-of-agents#v4.0.1
+claude plugin marketplace add kremendev/world-of-agents#v4.1.0
 claude plugin install world-of-agents@world-of-agents --scope local   # in each project folder
 ```
 

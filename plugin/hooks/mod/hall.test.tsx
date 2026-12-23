@@ -139,8 +139,12 @@ describe("the team's generated files", () => {
   // v3.9: 4 is a project with no team of its own yet, and the Team section's button offers to give it one.
   const NONE =
     "This project has no team of its own yet, so its specialists can't start. Its guild leads still work.";
+  // v4.1: 5 is a PC with no team at all, where the guard lets no agent start, a guild lead included.
+  const FIRST =
+    "This PC has no World of Agents team yet, so no agent can start. Type /world-of-agents:setup-team-write to make this project's.";
   for (const [code, shown] of [
     [6, OLDER],
+    [5, FIRST],
     [4, NONE],
     [0, null],
     [1, null],
@@ -155,6 +159,7 @@ describe("the team's generated files", () => {
         const texts = await pane.texts();
         expect(texts.includes(OLDER)).toBe(shown === OLDER);
         expect(texts.includes(NONE)).toBe(shown === NONE);
+        expect(texts.includes(FIRST)).toBe(shown === FIRST);
         await pane.ui.unmount();
       }
     });

@@ -7,9 +7,18 @@ export const COPY_SAID_MS = 3000;
 /**
  * Copy for an agent's text (v3.1): what forCopy() gives, links as their text and hidden characters left out. The
  * button then says "Copied", "Copied, N hidden characters removed" or "Couldn't copy" for COPY_SAID_MS, and a status
- * region says the same to screen readers. `what` names what it copies, for screen readers ("the message").
+ * region says the same to screen readers. `what` names what it copies, for screen readers ("the message"); `label` is
+ * the button's own words instead, where "Copy" alone doesn't say enough (v4.1).
  */
-export function CopyButton({ text, what, className }: { text: string; what: string; className?: string }) {
+export function CopyButton({
+  text,
+  what,
+  label,
+  className,
+}: {
+  text: string;
+  className?: string;
+} & ({ what: string; label?: undefined } | { label: string; what?: undefined })) {
   const [said, setSaid] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -36,7 +45,7 @@ export function CopyButton({ text, what, className }: { text: string; what: stri
         className={['link', className].filter(Boolean).join(' ')}
         onClick={() => void copy()}
       >
-        {said ?? (
+        {said ?? label ?? (
           <>
             Copy<span className="sr-only"> {what}</span>
           </>

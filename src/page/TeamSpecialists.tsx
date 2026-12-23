@@ -652,7 +652,8 @@ function SpecialistForm({
 
 /**
  * v3.9: a project with no team of its own yet (Dima, 16 Nov): an amber banner in place of the list. Its specialists can't
- * start until it has one; its guild leads still work; the old shared team stays as an unused backup. Two choices, once.
+ * start until it has one; its guild leads still work, but on a PC with no team at all nobody starts (v4.1), which a view
+ * with no shared team may be; the old shared team stays as an unused backup. Two choices, once.
  */
 function OwnTeamBanner({
   view,
@@ -683,8 +684,10 @@ function OwnTeamBanner({
         This project has no team of its own yet
       </h2>
       <p>
-        Its specialists can&apos;t start until it has one. Its guild leads still work, and the old shared team
-        stays as an unused backup.
+        Its specialists can&apos;t start until it has one.{' '}
+        {view.shared
+          ? 'Its guild leads still work, and the old shared team stays as an unused backup.'
+          : 'If it is the first team on this PC, no other agent can start until then either.'}
       </p>
       <fieldset className="tp-field">
         <legend>Give it</legend>

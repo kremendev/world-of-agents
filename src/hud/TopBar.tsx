@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react';
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+} from 'react';
 import { agentById } from '../office/roster';
 import { STATE_STYLE } from '../office/states';
 import { STATUS_CHIP } from '../office/tasks';
@@ -216,13 +224,20 @@ export function TopBar({
   // it goes with the phone's layout or the demo, and doesn't come back with them
   if (writing && !canWrite) setWriting(false);
   const open = writing && canWrite;
+  // Wider than a phone the input is in the bar until the run has its tasks, and then as long as it holds text or the
+  // focus (Dima, 2 Dec; v4.1): a draft never goes because a task arrived. Esc lets it go, and so does sending.
+  const [holding, setHolding] = useState(false);
+  const inBar = demo !== null && !phone && (tasks.length === 0 || holding);
   // Where the focus goes when what had it goes (Dima, 2 Dec), never nowhere: closing the input gives it to "New task" if
   // it is there, else to the run: Play or Pause, or Restart once the run has ended (Play is disabled then and can't take
   // it). Sending gives it to the run at once, and so does "New task" when the run's first task takes it away.
   const newTask = useRef<HTMLButtonElement | null>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const restart = useRef<HTMLButtonElement>(null);
-  const focusNext = useRef<'new-task' | 'run' | null>(null);
+  const focusNext = useRef<'new-task' | 'run' | 'live' | null>(null);
+  // "Play demo", "Back to live" and "Go live" go when pressed (v4.1): the run's button takes the focus, or "Play demo",
+  // which "Go live" waits for until the hall has answered.
+  const playDemo = useRef<HTMLButtonElement>(null);
   const newTaskRef = useCallback((button: HTMLButtonElement) => {
     newTask.current = button;
     return () => {
@@ -234,18 +249,49 @@ export function TopBar({
     setWriting(false);
     focusNext.current = 'new-task';
   };
-  useEffect(() => {
+  // a layout effect, in the same commit: an earlier render's effect, still waiting on a busy page, took the request before
+  // the buttons had changed, and the focus was lost now and then (seen in Chromium, 23 Dec)
+  useLayoutEffect(() => {
     const to = focusNext.current;
+    if (to === 'live' && !demo && !playDemo.current) return;
     focusNext.current = null;
     if (!to) return;
+    if (to === 'live') {
+      // only a focus that fell on nothing: you may have moved on while the hall was asked
+      if (document.activeElement === document.body) playDemo.current?.focus();
+      return;
+    }
     const run = toggle.current?.disabled ? restart.current : toggle.current;
     ((to === 'new-task' && newTask.current) || run)?.focus();
   });
 
+  const toLive = (action: () => void) => () => {
+    focusNext.current = 'live';
+    action();
+  };
+  const backToLive = demo?.onBackToLive && toLive(demo.onBackToLive);
+  const goLive = demo?.onGoLive && toLive(demo.onGoLive);
+
   const run = (
     <div className="hud-run">
-      {demo && tasks.length === 0 && !phone ? (
-        <TaskBar onSend={demo.onSend} compact />
+      {inBar ? (
+        <TaskBar
+          onSend={(task) => {
+            demo.onSend(task);
+            setHolding(false);
+            focusNext.current = 'run';
+          }}
+          compact
+          onHold={setHolding}
+          onCancel={
+            tasks.length > 0
+              ? () => {
+                  setHolding(false);
+                  focusNext.current = 'run';
+                }
+              : undefined
+          }
+        />
       ) : (
         <>
           {line && (
@@ -290,8 +336,8 @@ export function TopBar({
           </span>
         )}
         {/* on a phone, at the title row's end */}
-        {phone && demo?.onBackToLive && <LiveButton label="Back to live" phone onClick={demo.onBackToLive} />}
-        {phone && demo?.onGoLive && <LiveButton label="Go live" phone onClick={demo.onGoLive} />}
+        {phone && backToLive && <LiveButton label="Back to live" phone onClick={backToLive} />}
+        {phone && goLive && <LiveButton label="Go live" phone onClick={goLive} />}
       </div>
       {rooms && !open && (
         <button
@@ -347,18 +393,27 @@ export function TopBar({
                 buttonRef={toggle}
               />
             ) : (
+              // each goes dead when pressed: the focus goes to the other one (v4.1)
               <>
                 <IconButton
                   label="Play"
                   icon="play"
-                  onClick={demo.onPlay}
+                  onClick={() => {
+                    demo.onPlay();
+                    focusNext.current = 'run';
+                  }}
                   disabled={demo.status !== 'paused'}
+                  buttonRef={playing ? undefined : toggle}
                 />
                 <IconButton
                   label="Pause"
                   icon="pause"
-                  onClick={demo.onPause}
+                  onClick={() => {
+                    demo.onPause();
+                    focusNext.current = 'run';
+                  }}
                   disabled={demo.status !== 'playing'}
+                  buttonRef={playing ? toggle : undefined}
                 />
               </>
             )}
@@ -378,10 +433,8 @@ export function TopBar({
               />
             )}
           </div>
-          {!phone && demo.onBackToLive && (
-            <LiveButton label="Back to live" phone={false} onClick={demo.onBackToLive} />
-          )}
-          {!phone && demo.onGoLive && <LiveButton label="Go live" phone={false} onClick={demo.onGoLive} />}
+          {!phone && backToLive && <LiveButton label="Back to live" phone={false} onClick={backToLive} />}
+          {!phone && goLive && <LiveButton label="Go live" phone={false} onClick={goLive} />}
         </div>
       )}
       {open && demo && (
@@ -403,7 +456,15 @@ export function TopBar({
       {(onPlayDemo || onTeam) && (
         <div className="hud-controls">
           {onPlayDemo && (
-            <button type="button" className="hud-button" onClick={onPlayDemo}>
+            <button
+              ref={playDemo}
+              type="button"
+              className="hud-button"
+              onClick={() => {
+                focusNext.current = 'run';
+                onPlayDemo();
+              }}
+            >
               Play demo
             </button>
           )}

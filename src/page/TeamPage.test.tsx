@@ -801,6 +801,16 @@ describe('the Team page: one project (v3.9)', () => {
     );
   });
 
+  it('with no shared team, the banner promises nothing about the guild leads and names no backup (v4.1)', async () => {
+    hall({ ...teamView(), team: null, shared: null });
+    await open();
+    const banner = screen.getByRole('region', { name: 'This project has no team of its own yet' });
+    expect(banner).toHaveTextContent(
+      "Its specialists can't start until it has one. If it is the first team on this PC, no other agent can start until then either.",
+    );
+    expect(banner).not.toHaveTextContent(/guild leads still work|backup/);
+  });
+
   it('a project with no team of its own: an amber banner in place of the list, two choices, then the commands to run once', async () => {
     const posts = hall({ ...teamView(), team: null });
     await open();

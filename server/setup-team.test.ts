@@ -153,6 +153,11 @@ describe('team-setup.mjs (v3.9: a team per project)', () => {
     expect(dry).toContain(
       'Writing gives it an empty team. On the Team page you add specialists, or the starter team in one click.',
     );
+    // v4.1: the guard lets no agent start there, so "its guild leads still work" would be false
+    expect(dry).toContain(
+      "This PC has no World of Agents team yet, so no agent can start in this project, the Lead's four included.",
+    );
+    expect(dry).not.toContain('guild leads still work');
     expect(dry).not.toContain('library');
     expect(dry).not.toContain('For an empty team instead');
     expect(report(h, true, folder).join('\n')).toContain('Gave this project its own team: an empty one.');

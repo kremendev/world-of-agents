@@ -13,8 +13,8 @@ no file edit, no agent. You decide nothing either.
 !`node '${CLAUDE_PLUGIN_ROOT}/skills/setup-team/team-setup.mjs'`
 
 Tell the user in a few plain sentences what the output says. If it ends with "Nothing has been written.", the next step
-is to type `/world-of-agents:setup-team-write`, which does exactly that; typing it is the yes. Say that until this project
-has a team of its own its specialists can't start, and that its guild leads still work. If it names the pane's button for
+is to type `/world-of-agents:setup-team-write`, which does exactly that; typing it is the yes. Say who can't start until
+then, exactly as its first line does: the specialists only, or no agent at all. If it names the pane's button for
 an empty team, say so too. If it says the project's team files are from an older plugin, the next step is the same
 command, which refreshes only those files and keeps every specialist, skill and note. If it says the project has its own
 team already, repeat the commands it lists, exactly. If it says "Stopped", say why, as it does.

@@ -5,8 +5,15 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { CURRENT, NO_TEAM, OLDER, status } from '../../plugin/hooks/team-check.mjs';
-import { GENERATOR, giveOwnTeam, init, projectOf, projectTeamDir } from '../../plugin/team/team.mjs';
+import { CURRENT, NO_TEAM, NO_TEAMS, OLDER, status } from '../../plugin/hooks/team-check.mjs';
+import {
+  projectTeamOf,
+  GENERATOR,
+  giveOwnTeam,
+  init,
+  projectOf,
+  projectTeamDir,
+} from '../../plugin/team/team.mjs';
 
 const SCRIPT = resolve(import.meta.dirname, '../../plugin/hooks/team-check.mjs');
 const made: string[] = [];
@@ -45,6 +52,17 @@ describe('team-check.mjs', () => {
     writeFileSync(own.file, '{broken');
     expect(status(own.home, own.folder)).toBe(NO_TEAM);
     expect(status(own.home, null)).toBe(NO_TEAM);
+  });
+
+  it('answers 5 on a PC with no team at all, exactly where the guard lets no agent start (v4.1)', () => {
+    const home = temp('woa-team-check-new-');
+    const folder = temp('woa-team-check-new-proj-');
+    expect(NO_TEAMS).toBe(5);
+    expect(status(home, folder)).toBe(NO_TEAMS);
+    expect(projectTeamOf(home, folder)).toEqual({ status: 'unset' });
+    init(home);
+    expect(status(home, folder)).toBe(NO_TEAM);
+    expect(projectTeamOf(home, folder)).toEqual({ status: 'none' });
   });
 
   it('as a script: the project on stdin, the exit code, and nothing printed', async () => {

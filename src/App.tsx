@@ -714,7 +714,7 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
               onClose={closeDrawer}
               unread={unread}
               activity={activity}
-              tasks={<TaskBoard office={office} />}
+              tasks={<TaskBoard office={office} runText={runText} demo={demo} />}
               handleRef={handleRef}
               drawerId={drawerId}
               handle={!phone}
@@ -722,7 +722,7 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
           </>
         ) : (
           <div className="lower">
-            <TaskBoard office={office} />
+            <TaskBoard office={office} runText={runText} demo={demo} />
             <AgentPanel office={office} agent={selected} />
           </div>
         )}

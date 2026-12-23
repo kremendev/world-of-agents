@@ -416,7 +416,8 @@ the HUD's is Dima's approved mockup in docs/v4-build-plan.md. The same rule hold
   (Dima, 11 Nov), and every control (Cc) and format (Cf) character but tab and line breaks left out: bidi controls and
   marks, zero-width characters, the byte order mark and the tag characters, which can spell out an instruction no one
   sees. Hidden characters go before links turn to text, so taking one out never makes a working link. The button says
-  how many it removed, every time. `forCopy()` in `copy.ts`; plain `writeText`, never HTML.
+  how many it removed, every time. `forCopy()` in `copy.ts`; plain `writeText`, never HTML. The run's summary (v4.1,
+  `summary.ts`) goes the same way: each title on one line, the Lead's words quoted, a demo named as one.
 - The feed's flags (To you, Needs you, Failed) come from an event's type and the fields `map.ts` sets from hook types
   (a message to you only at the main thread's `Stop`, `needs-you` only from a permission dialog, `error` only from a
   failure), never from agent text: otherwise a page an agent read could make its message look important. A test pins
@@ -1371,4 +1372,7 @@ mode, and the minimum Claude Code version is 2.1.312, the oldest measured with t
     config reports 4.0.1 and its cache is `plugin/` as tagged, and the Pages demo shows v4.0.1. His projects woa-test
     and woa-v3-test moved to it (3 Dec). The README was reworked for new users (3 Dec, Dima's draft, its facts checked
     against the code and real runs): Get started near the top, the version history in docs/CHANGELOG.md, the safety
-    details in docs/SAFETY.md; main fast-forwarded to it, docs only. Next: 4.0.2 (the plan's Later).
+    details in docs/SAFETY.md; main fast-forwarded to it, docs only. v4.1.0 is prepared, not tagged (23 Dec, built in the
+    cloud; plugin.json 4.1.0, docs/release-notes/v4.1.0.md, README pins on #v4.1.0): "Copy summary" on the task board
+    (src/page/summary.ts), and 4.0.2's three fixes (the plan's Later). The pane's kit tests couldn't run there: run
+    `release:check` on Dima's PC first (docs/release-notes/v4.1.0-check.md).

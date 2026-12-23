@@ -96,6 +96,9 @@ const TEAM_OLDER =
 /** v3.9: a project with no team of its own yet (Dima, 16 Nov): its guild leads work, its specialists can't start. */
 export const TEAM_NONE =
   "This project has no team of its own yet, so its specialists can't start. Its guild leads still work.";
+/** v4.1: no team at all on this PC: the guard denies every start, the Lead's four agents' included. */
+export const TEAM_FIRST =
+  "This PC has no World of Agents team yet, so no agent can start. Type /world-of-agents:setup-team-write to make this project's.";
 
 /** v3.3: quality gates, and the modes where they run with nothing else asking first. */
 const GATES_ON = 'Quality gates: on.';
@@ -193,6 +196,7 @@ export function drawPane(
       )}
       {v.teamFiles === 'older' && <Text color="warning">{TEAM_OLDER}</Text>}
       {v.teamFiles === 'none' && <Text color="warning">{TEAM_NONE}</Text>}
+      {v.teamFiles === 'no-teams' && <Text color="warning">{TEAM_FIRST}</Text>}
       {v.gates === 'on' && v.mode !== null && GATE_MODES.has(v.mode) && (
         <Text color="warning" bold>
           {GATES_WARNING}
@@ -305,7 +309,11 @@ export function drawPane(
             <Box flexDirection="row">
               <Button
                 key="open-team-page"
-                label={v.teamFiles === 'none' ? 'Give this project its own team' : 'Open Team page'}
+                label={
+                  v.teamFiles === 'none' || v.teamFiles === 'no-teams'
+                    ? 'Give this project its own team'
+                    : 'Open Team page'
+                }
                 onPress={onOpenTeam}
               />
             </Box>

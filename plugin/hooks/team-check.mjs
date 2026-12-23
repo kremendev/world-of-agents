@@ -4,23 +4,26 @@
 // skill files) come from an older plugin than this one.
 //
 // It answers by exit code only and prints nothing: 0 when the project's team is this plugin's generator or newer, 6 when
-// it is older, 4 when the project has no team of its own (or its file is broken, or the input isn't a project). It reads
-// that project's team.json through team.mjs and nothing else; it writes nothing and uses no network.
+// it is older, 4 when the project has no team of its own (or its file is broken, or the input isn't a project), and from
+// v4.1 5 when this PC has no World of Agents team at all, where the guard lets no agent start. It reads that project's
+// team.json through team.mjs and nothing else; it writes nothing and uses no network.
 
 import { realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { projectInput, teamFilesOf } from '../team/team.mjs';
+import { isSetUp, projectInput, teamFilesOf } from '../team/team.mjs';
 
 export const CURRENT = 0;
 export const NO_TEAM = 4;
+export const NO_TEAMS = 5;
 export const OLDER = 6;
 const MAX_STDIN = 4096;
 
 /** The exit code for the project in `folder`, with the teams in `home`. */
 export function status(home, folder) {
   const files = folder === null ? 'none' : teamFilesOf(home, folder);
-  return files === 'none' ? NO_TEAM : files === 'older' ? OLDER : CURRENT;
+  if (files === 'none') return isSetUp(home) ? NO_TEAM : NO_TEAMS;
+  return files === 'older' ? OLDER : CURRENT;
 }
 
 async function readStdin() {

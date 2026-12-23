@@ -15,13 +15,13 @@ import type { EngineInterface } from 'claude-code';
 import { recountOf } from './ledger';
 import type { Recount } from './ledger';
 import { changesOf } from './team';
-import type { PaneChange, PaneHall, PaneLedger, PaneNode } from './types';
+import type { PaneChange, PaneHall, PaneLedger, PaneNode, PaneTeamFiles } from './types';
 
 /**
  * This plugin's version, as plugin.json states it: change both together (tests/plugin/mod.test.ts checks). The hall it
  * starts reports the same; a hall that reports another one is another install's (3.2d).
  */
-export const PLUGIN_VERSION = '4.0.1';
+export const PLUGIN_VERSION = '4.1.0';
 
 export const NODE_VERSION = ['node', '--version'] as const;
 /** hooks/hall-check.mjs: send.mjs's handshake, answered with an exit code only. */
@@ -143,16 +143,18 @@ export async function gateStatus($: EngineInterface): Promise<'unknown' | 'on' |
 
 /**
  * Are the team's generated files this plugin's (v3.6d, E6, E9)? team-check.mjs answers 0 for this generator or a newer
- * one, 6 for an older one, 4 for no team or a broken one. Nothing it prints is read.
+ * one, 6 for an older one, 4 for no team or a broken one, 5 for no team at all on this PC (v4.1). Nothing it prints is
+ * read.
  */
-export async function teamFiles($: EngineInterface): Promise<'unknown' | 'current' | 'older' | 'none'> {
+const TEAM_FILES = { 0: 'current', 4: 'none', 5: 'no-teams', 6: 'older' } as const;
+export async function teamFiles($: EngineInterface): Promise<PaneTeamFiles> {
   try {
     const { exitCode } = await $.process.run(teamCheckCommand($.plugin.root), {
       cwd: $.plugin.root,
       stdin: await projectStdin($),
       timeoutMs: TIMEOUT_MS,
     });
-    return exitCode === 0 ? 'current' : exitCode === 6 ? 'older' : exitCode === 4 ? 'none' : 'unknown';
+    return TEAM_FILES[exitCode as keyof typeof TEAM_FILES] ?? 'unknown';
   } catch {
     return 'unknown';
   }

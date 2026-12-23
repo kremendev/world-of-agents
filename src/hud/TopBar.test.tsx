@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { useLayoutEffect, useState } from 'react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AgentId, TaskStatus } from '../events/schema';
 import { INITIAL_OFFICE, officeReducer, type OfficeState } from '../state/office';
@@ -117,6 +118,169 @@ describe("the HUD's top bar (4d.2)", () => {
     );
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.getByText('Run: Build a login page · Tasks done: 1 of 3')).toBeInTheDocument();
+  });
+
+  describe('nothing is lost when what you were using goes (v4.1)', () => {
+    const top = (props: Partial<Parameters<typeof TopBar>[0]> = {}) => (
+      <TopBar
+        version="4.1.0"
+        mode={{ kind: 'demo', label: 'Demo' }}
+        office={INITIAL_OFFICE}
+        runText={null}
+        ledger={null}
+        demo={controls()}
+        {...props}
+      />
+    );
+    const field = () => screen.queryByRole('textbox');
+    const focus = (el: HTMLElement) => act(() => el.focus());
+
+    it('the wide input keeps its draft and the focus when the first task arrives, and still sends', () => {
+      const { rerender } = render(top());
+      const input = field()!;
+      focus(input);
+      fireEvent.change(input, { target: { value: 'Build a lo' } });
+      const demo = controls();
+      rerender(top({ office: three, demo }));
+      expect(field()).toBe(input);
+      expect(input).toHaveValue('Build a lo');
+      expect(input).toHaveFocus();
+      act(() => fireEvent.click(screen.getByRole('button', { name: 'Send' })));
+      expect(demo.onSend).toHaveBeenCalledWith('Build a lo');
+      expect(screen.getByRole('button', { name: 'Pause' })).toHaveFocus();
+      expect(field()).toBeNull();
+    });
+
+    it('text alone holds it, and so does the focus alone, on Send too', () => {
+      const { rerender } = render(top());
+      fireEvent.change(field()!, { target: { value: 'a' } });
+      rerender(top({ office: three }));
+      expect(field()).toHaveValue('a');
+      focus(field()!);
+      fireEvent.change(field()!, { target: { value: '' } });
+      expect(field()).not.toBeNull();
+      focus(screen.getByRole('button', { name: 'Send' }));
+      expect(field()).not.toBeNull();
+      focus(screen.getByRole('button', { name: 'Restart' }));
+      expect(field()).toBeNull();
+      expect(screen.getByText(/Tasks done: 1 of 3/)).toBeInTheDocument();
+    });
+
+    it('stays while the whole window loses the focus, the field still the active element', () => {
+      const { rerender } = render(top());
+      focus(field()!);
+      rerender(top({ office: three }));
+      fireEvent.blur(field()!);
+      expect(field()).not.toBeNull();
+    });
+
+    it('Esc lets it go once there are tasks, the focus to the run; before, Esc is not its business', () => {
+      const { rerender } = render(top());
+      focus(field()!);
+      fireEvent.change(field()!, { target: { value: 'a' } });
+      // true: nobody called preventDefault
+      expect(fireEvent.keyDown(field()!, { key: 'Escape' })).toBe(true);
+      expect(field()).toHaveValue('a');
+      rerender(top({ office: three }));
+      act(() => void fireEvent.keyDown(field()!, { key: 'Escape' }));
+      expect(field()).toBeNull();
+      expect(screen.getByRole('button', { name: 'Pause' })).toHaveFocus();
+    });
+
+    it('not touched, it goes with the first task and does not come back, and moves no focus', () => {
+      const { rerender } = render(top());
+      rerender(top({ office: three }));
+      expect(field()).toBeNull();
+      expect(document.body).toHaveFocus();
+    });
+
+    it.each([360, 1440])('"Play demo" gives the focus to Pause, at %i px', (width) => {
+      const undo = stubLayout(width, 800);
+      const live = { demo: null, onPlayDemo: vi.fn() };
+      const { rerender } = render(top(live));
+      const play = screen.getByRole('button', { name: 'Play demo' });
+      focus(play);
+      fireEvent.click(play);
+      expect(live.onPlayDemo).toHaveBeenCalledOnce();
+      rerender(top());
+      expect(screen.getByRole('button', { name: 'Pause' })).toHaveFocus();
+      undo();
+    });
+
+    it.each([
+      ['Back to live', 360],
+      ['Back to live', 1440],
+      ['Go live', 360],
+      ['Go live', 1440],
+    ] as const)('"%s" gives the focus to "Play demo" once it is there, at %i px', (name, width) => {
+      const undo = stubLayout(width, 800);
+      const pressed = vi.fn();
+      const demo = { ...controls(), [name === 'Go live' ? 'onGoLive' : 'onBackToLive']: pressed };
+      const { rerender } = render(top({ demo }));
+      focus(screen.getByRole('button', { name }));
+      fireEvent.click(screen.getByRole('button', { name }));
+      expect(pressed).toHaveBeenCalledOnce();
+      // the hall is asked first: no button yet
+      rerender(top({ demo: null }));
+      rerender(top({ demo: null, onPlayDemo: vi.fn(), onTeam: vi.fn() }));
+      expect(screen.getByRole('button', { name: 'Play demo' })).toHaveFocus();
+      undo();
+    });
+
+    it('"Go live" leaves the focus alone when you moved on while the hall was asked', () => {
+      const demo = { ...controls(), onGoLive: vi.fn() };
+      const rooms = { open: false, controls: 'rail', onToggle: vi.fn() };
+      const { rerender } = render(top({ demo, rooms }));
+      fireEvent.click(screen.getByRole('button', { name: 'Go live' }));
+      rerender(top({ demo: null, rooms }));
+      focus(screen.getByRole('button', { name: 'Rooms' }));
+      rerender(top({ demo: null, rooms, onPlayDemo: vi.fn() }));
+      expect(screen.getByRole('button', { name: 'Rooms' })).toHaveFocus();
+    });
+
+    // Seen now and then in Chromium with the keep drawing (23 Dec): the press came after a render had committed and
+    // before its effects ran, and those took the focus request while Pause was still there.
+    it('hands it over on a busy page too, a press landing right after another render', async () => {
+      const act = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+      let again = () => {};
+      const pressed = vi.fn();
+      function Page() {
+        const [n, setN] = useState(0);
+        const [status, setStatus] = useState<RunStatus>('playing');
+        again = () => setN(1);
+        useLayoutEffect(() => {
+          if (n === 0) return;
+          queueMicrotask(() => {
+            pressed();
+            screen.getByRole('button', { name: 'Pause' }).click();
+          });
+        }, [n]);
+        return top({ demo: { ...controls(status), onPause: () => setStatus('paused') } });
+      }
+      render(<Page />);
+      screen.getByRole('button', { name: 'Pause' }).focus();
+      act.IS_REACT_ACT_ENVIRONMENT = false;
+      try {
+        again();
+        await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Pause' })).toBeDisabled());
+        await new Promise((done) => setTimeout(done, 20));
+      } finally {
+        act.IS_REACT_ACT_ENVIRONMENT = true;
+      }
+      expect(pressed).toHaveBeenCalledOnce();
+      expect(screen.getByRole('button', { name: 'Play' })).toHaveFocus();
+    });
+
+    it('Play and Pause, each dead once pressed, hand the focus to the other', () => {
+      const { rerender } = render(top());
+      focus(screen.getByRole('button', { name: 'Pause' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+      rerender(top({ demo: controls('paused') }));
+      expect(screen.getByRole('button', { name: 'Play' })).toHaveFocus();
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+      rerender(top());
+      expect(screen.getByRole('button', { name: 'Pause' })).toHaveFocus();
+    });
   });
 
   it('has no task input in Live, even before there are tasks', () => {

@@ -89,6 +89,8 @@ export type PaneChange =
  * The team editor's link (v3.4c): none, a key on its way to the hall, a link open for a minute, or the hall didn't take
  * the key. The key itself is never here.
  */
+/** v4.1: `none` is a project with no team of its own, `no-teams` a PC with no World of Agents team at all. */
+export type PaneTeamFiles = 'unknown' | 'current' | 'older' | 'none' | 'no-teams';
 export type PaneEditor = 'none' | 'making' | 'open' | 'failed';
 
 /**
@@ -127,7 +129,7 @@ export type PaneView = {
   /** v3.3: are quality gates on in this project? `hooks/gate.mjs --status`'s exit code at session start. */
   gates: 'unknown' | 'on' | 'off';
   /** v3.6d: are the team's generated files this plugin's? `hooks/team-check.mjs`'s exit code at session start. */
-  teamFiles: 'unknown' | 'current' | 'older' | 'none';
+  teamFiles: PaneTeamFiles;
   /** v3.3: the last time a gate sent an agent back: which of ours, and which retry. From the gate's fixed first line only. */
   gateRetry: { agent: 'designer' | 'frontend' | 'backend'; retry: number } | null;
   /** The ids of the runs seen since the team last went quiet: "the team is done" waits until all of them are over. */
