@@ -7,7 +7,8 @@
 // refuses a command found only in the working folder ("unsafe location (current directory)", checked on 2.1.318), so a
 // node.exe in a project is never run; the plugin's folder is a second lock on that. Nothing any of them prints is kept,
 // shown or sent anywhere, with four exceptions checked to the character: the digits of `node --version`, the version
-// hall-check.mjs prints for our hall (3.2d), through hallVersionOf(), (v3.2c, L7) the recount of whole numbers
+// hall-check.mjs prints for our hall (3.2d), and the hall's port
+// when it isn't 4319 (v4.5), through hallPrinted(), (v3.2c, L7) the recount of whole numbers
 // ledger-past.mjs prints, through recountOf(), and (v3.4c) team-log.mjs's change log, names only, through changesOf().
 
 import type { EngineInterface } from 'claude-code';
@@ -15,13 +16,21 @@ import type { EngineInterface } from 'claude-code';
 import { recountOf } from './ledger';
 import type { Recount } from './ledger';
 import { changesOf } from './team';
-import type { PaneChange, PaneHall, PaneLedger, PaneNode, PaneTeamFiles } from './types';
+import type {
+  PaneFlint,
+  PaneChange,
+  PaneHall,
+  PaneLedger,
+  PaneNode,
+  PaneSpent,
+  PaneTeamFiles,
+} from './types';
 
 /**
  * This plugin's version, as plugin.json states it: change both together (tests/plugin/mod.test.ts checks). The hall it
  * starts reports the same; a hall that reports another one is another install's (3.2d).
  */
-export const PLUGIN_VERSION = '4.1.0';
+export const PLUGIN_VERSION = '5.0.0';
 
 export const NODE_VERSION = ['node', '--version'] as const;
 /** hooks/hall-check.mjs: send.mjs's handshake, answered with an exit code only. */
@@ -37,6 +46,10 @@ export const stopCommand = (root: string) => ['node', `${root}/hooks/hall-stop.m
 export const gateStatusCommand = (root: string) => ['node', `${root}/hooks/gate.mjs`, '--status'];
 /** hooks/team-check.mjs (v3.6d): are the team's generated files older than this plugin? An exit code only. */
 export const teamCheckCommand = (root: string) => ['node', `${root}/hooks/team-check.mjs`];
+/** hooks/flint-task.mjs (5.0): the task Flint sent, while Flint is switched on. */
+export const flintCommand = (root: string) => ['node', `${root}/hooks/flint-task.mjs`];
+/** hooks/setup-check.mjs (v4.5): does this project's setup name the Lead? An exit code only. */
+export const setupCheckCommand = (root: string) => ['node', `${root}/hooks/setup-check.mjs`];
 /** hooks/ledger-post.mjs: the token ledger's total, on stdin, posted to the hall after the handshake (v3.2). */
 export const ledgerCommand = (root: string) => ['node', `${root}/hooks/ledger-post.mjs`];
 /** hooks/ledger-past.mjs: Recount, every session's token counts from Claude Code's transcripts, numbers only. */
@@ -78,13 +91,17 @@ export async function findNode($: EngineInterface): Promise<NodeFound> {
 
 /**
  * The ledger's total to the hall's page (v3.2): the numbers the mod built from the engine's token counts, on stdin,
- * never text. Nothing it prints is read. A post that fails costs nothing: the next turn sends it again.
+ * never text; from v4.3 with this session's costs by run, once there are any. Nothing it prints is read. A post that fails costs nothing: the next turn sends it again.
  */
-export async function sendLedger($: EngineInterface, totals: PaneLedger): Promise<void> {
+export async function sendLedger(
+  $: EngineInterface,
+  totals: PaneLedger,
+  run: { session: string; spent: PaneSpent[] } | null,
+): Promise<void> {
   try {
     await $.process.run(ledgerCommand($.plugin.root), {
       cwd: $.plugin.root,
-      stdin: JSON.stringify(totals),
+      stdin: JSON.stringify(run === null ? totals : { ...totals, run }),
       timeoutMs: TIMEOUT_MS,
     });
   } catch {
@@ -109,9 +126,19 @@ export async function recountSessions($: EngineInterface): Promise<Recount | nul
   }
 }
 
-/** The version hall-check.mjs printed for our hall: exactly digits and dots, one line; null for anything else. */
-export function hallVersionOf(printed: string): string | null {
-  return /^(\d{1,4}\.\d{1,4}\.\d{1,4})\n?$/.exec(printed)?.[1] ?? null;
+/** The hall's port when none was chosen (v4.5). */
+export const DEFAULT_PORT = 4319;
+
+/**
+ * What hall-check.mjs printed, to the character: a line `port <digits>` when the port isn't 4319 (v4.5), then for our hall
+ * its version, digits and dots. Anything else gives no version and port 4319.
+ */
+export function hallPrinted(printed: string): { version: string | null; port: number } {
+  const [, port, version] = /^(?:port (\d{4,5})\n)?(?:(\d{1,4}\.\d{1,4}\.\d{1,4})\n?)?$/.exec(printed) ?? [];
+  const chosen = Number(port ?? DEFAULT_PORT);
+  return chosen >= 1024 && chosen <= 65535
+    ? { version: version ?? null, port: chosen }
+    : { version: null, port: DEFAULT_PORT };
 }
 
 /** Which of two versions is newer: below 0 when `a` is older than `b`, 0 when they are the same. */
@@ -146,7 +173,7 @@ export async function gateStatus($: EngineInterface): Promise<'unknown' | 'on' |
  * one, 6 for an older one, 4 for no team or a broken one, 5 for no team at all on this PC (v4.1). Nothing it prints is
  * read.
  */
-const TEAM_FILES = { 0: 'current', 4: 'none', 5: 'no-teams', 6: 'older' } as const;
+const TEAM_FILES = { 0: 'current', 4: 'none', 5: 'no-teams', 6: 'older', 7: 'empty' } as const;
 export async function teamFiles($: EngineInterface): Promise<PaneTeamFiles> {
   try {
     const { exitCode } = await $.process.run(teamCheckCommand($.plugin.root), {
@@ -155,6 +182,55 @@ export async function teamFiles($: EngineInterface): Promise<PaneTeamFiles> {
       timeoutMs: TIMEOUT_MS,
     });
     return TEAM_FILES[exitCode as keyof typeof TEAM_FILES] ?? 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
+
+/** The most flint-task.mjs prints. */
+const MAX_FLINT = 4096;
+/** What the hall refuses too (server/flint.ts): anything Dima couldn't see. */
+const HIDDEN = /[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/u;
+
+/** The task flint-task.mjs printed, when it is exactly {id, text}: one visible line of at most 500 characters. Else null. */
+export function flintOf(printed: string): PaneFlint | null {
+  if (printed.length > MAX_FLINT) return null;
+  let v: unknown;
+  try {
+    v = JSON.parse(printed);
+  } catch {
+    return null;
+  }
+  if (typeof v !== 'object' || v === null || Object.keys(v).join() !== 'id,text') return null;
+  const { id, text } = v as Record<string, unknown>;
+  if (typeof id !== 'string' || !/^[0-9a-f]{16}$/.test(id) || typeof text !== 'string') return null;
+  if (text === '' || text !== text.trim() || HIDDEN.test(text) || Array.from(text).length > 500) return null;
+  return { id, text };
+}
+
+/** The task from Flint that waits (5.0): `off` while Flint is switched off, null when none waits or nothing answered. */
+export async function flintTask($: EngineInterface): Promise<PaneFlint | null | 'off'> {
+  try {
+    const run = await $.process.run(flintCommand($.plugin.root), {
+      cwd: $.plugin.root,
+      timeoutMs: TIMEOUT_MS,
+    });
+    if (run.exitCode === 4) return 'off';
+    return run.exitCode === 0 ? flintOf(run.stdout) : null;
+  } catch {
+    return 'off'; // the script can't run here
+  }
+}
+
+/** Does this project's setup name the Lead (v4.5)? 0 yes, 4 not yet, anything else unknown. Nothing it prints is read. */
+export async function projectSetup($: EngineInterface): Promise<'unknown' | 'done' | 'none'> {
+  try {
+    const { exitCode } = await $.process.run(setupCheckCommand($.plugin.root), {
+      cwd: $.plugin.root,
+      stdin: await projectStdin($),
+      timeoutMs: TIMEOUT_MS,
+    });
+    return exitCode === 0 ? 'done' : exitCode === 4 ? 'none' : 'unknown';
   } catch {
     return 'unknown';
   }
@@ -203,9 +279,9 @@ export async function teamChanges($: EngineInterface): Promise<PaneChange[] | nu
 
 /**
  * Where the pane hears what the mod found. `version` goes with `other-version`: the version that hall states, null when
- * it states none (a hall from before 3.2.0).
+ * it states none (a hall from before 3.2.0). `port`: the hall's port, when the check said one.
  */
-export type SetHall = (hall: PaneHall, version?: string | null) => Promise<unknown>;
+export type SetHall = (hall: PaneHall, version?: string | null, port?: number) => Promise<unknown>;
 
 /** A check is under way (and maybe a stop and a start): one at a time. */
 let busy = false;
@@ -220,7 +296,7 @@ export const STOPPABLE_FROM = '3.5.0';
 export const stoppable = (stated: string | null, own: string = PLUGIN_VERSION): boolean =>
   stated !== null && compareVersions(stated, STOPPABLE_FROM) >= 0 && compareVersions(stated, own) < 0;
 
-type Found = { state: 'ours' | 'down' | 'taken' | 'unknown'; version: string | null };
+type Found = { state: 'ours' | 'down' | 'taken' | 'unknown'; version: string | null; port?: number };
 
 /** What holds the port, as hall-check.mjs says, with our hall's version. A check that can't run says nothing. */
 async function ask($: EngineInterface): Promise<Found> {
@@ -229,9 +305,10 @@ async function ask($: EngineInterface): Promise<Found> {
       cwd: $.plugin.root,
       timeoutMs: TIMEOUT_MS,
     });
-    if (run.exitCode === OURS) return { state: 'ours', version: hallVersionOf(run.stdout) };
-    if (run.exitCode === DOWN) return { state: 'down', version: null };
-    if (run.exitCode === TAKEN) return { state: 'taken', version: null };
+    const { version, port } = hallPrinted(run.stdout);
+    if (run.exitCode === OURS) return { state: 'ours', version, port };
+    if (run.exitCode === DOWN) return { state: 'down', version: null, port };
+    if (run.exitCode === TAKEN) return { state: 'taken', version: null, port };
   } catch {
     // It couldn't run: no answer.
   }
@@ -244,9 +321,11 @@ async function ask($: EngineInterface): Promise<Found> {
  */
 async function show(found: Found, setHall: SetHall, own: string): Promise<unknown> {
   if (found.state === 'ours') {
-    return found.version === own ? setHall('running') : setHall('other-version', found.version);
+    return found.version === own
+      ? setHall('running', null, found.port)
+      : setHall('other-version', found.version, found.port);
   }
-  return setHall(found.state === 'taken' ? 'taken' : 'stopped');
+  return setHall(found.state === 'taken' ? 'taken' : 'stopped', null, found.port);
 }
 
 /** Runs one of the fixed hall scripts. Its exit code says what happened, but the check after it is what counts. */

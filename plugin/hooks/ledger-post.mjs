@@ -1,16 +1,21 @@
 // World of Agents ledger post (v3.2, docs/v3.2-plan.md). The mod runs it after the Lead's turns and at session start,
-// with the ledger's totals on stdin: numbers the mod built from the engine's token counts, never text. It checks they
+// with the ledger's totals on stdin, and from v4.3 this session's costs by agent run (numbers, the session's id and the
+// engine's run ids): what the mod built from the engine's token counts, never text. It checks they
 // are exactly that shape, then posts them to the hall the way send.mjs posts a hook: only after the hall proves it holds
 // the token, no redirect, the reply thrown away. It prints nothing and always exits 0. Node built-ins and send.mjs only.
 
 import { realpathSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { hallUrl } from './port.mjs';
 import { hallKnowsToken, readToken } from './send.mjs';
 
-const HALL = 'http://127.0.0.1:4319';
+const HALL = hallUrl();
 const TIMEOUT_MS = 800;
-/** The totals are a few hundred bytes. Anything bigger is not from the mod. */
-export const MAX_TOTALS = 4096;
+/** The totals are a few hundred bytes, a session's costs a few thousand. Anything bigger is not from the mod. */
+export const MAX_TOTALS = 16_384;
+const MAX_SPENT = 51;
+const SESSION = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const RUN = /^[A-Za-z0-9_-]{1,100}$/;
 const MODEL = /^(?:other|[a-z][a-z0-9.-]{0,63})$/;
 const PRICED_ON = /^\d{1,2} [A-Z][a-z]{2} \d{4}$/;
 const KEYS = ['cents', 'pricedOn', 'since', 'tokensIn', 'tokensOut', 'unpriced'].join();
@@ -18,6 +23,23 @@ const KEYS = ['cents', 'pricedOn', 'since', 'tokensIn', 'tokensOut', 'unpriced']
 const count = (n) => Number.isSafeInteger(n) && n >= 0;
 const plain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const keysAre = (v, keys) => Object.keys(v).sort().join() === keys;
+
+/** This session's costs (v4.3), exactly: its id, and per run its id (null: the Lead), tokens and cost or no price. */
+const runOk = (run) =>
+  plain(run) &&
+  keysAre(run, 'session,spent') &&
+  typeof run.session === 'string' &&
+  SESSION.test(run.session) &&
+  Array.isArray(run.spent) &&
+  run.spent.length <= MAX_SPENT &&
+  run.spent.every(
+    (s) =>
+      plain(s) &&
+      keysAre(s, 'agent,micros,tokens') &&
+      (s.agent === null || (typeof s.agent === 'string' && RUN.test(s.agent))) &&
+      count(s.tokens) &&
+      (s.micros === null || count(s.micros)),
+  );
 
 /** The totals in `raw` when they are exactly the mod's shape, else null. */
 export function totalsOf(raw) {
@@ -28,7 +50,9 @@ export function totalsOf(raw) {
   } catch {
     return null;
   }
-  if (!plain(v) || !keysAre(v, KEYS)) return null;
+  if (!plain(v)) return null;
+  const { run, ...totals } = v;
+  if (!keysAre(totals, KEYS) || ('run' in v && !runOk(run))) return null;
   if (![v.since, v.tokensIn, v.tokensOut, v.cents].every(count)) return null;
   if (typeof v.pricedOn !== 'string' || !PRICED_ON.test(v.pricedOn)) return null;
   if (!Array.isArray(v.unpriced) || v.unpriced.length > 3) return null;

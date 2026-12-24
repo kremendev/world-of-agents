@@ -1,36 +1,62 @@
 # Before 5.0: what only Dima can do
 
-Claude builds up to 5.0 without asking (24 Dec 2026) and adds to this list. Nothing on it stops the building, except that
-the items under "Your yes or no" stay unbuilt until you answer.
+5.0.0 is built and checked on this PC (24 Dec 2026). This is what is left, in the order I would do it.
 
-## Your yes or no
+## 1. Look at it
 
-Each one loosens a security rule you set, so none is built.
+Run `npm.cmd run dev:refresh`, stop any running hall, then open a new session in `woa-m2-test` and press **Open hall**. The
+pane and the badge must say 5.0.0. No agent has to run for most of this.
 
-- [ ] **File paths reach the hall** (4.3, "files changed, per agent"). Today `send.mjs` forwards no path. Proposal:
-      relative paths inside the project only, never `.env` files, never contents.
-- [ ] **Runs saved on disk** (4.3, "past runs" and "replay"). Today activity is in memory only. Proposal: off by default,
-      in `~/.world-of-agents`, the last 50, with a delete button. Replay needs the run's events saved, not only its summary.
-- [ ] **A review finding goes in the prompt box** (4.4). It would be the first agent text the pane puts there. Proposal:
-      the whole text shown first, cleaned and capped, and you press Enter.
+- [ ] **The rooms panel** has three new switches: Night by clock, Low detail, Notify me.
+- [ ] **The keep:** the evening and night light, and the small apprentices beside a guild lead while a specialist works.
+      You approved neither look. Night is off by default; the apprentices always show.
+- [ ] **The task board:** time and cost on a finished card, the session's total, Copy commit message, Copy short note.
+- [ ] **The pane:** "First steps" in a project that isn't set up. It goes once the setup and the team are done.
+- [ ] **Its own window:** in Edge, "Install World of Agents" in the address bar. Then Notify me, and put another window in front.
+- [ ] **Flint, if you want it:** `/world-of-agents:setup-flint-write`, then the Python in [flint.md](flint.md).
+- [ ] **One thing I saw and left:** a name tag can cover another agent's speech bubble. It is older than 5.0, and moving
+      it is a look change.
 
-## Files only you have
+## 2. Your yes or no
 
-- [ ] **The raised-hand clip** from Tripo for all five characters, in
-      `D:\Dev\assets\world-of-agents\tripo\raise-hand\`. Without it 5.0 keeps the hand marker over the head.
+Each one loosens a security rule you set, or adds a dependency, so none is built. "No" is a fine answer to all of them.
 
-## Check in the desktop app
+- [ ] **File paths reach the hall** ("files changed, per agent"). Today `send.mjs` forwards no path. Proposal: relative
+      paths inside the project only, never `.env` files, never contents.
+- [ ] **Runs saved on disk** ("past runs" and "replay"). Today activity is in memory only. Proposal: off by default, in
+      `~/.world-of-agents`, the last 50, with a delete button. Replay needs the run's events saved, not only its summary.
+- [ ] **A review finding goes in the prompt box.** It would be the first agent text the pane puts there. Proposal: the
+      whole text shown first, refused if anything in it is hidden, and you press Enter, as with Flint.
+- [ ] **Approved notes for the Lead**, through a `SessionStart` hook (plan B in [v3.7-plan.md](v3.7-plan.md)). Today only
+      the guild leads get notes. The Lead starts everyone, so a planted note there reaches furthest.
+- [ ] **A tray icon.** A browser's app window can't have one: it needs Electron or Tauri, a program of its own to build,
+      sign and update. I would skip it: Notify me does the useful part.
 
-- [ ] **4.1.0:** a new session in `woa-m2-test`, then **Open hall**. The pane and the badge say 4.1.0.
-- [ ] **Copy summary** after a run: paste it somewhere. It is that run's.
+## 3. Files only you have
 
-## Release
+- [ ] **The raised-hand clip** from Tripo for all five characters, in `D:\Dev\assets\world-of-agents\tripo\raise-hand\`.
+      Without it 5.0 keeps the hand marker over the head.
+- [ ] **Work animations** (4.2). They need new clips, and the models are at 15.67 of their 16 MB budget: say if it may grow.
+- [ ] **The video for the README** (4.5). The real run is the best moment to record it.
 
-- [ ] **Push `v3-next`.** Commits stay on this PC until you do. The first push also runs the new tests on GitHub, on Linux
-      for the first time. Never push the cloud's `bc40d0e`: the same change is here as `6b214c2`.
-- [ ] **Tag 4.1.0**, or skip it and release only 5.0.
+## 4. On this PC
 
-## Last, on 5.0
+- [ ] **Update the `claude` command.** The one on PATH is 2.1.330, the desktop app runs 2.1.355, and the mods API types in
+      the repo are from 2.1.318. After `claude update`, type `/plugin-authoring` in a `claude` session of the new version,
+      then run `npm.cmd run types:update`. 2.1.355 still has no call that only sets the mode, so "Switch to Manual" stays unbuilt.
 
-- [ ] **The real run:** a real project from an empty folder to a finished app, by the whole team. A plan, all five agents, a
-      specialist, a failed review and its fix, quality gates on. Write down the cost, the time and where you stepped in.
+## 5. The real run
+
+- [ ] A real project from an empty folder to a finished app, by the whole team: a plan, all five agents, a specialist, a
+      failed review and its fix, quality gates on. Write down the cost, the time and every place you stepped in. Watch
+      whether a specialist gets stuck on the new rule (only `npm test` and `npm run check`), and whether the costs on the
+      cards look right: until now they have only been fed test numbers.
+
+## 6. Release
+
+- [x] **Commit the 5.0 work.** Done on 24 Dec, on `v3-next`, after 4.1.0 (`6b214c2` and `53b1b69`).
+- [ ] **Push `v3-next`.** The first push also runs the tests on GitHub, on Linux for the first time, so expect something
+      there to need a fix. Never push the cloud's `bc40d0e`: the same change is here as `6b214c2`.
+- [ ] **Tag 4.1.0 first, or go straight to 5.0.** I would go straight to 5.0 after the real run. If you tag 4.1.0, tag
+      `53b1b69`.
+- [ ] **Not tried anywhere:** macOS, Linux, and the voice on either. The release notes say so.

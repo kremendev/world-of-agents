@@ -1,6 +1,6 @@
 // `npm run hall`: builds the page, then serves it and the API on http://127.0.0.1:4319.
 import { resolve } from 'node:path';
-import { PORT } from './hall';
+import { hallPort } from '../plugin/hooks/port.mjs';
 import { listPage } from './page';
 import { serve } from './serve';
 
@@ -13,7 +13,7 @@ try {
   const code = (error as NodeJS.ErrnoException).code;
   console.error(
     code === 'EADDRINUSE'
-      ? `Port ${PORT} is already in use. Is the hall running in another terminal?`
+      ? `Port ${hallPort()} is already in use. Is the hall running in another terminal?`
       : `The hall could not start (${code ?? 'unknown error'}).`,
   );
   process.exit(1);

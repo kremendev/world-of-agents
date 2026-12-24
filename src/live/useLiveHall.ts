@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { LedgerTotals, OfficeEvent } from '../events/schema';
+import type { LedgerTotals, OfficeEvent, RunCosts } from '../events/schema';
 import { INITIAL_OFFICE, officeReducer, type OfficeState } from '../state/office';
 import { RECHECK_MS, checkHall, connectHall, liveEnabled } from './hall';
 
@@ -19,6 +19,8 @@ export type LiveHall = {
   start: string | null;
   /** v3.2: the token ledger's total on this PC, once the mod has sent one through the hall. */
   ledger: LedgerTotals | null;
+  /** v4.3: what this run has cost, by card; null until the mod has sent it, and again when another run starts. */
+  costs: RunCosts | null;
   /** The plugin version the hall states (3.2d), once one answered; null before, and for a hall from before 3.2.0. */
   version: string | null;
   goLive: () => void;
@@ -37,6 +39,7 @@ export function useLiveHall(): LiveHall {
   const startId = useRef<string | null>(null);
   const [start, setStart] = useState<string | null>(null);
   const [ledger, setLedger] = useState<LedgerTotals | null>(null);
+  const [costs, setCosts] = useState<RunCosts | null>(null);
   const [version, setVersion] = useState<string | null>(null);
 
   useEffect(() => {
@@ -59,6 +62,8 @@ export function useLiveHall(): LiveHall {
     return connectHall({
       onReplay: (events, id) => {
         setStatus('live');
+        // The hall sends this run's after the replay.
+        setCosts(null);
         const before = startId.current;
         if (id !== null) {
           startId.current = id;
@@ -77,14 +82,17 @@ export function useLiveHall(): LiveHall {
         }
         // An empty replay from a hall that sends no start id: agents stay where they are until events return.
       },
-      onEvent: (event) =>
+      onEvent: (event) => {
+        if (event.type === 'reset') setCosts(null);
         setView(({ office, restarted }) => ({
           office: officeReducer(office, event),
           hushed: false,
           restarted: restarted && !startsRun(event),
-        })),
+        }));
+      },
       onLost: () => setStatus('offline'),
       onLedger: setLedger,
+      onCosts: setCosts,
     });
   }, [following]);
 
@@ -110,5 +118,5 @@ export function useLiveHall(): LiveHall {
     setFollowing(true);
   };
 
-  return { status, ...view, hallFound, start, ledger, version, goLive };
+  return { status, ...view, hallFound, start, ledger, costs, version, goLive };
 }

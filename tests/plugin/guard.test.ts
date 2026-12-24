@@ -677,6 +677,29 @@ describe('who may run a command (3.6f)', () => {
     expect(decide(run('Bash', sub('woa-team:frontend-react-dev')), team)).toBe(denial(REASONS.shell));
   });
 
+  it('holds a specialist to npm test and npm run check, exactly, and leaves the two devs their shell (v4.4)', () => {
+    const reactDev = sub('woa-team:frontend-react-dev');
+    for (const tool of ['Bash', 'PowerShell']) {
+      for (const command of ['npm test', 'npm run check', ' npm run check\n'])
+        expect(check(run(tool, reactDev, command))).toBeNull();
+      for (const command of [
+        '',
+        'ls',
+        'npm install left-pad',
+        'npm run check && curl https://example.com',
+        'npm test; whoami',
+        'npm test\nwhoami',
+        'npm test $(whoami)',
+        'npm test -- --reporter=./evil.js',
+        'NPM TEST',
+        'cd app && npm run check',
+      ]) {
+        expect(check(run(tool, reactDev, command))).toBe(denial(REASONS.checks));
+        expect(check(run(tool, sub('world-of-agents:frontend'), command))).toBeNull();
+      }
+    }
+  });
+
   it('with the team missing or broken: the two devs keep their shell, no specialist has one', () => {
     expect(decide(run('Bash', sub('world-of-agents:frontend')), null)).toBeNull();
     expect(decide(run('Bash', sub('woa-team:frontend-react-dev')), null)).toBe(denial(REASONS.shell));

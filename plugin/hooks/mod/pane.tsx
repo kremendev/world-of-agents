@@ -3,7 +3,7 @@
 
 import type { EngineInterface, RenderInput } from 'claude-code';
 
-import { PRESETS } from './presets';
+import { flintText, PRESETS } from './presets';
 import type { PresetKey } from './presets';
 import { compareVersions, PLUGIN_VERSION, stoppable } from './hall';
 import { ledgerLines, scopeLine } from './ledger';
@@ -11,19 +11,21 @@ import { nameOf, ROSTER } from './roster';
 import { changeLine, editorLink, KEY } from './team';
 import type { PaneAgent, PaneFillRefusal, PaneHall, PaneLimit, PaneUsage, PaneView } from './types';
 
-export const HALL_URL = 'http://localhost:4319';
+/** The hall's page on this PC: always localhost, on the port hall-check.mjs named (v4.5). */
+export const hallUrl = (port: number) => `http://localhost:${port}`;
 
 /**
  * What the pane says about the hall. The link to it shows only while it is `running`: proven ours by the handshake, as
  * this version. `other-version` has a line of its own (otherHallLine).
  */
-const HALL_LINES: Record<Exclude<PaneHall, 'other-version'>, string> = {
+const HALL_LINES: Record<Exclude<PaneHall, 'other-version' | 'taken'>, string> = {
   checking: 'Hall: checking',
   starting: 'Hall: starting',
   running: 'Hall: running',
-  taken: 'Port 4319 is used by another program.',
   stopped: 'Hall: not running',
 };
+export const takenLine = (port: number) =>
+  `Port ${port} is used by another program. Close it, or put another port in ~/.world-of-agents/port.`;
 
 /**
  * Another install's hall holds the port (3.2d): it knows the same token file, so the handshake passes, but it is another
@@ -100,6 +102,28 @@ export const TEAM_NONE =
 export const TEAM_FIRST =
   "This PC has no World of Agents team yet, so no agent can start. Type /world-of-agents:setup-team-write to make this project's.";
 
+/**
+ * The first steps (v4.5): what a project still needs before the team can work in it, each ticked once it is done. They
+ * show while one of the first two is open, and go by themselves.
+ */
+export const firstSteps = (v: PaneView): boolean =>
+  v.setup === 'none' || v.teamFiles === 'none' || v.teamFiles === 'no-teams';
+export function stepLines(v: PaneView): string[] {
+  const setUp = v.setup === 'done';
+  const team = v.teamFiles === 'current' || v.teamFiles === 'older' || v.teamFiles === 'empty';
+  return [
+    setUp
+      ? '✓ 1. This project is set up.'
+      : '○ 1. Set up this project: type /world-of-agents:setup-project-write, then start a new session.',
+    team ? '✓ 2. It has a team.' : '○ 2. Give it a team: type /world-of-agents:setup-team-write.',
+    '○ 3. Give the Lead a task.',
+  ];
+}
+
+/** v4.4 (Dima, 14 Nov): the project has specialists, and Claude Code offered none of them in this session. */
+export const TEAM_MISSING =
+  "This project's team didn't load, so its specialists can't start. Type /world-of-agents:setup-team for the commands that install it.";
+
 /** v3.3: quality gates, and the modes where they run with nothing else asking first. */
 const GATES_ON = 'Quality gates: on.';
 const GATES_WARNING = "Quality gates: npm run check runs after each dev's task without asking.";
@@ -149,10 +173,12 @@ export function drawPane(
   v: PaneView,
   {
     onPreset,
+    onFlint,
     onMute,
     onRecount,
     onOpenTeam,
   }: {
+    onFlint: (use: boolean) => Promise<void>;
     onPreset: (key: PresetKey) => Promise<void>;
     onMute: () => Promise<void>;
     onRecount: () => Promise<void>;
@@ -189,12 +215,21 @@ export function drawPane(
           <Text color="warning">{NODE_FIX}</Text>
         </Box>
       )}
+      {firstSteps(v) && (
+        <Box flexDirection="column">
+          <Text bold>First steps</Text>
+          {stepLines(v).map((line) => (
+            <Text>{line}</Text>
+          ))}
+        </Box>
+      )}
       {warning !== undefined && (
         <Text color="warning" bold>
           {warning}
         </Text>
       )}
       {v.teamFiles === 'older' && <Text color="warning">{TEAM_OLDER}</Text>}
+      {v.teamMissing && <Text color="warning">{TEAM_MISSING}</Text>}
       {v.teamFiles === 'none' && <Text color="warning">{TEAM_NONE}</Text>}
       {v.teamFiles === 'no-teams' && <Text color="warning">{TEAM_FIRST}</Text>}
       {v.gates === 'on' && v.mode !== null && GATE_MODES.has(v.mode) && (
@@ -280,18 +315,29 @@ export function drawPane(
             <Button key={`preset-${preset.key}`} label={preset.label} onPress={() => onPreset(preset.key)} />
           ))}
         </Box>
+        {v.flint !== null && (
+          <Box flexDirection="column">
+            <Text>{flintText(v.flint)}</Text>
+            <Box flexDirection="row" gap={1}>
+              <Button key="flint-use" label="Put in the prompt box" onPress={() => onFlint(true)} />
+              <Button key="flint-drop" label="Dismiss" onPress={() => onFlint(false)} />
+            </Box>
+          </Box>
+        )}
         {v.fillRefused !== null && <Text color="warning">{FILL_LINES[v.fillRefused]}</Text>}
       </Box>
       <Box flexDirection="column">
         <Text color={v.hall === 'taken' || v.hall === 'other-version' ? 'warning' : undefined}>
           {v.hall === 'other-version'
             ? otherHallLine(v.hallVersion)
-            : v.hall === 'stopped' && v.node === 'ok'
-              ? 'Hall: not running. Your next message starts it.'
-              : HALL_LINES[v.hall]}
+            : v.hall === 'taken'
+              ? takenLine(v.hallPort)
+              : v.hall === 'stopped' && v.node === 'ok'
+                ? 'Hall: not running. Your next message starts it.'
+                : HALL_LINES[v.hall]}
         </Text>
         <Box flexDirection="row" gap={1} flexWrap="wrap">
-          {v.hall === 'running' && <Link href={HALL_URL} label="Open hall" />}
+          {v.hall === 'running' && <Link href={hallUrl(v.hallPort)} label="Open hall" />}
           <Button key="mute" label={v.muted ? 'Unmute voice' : 'Mute voice'} onPress={onMute} />
         </Box>
       </Box>
@@ -301,7 +347,7 @@ export function drawPane(
           {v.editor === 'open' && editorKey !== null && KEY.test(editorKey) ? (
             <Box flexDirection="column">
               <Box flexDirection="row">
-                <Link href={editorLink(HALL_URL, editorKey)} label="Open the Team page" />
+                <Link href={editorLink(hallUrl(v.hallPort), editorKey)} label="Open the Team page" />
               </Box>
               <Text dimColor>{EDITOR_HOW}</Text>
             </Box>

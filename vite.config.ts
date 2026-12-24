@@ -1,6 +1,7 @@
 import { createLogger, defineConfig } from 'vite';
 import { configDefaults } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { hallUrl } from './plugin/hooks/port.mjs';
 import { hostedCsp } from './server/csp';
 import { quietWhenNoHall } from './server/quiet-logger';
 
@@ -16,7 +17,7 @@ export default defineConfig({
     proxy: {
       '/api': {
         // The hall server. changeOrigin rewrites Host, so the hall's Host check passes.
-        target: 'http://127.0.0.1:4319',
+        target: hallUrl(),
         changeOrigin: true,
         // If the hall dies mid-stream the proxy leaves the browser's side open, and the page never finds out.
         configure: (proxy) =>

@@ -16,12 +16,13 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DOWN, TAKEN, hallState } from './hall-check.mjs';
+import { hallUrl } from './port.mjs';
 import { hallKnowsToken, readToken } from './send.mjs';
 
 export const STOPPED = 0;
 export const REFUSED = 5;
 
-const HALL = 'http://127.0.0.1:4319';
+const HALL = hallUrl();
 const TIMEOUT_MS = 2000;
 const WAIT_MS = 5000;
 const STEP_MS = 200;

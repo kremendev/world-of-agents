@@ -10,7 +10,8 @@
 // text from any hook or agent, ever.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { HALL_IDLE_MS, PORT } from './hall';
+import { hallUrl } from '../plugin/hooks/port.mjs';
+import { HALL_IDLE_MS } from './hall';
 import { readManifest } from './page';
 import { serve } from './serve';
 
@@ -23,7 +24,7 @@ try {
     { dir: join(here, 'page'), files },
     { idleMs: HALL_IDLE_MS, teamFiles: join(here, '..', 'team') },
   );
-  console.log(`Forge Hall: http://127.0.0.1:${PORT}`);
+  console.log(`Forge Hall: ${hallUrl()}`);
 } catch (error) {
   const code = (error as NodeJS.ErrnoException).code;
   // Another hall won the race for the port. It keeps it, and this one leaves without a word: never two halls.

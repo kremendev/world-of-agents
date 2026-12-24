@@ -1,10 +1,10 @@
-// The preset buttons' prompts. This is the only file that writes to the prompt box, and it writes only these fixed
-// texts, after whatever Dima has typed: it never reads the box and never submits. Dima reads the text and presses Enter
+// The preset buttons' prompts, and from 5.0 the task Flint sent. This is the only file that writes to the prompt box, and
+// it writes only these fixed texts, or on Dima's press the task the pane shows him whole, after whatever he has typed: it never reads the box and never submits. Dima reads the text and presses Enter
 // (tests/plugin/mod.test.ts).
 
 import type { EngineInterface, PromptFilled } from 'claude-code';
 
-import type { PaneFillRefusal } from './types';
+import type { PaneFillRefusal, PaneFlint } from './types';
 
 // Each text starts with one space, so it doesn't run into a draft: the box appends it as it is.
 export const PRESETS = [
@@ -40,6 +40,19 @@ export type PresetKey = (typeof PRESETS)[number]['key'];
 export function fillRefusal(filled: Pick<PromptFilled, 'isFilled' | 'refusal'>): PaneFillRefusal | null {
   if (filled.isFilled) return null;
   return filled.refusal === 'no_composer' ? 'no_composer' : 'other';
+}
+
+/** Exactly what a press puts in the box for Flint's task, and exactly what the pane shows. The words before it keep it from
+ * starting with a `/` or a `!`, which the box would read as a command. */
+export const flintText = (task: PaneFlint) => `From Flint: ${task.text}`;
+
+/** Puts Flint's task after Dima's draft (5.0), on his press only. He reads it and presses Enter. */
+export async function fillFlint($: EngineInterface, task: PaneFlint): Promise<PaneFillRefusal | null> {
+  try {
+    return fillRefusal(await $.prompt.fill({ text: ` ${flintText(task)}`, mode: 'append' }));
+  } catch {
+    return 'other';
+  }
 }
 
 /**

@@ -9,9 +9,10 @@
 import { realpathSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { projectInput } from '../team/team.mjs';
+import { hallUrl } from './port.mjs';
 import { hallKnowsToken, readToken } from './send.mjs';
 
-const HALL = 'http://127.0.0.1:4319';
+const HALL = hallUrl();
 const TIMEOUT_MS = 2000;
 const MAX_STDIN = 4096;
 const KEY = /^[A-Za-z0-9_-]{43}$/;

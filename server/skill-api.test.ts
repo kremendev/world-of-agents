@@ -520,7 +520,9 @@ describe('the hall reaches the network in one place only', () => {
       readFileSync(join(dir, name), 'utf8')
         .replace(/^\s*(\/\/|\/\*|\*).*$/gm, '')
         .replace(/^import type .*$/gm, '')
-        .replace(/typeof fetch/g, '');
+        .replace(/typeof fetch/g, '')
+        // the request header's name (5.0), no call
+        .replaceAll('sec-fetch-site', '');
     for (const name of readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))) {
       const code = codeOf(name);
       expect(/(?<![\w.])fetch(?!\w)/.test(code), name).toBe(name === 'github.ts');

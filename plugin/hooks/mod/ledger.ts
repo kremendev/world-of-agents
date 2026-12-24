@@ -6,7 +6,7 @@
 // covers takes the transcript's exact count in place of the live one, so nothing is counted twice. A session whose
 // transcript is gone keeps its numbers, in `earlier`: the total never goes down.
 
-import type { PaneLedger } from './types';
+import type { PaneLedger, PaneSpent } from './types';
 
 /** One model's totals: the counts the API reports for a request, summed, cache writes by how long they last. */
 export type Counts = {
@@ -112,6 +112,18 @@ function fold(ledger: Ledger): Ledger {
   return { ...ledger, sessions, earlier };
 }
 
+/** A turn's counts, its cache writes as 1-hour ones for the Lead and 5-minute ones for a subagent (see addTurn()). */
+function countsOf(usage: TurnUsageLike, lead: boolean): Counts {
+  const written = count(usage.cache_creation_input_tokens);
+  return {
+    inputTokens: count(usage.input_tokens),
+    outputTokens: count(usage.output_tokens),
+    cacheRead: count(usage.cache_read_input_tokens),
+    cacheWrite5m: lead ? 0 : written,
+    cacheWrite1h: lead ? written : 0,
+  };
+}
+
 /**
  * One turn added to its session: a new ledger when there is none yet, starting `now`. `lead` is the main thread's turn.
  * The engine's counts don't say how long a cache write lasts, so it is inferred: the Lead's writes as 1-hour ones, a
@@ -127,14 +139,7 @@ export function addTurn(
 ): Ledger {
   const base = ledger ?? fresh(now);
   const id = typeof usage.model === 'string' && MODEL_ID.test(usage.model) ? usage.model : OTHER;
-  const written = count(usage.cache_creation_input_tokens);
-  const counts: Counts = {
-    inputTokens: count(usage.input_tokens),
-    outputTokens: count(usage.output_tokens),
-    cacheRead: count(usage.cache_read_input_tokens),
-    cacheWrite5m: lead ? 0 : written,
-    cacheWrite1h: lead ? written : 0,
-  };
+  const counts = countsOf(usage, lead);
   if (typeof session !== 'string' || !SESSION_ID.test(session)) {
     return { ...base, earlier: addTo(base.earlier, id, counts) };
   }
@@ -249,15 +254,9 @@ export function summarize(ledger: Ledger): LedgerSummary {
     const tokens = plus(plus(plus(t.inputTokens, t.cacheRead), t.cacheWrite5m), t.cacheWrite1h);
     tokensIn = plus(tokensIn, tokens);
     tokensOut = plus(tokensOut, t.outputTokens);
-    const price = priceOf(model);
-    if (price) {
-      dollars +=
-        (t.inputTokens * price.base +
-          t.cacheWrite5m * price.write5m +
-          t.cacheWrite1h * price.write1h +
-          t.cacheRead * price.read +
-          t.outputTokens * price.output) /
-        1_000_000;
+    const value = dollarsOf(model, t);
+    if (value !== null) {
+      dollars += value;
     } else {
       unpriced.push({ model, tokens: plus(tokens, t.outputTokens) });
     }
@@ -271,6 +270,49 @@ export function summarize(ledger: Ledger): LedgerSummary {
     pricedOn: PRICED_ON,
     unpriced: unpriced.slice(0, 3),
   };
+}
+
+/** What these counts would cost at API prices, in dollars, or null for a model the table doesn't know. */
+function dollarsOf(model: string, t: Counts): number | null {
+  const price = priceOf(model);
+  if (!price) return null;
+  return (
+    (t.inputTokens * price.base +
+      t.cacheWrite5m * price.write5m +
+      t.cacheWrite1h * price.write1h +
+      t.cacheRead * price.read +
+      t.outputTokens * price.output) /
+    1_000_000
+  );
+}
+
+/** The runs beside the Lead's whose costs are kept, the newest. */
+const MAX_RUNS_SPENT = 50;
+const RUN_ID = /^[A-Za-z0-9_-]{1,100}$/;
+
+/** One turn's cost added to its run's (v4.3), `agent` null for the Lead. A run id of another shape is left out. Pure. */
+export function addSpent(
+  spent: readonly PaneSpent[],
+  agent: string | null,
+  usage: TurnUsageLike,
+): PaneSpent[] {
+  if (agent !== null && !RUN_ID.test(agent)) return [...spent];
+  const c = countsOf(usage, agent === null);
+  const tokens = KEYS.reduce((n, k) => plus(n, c[k]), 0);
+  const dollars = dollarsOf(usage.model, c);
+  const micros = dollars === null ? null : Math.round(dollars * 1_000_000);
+  const was = spent.find((s) => s.agent === agent) ?? { agent, tokens: 0, micros: 0 };
+  const now = {
+    agent,
+    tokens: plus(was.tokens, tokens),
+    micros: was.micros === null || micros === null ? null : plus(was.micros, micros),
+  };
+  const others = spent.filter((s) => s.agent !== agent);
+  const all = [...others, now];
+  return [
+    ...all.filter((s) => s.agent === null),
+    ...all.filter((s) => s.agent !== null).slice(-MAX_RUNS_SPENT),
+  ];
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

@@ -91,6 +91,8 @@ export const REASONS = Object.freeze({
   off: "World of Agents guard: that specialist is switched off on the hall's Team page, so it may not start until the user switches it on.",
   shell:
     'World of Agents guard: this agent has no shell in its role (only the Frontend dev, the Backend dev and specialists that edit files and run checks do), so it may not run commands.',
+  checks:
+    'World of Agents guard: a specialist runs only `npm test` or `npm run check`, exactly that and as one command on its own. Leave any other command to your guild lead.',
 });
 
 /** The one answer the guard ever gives. */
@@ -290,18 +292,27 @@ const teamShells = (here) =>
  * Write. Any other subagent, an agent type it doesn't know included, is denied. The main thread keeps exactly the rules
  * it had: the user's own ! commands never reach this hook (checked on 2.1.319, 3.6f), and the Lead has no shell.
  * `table` reads the team only when a subagent calls.
+ *
+ * v4.4: a specialist's shell is what its preset says, "runs npm test and npm run check": those two commands, exactly, and
+ * nothing else, in either shell. The two devs keep their shell, with the user's own prompt for the rest.
  */
+const CHECKS = Object.freeze(['npm test', 'npm run check']);
+
 function checkShell(input, table) {
   const command = isObject(input.tool_input) ? input.tool_input.command : undefined;
   if (typeof command !== 'string') return denial(REASONS.input);
+  let checksOnly = false;
   if (input.agent_id !== undefined) {
     const known = typeof input.agent_id === 'string' && typeof input.agent_type === 'string';
-    const shell =
-      known && (SHELLS.includes(input.agent_type) || teamShells(table()).includes(input.agent_type));
-    if (!shell) return denial(REASONS.shell);
+    if (!known) return denial(REASONS.shell);
+    if (!SHELLS.includes(input.agent_type)) {
+      if (!teamShells(table()).includes(input.agent_type)) return denial(REASONS.shell);
+      checksOnly = true;
+    }
   }
   if (ENV_FILE.test(command)) return denial(REASONS.env);
-  return TEAM_FOLDER.test(command) ? denial(REASONS.folder) : null;
+  if (TEAM_FOLDER.test(command)) return denial(REASONS.folder);
+  return checksOnly && !CHECKS.includes(command.trim()) ? denial(REASONS.checks) : null;
 }
 
 /**

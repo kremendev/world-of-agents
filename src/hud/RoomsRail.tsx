@@ -12,6 +12,15 @@ type Props = {
   onView: (view: View) => void;
   cutaway: boolean;
   onCutaway: () => void;
+  /** 4.2: the light follows the viewer's clock (dark at night), or stays the early evening it is made with. */
+  clock: boolean;
+  onClock: () => void;
+  /** 4.2: lighter drawing, for a PC with weak graphics. */
+  low: boolean;
+  onLow: () => void;
+  /** 5.0: desktop notifications, on or off; null in the demo, which has none. */
+  notices?: boolean | null;
+  onNotices?: () => void;
 };
 
 /**
@@ -30,6 +39,12 @@ export function RoomsRail({
   onView,
   cutaway,
   onCutaway,
+  clock,
+  onClock,
+  low,
+  onLow,
+  notices = null,
+  onNotices,
 }: Props) {
   return (
     <nav id={id} className={open ? 'hud-panel hud-rail open' : 'hud-panel hud-rail'} aria-label="Rooms">
@@ -82,6 +97,26 @@ export function RoomsRail({
           {cutaway ? 'On' : 'Off'}
         </span>
       </button>
+      <button type="button" className="hud-room" aria-pressed={clock} disabled={disabled} onClick={onClock}>
+        <span>Night by clock</span>
+        <span className="hud-onoff" aria-hidden="true">
+          {clock ? 'On' : 'Off'}
+        </span>
+      </button>
+      <button type="button" className="hud-room" aria-pressed={low} disabled={disabled} onClick={onLow}>
+        <span>Low detail</span>
+        <span className="hud-onoff" aria-hidden="true">
+          {low ? 'On' : 'Off'}
+        </span>
+      </button>
+      {notices !== null && (
+        <button type="button" className="hud-room" aria-pressed={notices} onClick={onNotices}>
+          <span>Notify me</span>
+          <span className="hud-onoff" aria-hidden="true">
+            {notices ? 'On' : 'Off'}
+          </span>
+        </button>
+      )}
     </nav>
   );
 }

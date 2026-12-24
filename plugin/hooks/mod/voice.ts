@@ -1,4 +1,4 @@
-// The voice: Windows' own speech synthesizer, through a fixed script ($.audio.speak has no voice on Windows).
+// The voice: the system's own, on Windows its speech synthesizer, through a fixed script ($.audio.speak has no voice on Windows).
 //
 // The command is always exactly speakCommand: no -Command, no shell, nothing built from any text. The text goes in on
 // stdin only, cleaned and capped first, and the script speaks it as plain text (Speak, never SSML). Agent names come
@@ -25,6 +25,17 @@ export const speakCommand = (root: string) => [
   '-File',
   `${root}/voice/speak.ps1`,
 ];
+
+/**
+ * v4.5: macOS' and Linux' own voices, tried in turn where powershell.exe can't start, the text on stdin as ever: `say`
+ * reads it with `-f -`, and speech-dispatcher's `spd-say` with `--pipe-mode`, waiting until it is said.
+ */
+export const OTHER_VOICES: readonly (readonly string[])[] = [
+  ['say', '-f', '-'],
+  ['spd-say', '--wait', '--pipe-mode'],
+];
+/** Which voice this PC has: the first that started. */
+let voiceAt = 0;
 
 const waiting: string[] = [];
 let speaking = false;
@@ -55,8 +66,18 @@ async function speakAll($: EngineInterface): Promise<void> {
 }
 
 async function speak($: EngineInterface, line: string): Promise<void> {
+  const voices = [speakCommand($.plugin.root), ...OTHER_VOICES];
+  for (; voiceAt < voices.length; voiceAt += 1) {
+    if (await speakWith($, voices[voiceAt] as string[], line)) return;
+  }
+}
+
+/** False when the voice couldn't start: this PC doesn't have it. */
+async function speakWith($: EngineInterface, argv: string[], line: string): Promise<boolean> {
   try {
-    const voice = $.process.spawn({ argv: speakCommand($.plugin.root), cwd: $.plugin.root, input: line });
+    // `say` reads [[...]] in a text as commands to its voice: broken up, they are only words
+    const spoken = line.replace(/\[(?=\[)/g, '[ ');
+    const voice = $.process.spawn({ argv, cwd: $.plugin.root, input: spoken });
     // Leaving the stream ends the child, even one that is still speaking and writes nothing (checked on the engine).
     stopSpeaking = () => void voice.return({ code: null, signal: null }).catch(() => {});
     const timer = $.clock.after(STOP_AFTER_MS, stopSpeaking);
@@ -67,8 +88,9 @@ async function speak($: EngineInterface, line: string): Promise<void> {
       timer.cancel();
       stopSpeaking = undefined;
     }
+    return true;
   } catch {
-    // No PowerShell (not Windows) or a policy that refuses the script: the voice stays quiet.
+    return false;
   }
 }
 

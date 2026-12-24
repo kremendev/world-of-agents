@@ -54,6 +54,15 @@ export type PaneLedger = {
   unpriced: { model: string; tokens: number }[];
 };
 
+/** 5.0: a task from Flint: the hall's id for it, and exactly the text a press puts in the prompt box. */
+export type PaneFlint = { id: string; text: string };
+
+/**
+ * v4.3: what one agent's run cost in this session: Claude Code's run id (null for the Lead), tokens in and out, and their
+ * value at API prices in millionths of a dollar, null once a model with no price took part.
+ */
+export type PaneSpent = { agent: string | null; tokens: number; micros: number | null };
+
 /**
  * Recount (v3.2c, L7; per session since 3.2d): running or not, whether the last press failed, and when one last
  * succeeded (null before the first). Only Dima's press runs it.
@@ -90,7 +99,8 @@ export type PaneChange =
  * the key. The key itself is never here.
  */
 /** v4.1: `none` is a project with no team of its own, `no-teams` a PC with no World of Agents team at all. */
-export type PaneTeamFiles = 'unknown' | 'current' | 'older' | 'none' | 'no-teams';
+/** v4.4: `empty` is a team of its own with no specialist in it yet. */
+export type PaneTeamFiles = 'unknown' | 'current' | 'empty' | 'older' | 'none' | 'no-teams';
 export type PaneEditor = 'none' | 'making' | 'open' | 'failed';
 
 /**
@@ -121,6 +131,8 @@ export type PaneView = {
   usage: PaneUsage | null;
   /** The ledger's total, kept in $.store across sessions; null until the first turn is counted. */
   ledger: PaneLedger | null;
+  /** v4.3: this session's costs by run, for the hall's task board: the Lead's and the newest 50 others. */
+  spent: { session: string; spent: PaneSpent[] } | null;
   /** Recount: every session in the transcripts, counted into `ledger` when Dima asks (v3.2c, 3.2d). */
   past: PanePast;
   /** v3.4c: the team editor's link, and the newest changes the hall's page made to the team. */
@@ -130,6 +142,13 @@ export type PaneView = {
   gates: 'unknown' | 'on' | 'off';
   /** v3.6d: are the team's generated files this plugin's? `hooks/team-check.mjs`'s exit code at session start. */
   teamFiles: PaneTeamFiles;
+  /**
+   * v4.4: the agent types Claude Code offered in this session (`agent.offer`): which of our four, and whether any was one
+   * of the team's specialists. By their type names' shape alone.
+   */
+  offered: { leads: ('designer' | 'frontend' | 'backend' | 'reviewer')[]; team: boolean };
+  /** v4.4: the project has specialists, and a whole turn's list of agents had none of them: the team didn't load. */
+  teamMissing: boolean;
   /** v3.3: the last time a gate sent an agent back: which of ours, and which retry. From the gate's fixed first line only. */
   gateRetry: { agent: 'designer' | 'frontend' | 'backend'; retry: number } | null;
   /** The ids of the runs seen since the team last went quiet: "the team is done" waits until all of them are over. */
@@ -142,6 +161,12 @@ export type PaneView = {
   hall: PaneHall;
   /** For `other-version`: the version that hall states, digits and dots only; null when it states none (before 3.2.0). */
   hallVersion: string | null;
+  /** 5.0: the task Flint sent, whole, until it is used or the hall drops it. */
+  flint: PaneFlint | null;
+  /** v4.5: does this project's setup name the Lead? Asked at session start, and at each turn until it does. */
+  setup: 'unknown' | 'done' | 'none';
+  /** v4.5: the hall's port on this PC, 4319 unless ~/.world-of-agents/port holds another. */
+  hallPort: number;
   node: PaneNode;
   /** For `old`: the version found, digits and dots only. */
   nodeVersion: string | null;

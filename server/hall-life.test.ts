@@ -231,6 +231,7 @@ describe('shutdown (v3.5b)', () => {
       const order: string[] = [];
       await shutdown({
         tokenFile,
+        token: TOKEN,
         close: async () => {
           order.push(existsSync(tokenFile) ? 'close, token still there' : 'close, token gone');
         },
@@ -242,11 +243,24 @@ describe('shutdown (v3.5b)', () => {
     }
   });
 
+  it("leaves another hall's token alone: after a change of port two can run (5.0)", async () => {
+    const home = mkdtempSync(join(tmpdir(), 'woa-stop-'));
+    try {
+      const tokenFile = join(home, 'token');
+      writeFileSync(tokenFile, 'the-new-halls-token');
+      await shutdown({ tokenFile, token: TOKEN, close: () => Promise.resolve(), exit: () => {} });
+      expect(existsSync(tokenFile)).toBe(true);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
   it('exits even when closing fails', async () => {
     const exit = vi.fn();
     await expect(
       shutdown({
         tokenFile: join(tmpdir(), 'woa-no-such-token'),
+        token: TOKEN,
         close: () => Promise.reject(new Error('x')),
         exit,
       }),

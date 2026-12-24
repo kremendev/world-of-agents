@@ -25,6 +25,7 @@ export const REASONS: {
   readonly memory: string;
   readonly off: string;
   readonly shell: string;
+  readonly checks: string;
 };
 export const EDITORS: readonly string[];
 export const SHELLS: readonly string[];

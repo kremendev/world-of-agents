@@ -1422,7 +1422,9 @@ export function teamFilesOf(home, folder) {
   const project = projectOf(folder);
   const team = project ? readProjectTeam(home, project.key) : null;
   if (!team) return 'none';
-  return team.generator >= GENERATOR ? 'current' : 'older';
+  if (team.generator < GENERATOR) return 'older';
+  // v4.4: a team with nobody in it has no agent to load, so none missing means nothing.
+  return team.specialists.length > 0 ? 'current' : 'empty';
 }
 
 /**

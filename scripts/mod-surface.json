@@ -1,6 +1,7 @@
 {
   "./mod/register.tsx": {
     "hooks": [
+      "agent.offer",
       "agent.spawn",
       "classic.PermissionRequest",
       "classic.SubagentStart",
@@ -36,6 +37,7 @@
     "state reads": ["world-of-agents.view"],
     "state writes": ["world-of-agents.view"],
     "gating hook without .catch": [
+      "agent.offer",
       "agent.spawn",
       "classic.PermissionRequest",
       "command.run{command=world-of-agents:team}",

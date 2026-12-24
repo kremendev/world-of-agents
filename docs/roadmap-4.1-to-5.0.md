@@ -1,5 +1,8 @@
 # Upgrades, 4.1 to 5.0
 
+**Status, 24 Dec 2026:** all of it is built as 5.0.0 except what needs Dima: the raised hand, work animations, the video,
+the types from a newer Claude Code, a tray icon, the four yes-or-no items and the real run ([before-5.0.md](before-5.0.md)).
+
 A proposal from 24 Dec 2026, waiting for Dima. Nothing here is agreed or built, except 4.1.0, which is prepared.
 
 **Where each item comes from:** **B** is already in a backlog or a known limit, **F** was found on 24 Dec while testing

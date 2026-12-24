@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -17,4 +17,16 @@ export function writeToken(token: string, home = homedir()): string {
   writeFileSync(file, token, { mode: 0o600 });
   chmodSync(file, 0o600); // writeFileSync's mode only applies when it creates the file
   return file;
+}
+
+/**
+ * The token file goes with its hall, and only with its own (5.0): after a change of port, a hall on the old one can still
+ * be running, and must not take the new hall's token with it.
+ */
+export function dropToken(file: string, token: string): void {
+  try {
+    if (readFileSync(file, 'utf8') === token) rmSync(file, { force: true });
+  } catch {
+    // gone already
+  }
 }

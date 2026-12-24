@@ -5,6 +5,7 @@
  * do their calls on the shared generator. Everything else runs in the town's order.
  */
 import * as THREE from 'three';
+import { EVENING, NIGHT } from '../daylight';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { BROOK_LINE, DECOR, ROADS, ROOMS, islandR, toLocal, type Road, type Vec2 } from '../map';
 import type { Item, Kit } from './kit';
@@ -108,8 +109,10 @@ export async function createLand(kit: Kit, props: Props, fetched: Promise<Fetche
   skyDome.renderOrder = -100;
   skyDome.frustumCulled = false;
   scene.add(skyDome);
-  scene.fog = new THREE.Fog('#d6a487', 230, 640);
-  scene.add(new THREE.HemisphereLight('#9aa8d8', '#4a3428', 1.05));
+  const fog = new THREE.Fog('#d6a487', 230, 640);
+  scene.fog = fog;
+  const hemi = new THREE.HemisphereLight('#9aa8d8', '#4a3428', 1.05);
+  scene.add(hemi);
   const sun = new THREE.DirectionalLight('#ffb070', 2.3);
   sun.position.copy(SUN_DIR).multiplyScalar(110);
   sun.castShadow = true;
@@ -163,6 +166,26 @@ export async function createLand(kit: Kit, props: Props, fetched: Promise<Fetche
   const cloudMat = toon('#fff4ea', { emissive: '#e8c8b0', emissiveIntensity: 0.25 });
   const cloudGeo = new THREE.SphereGeometry(1, 16, 12);
   const cloudRing = new THREE.Group();
+  /**
+   * The light from early evening (0, as made above) to night (1), by your clock when you ask for it (4.2,
+   * ../daylight.ts). The castle's own lights stay as they are, so at night they carry it.
+   */
+  function setNight(k: number) {
+    const mix = (to: THREE.Color, from: string, night: string) =>
+      to.set(from).lerp(new THREE.Color(night), k);
+    const sky = (skyDome.material as THREE.ShaderMaterial).uniforms;
+    for (const key of ['zen', 'mid', 'hor', 'low', 'sunCol'] as const) {
+      mix((sky[key] as THREE.IUniform<THREE.Color>).value, EVENING[key], NIGHT[key]);
+    }
+    mix(fog.color, EVENING.fog, NIGHT.fog);
+    mix(hemi.color, EVENING.sky, NIGHT.sky);
+    mix(hemi.groundColor, EVENING.ground, NIGHT.ground);
+    hemi.intensity = THREE.MathUtils.lerp(EVENING.skyLight, NIGHT.skyLight, k);
+    mix(sun.color, EVENING.sun, NIGHT.sun);
+    sun.intensity = THREE.MathUtils.lerp(EVENING.sunLight, NIGHT.sunLight, k);
+    mix(cloudMat.color, EVENING.cloudBody, NIGHT.cloudBody);
+    mix(cloudMat.emissive, EVENING.cloud, NIGHT.cloud);
+  }
   scene.add(cloudRing);
   for (let i = 0; i < 22; i++) {
     const a = (i / 22) * PI * 2 + rr(-0.12, 0.12);
@@ -978,7 +1001,7 @@ export async function createLand(kit: Kit, props: Props, fetched: Promise<Fetche
     if (tm) tm.userData.noLine = true;
   }
 
-  return { models, skyDome, sun, island, cloudRing, grassTex, strataMat, crossings, patch };
+  return { models, skyDome, setNight, sun, island, cloudRing, grassTex, strataMat, crossings, patch };
 }
 
 export type Land = Awaited<ReturnType<typeof createLand>>;

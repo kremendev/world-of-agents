@@ -9,6 +9,8 @@ export const PAGE_TYPES: Readonly<Record<string, string>> = {
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
   '.svg': 'image/svg+xml',
+  // 5.0: the web app manifest, so a browser can install the hall as a window of its own
+  '.webmanifest': 'application/manifest+json',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
   // v4.0.0: the Forge Keep's models and the characters' textures, our own files only (docs/ASSETS.md), never one an

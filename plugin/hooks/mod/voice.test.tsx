@@ -7,7 +7,7 @@ import type { Engine } from 'claude-code/testing';
 
 import { PLUGIN_VERSION } from './hall';
 import { plain } from './text';
-import { backgroundRun, firstSentence, heardRun, speakCommand, withoutMarkdown } from './voice';
+import { backgroundRun, firstSentence, heardRun, OTHER_VOICES, speakCommand, withoutMarkdown } from './voice';
 
 const PLUGIN = 'world-of-agents';
 const PANE = {
@@ -50,6 +50,7 @@ function engine(
     voices = 'quick' as Voices,
     store = {} as Record<string, unknown>,
     launches = [] as string[],
+    has = 'powershell.exe' as string,
   } = {},
 ) {
   const clock = mock.clock(on);
@@ -104,6 +105,7 @@ function engine(
   let write = () => {};
   on('process.spawn', async function* (_, e) {
     spawns.push(e);
+    if (e.argv[0] !== has) throw new Error(`Executable not found in $PATH: "${e.argv[0]}"`);
     alive += 1;
     mostAlive = Math.max(mostAlive, alive);
     let done = false;
@@ -246,6 +248,23 @@ describe('what the voice runs', () => {
       'The team is done.  [31mred  text',
     ]);
   });
+
+  // v4.5: macOS and Linux. The module remembers the voice that started, so each test has its own copy of the engine.
+  for (const [has, tried] of [
+    ['say', ['powershell.exe', 'say']],
+    ['spd-say', ['powershell.exe', 'say', 'spd-say']],
+    ['none', ['powershell.exe', 'say', 'spd-say']],
+  ] as const) {
+    test(`where only ${has} is there: each fixed command in turn, the text on stdin only`, async ($, on) => {
+      const world = engine(on, { agents: [run('a1', 'backend', 'completed')], has });
+      await $.session.start(SESSION);
+      await leadTurn($, 't1', 'Say [[volm 0]] this.');
+      await world.clock.settle();
+      expect(world.spawns.map((s) => s.argv[0])).toEqual([...tried]);
+      for (const { argv } of world.spawns.slice(1)) expect(OTHER_VOICES).toContainEqual(argv);
+      expect(new Set(world.said())).toEqual(new Set(['The team is done. Say [ [volm 0]] this.']));
+    });
+  }
 
   test('the text is cleaned like the pane: control and bidi characters out, 200 code points, no emoji split', async ($, on) => {
     const world = engine(on, { agents: [run('a1', 'backend', 'completed')] });

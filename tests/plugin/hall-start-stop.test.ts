@@ -171,6 +171,7 @@ describe('hall-stop.mjs', () => {
       "import { join } from 'node:path';",
       "import { fileURLToPath, pathToFileURL } from 'node:url';",
       "import { DOWN, TAKEN, hallState } from './hall-check.mjs';",
+      "import { hallUrl } from './port.mjs';",
       "import { hallKnowsToken, readToken } from './send.mjs';",
     ]);
   });

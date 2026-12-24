@@ -100,7 +100,8 @@ src/page/         the page around the hall: TaskBar (+ task.ts: cleanTask, 500-c
 src/live/         Live mode: hall.ts (health check, with the version the hall states, EventSource with its own reconnect, parseEvent() on every
                   message, the hall's start id after each replay; from 3.5c `replaying` starts a new batch: a switch back), useLiveHall.ts (status, office, the 5 s re-check in
                   Demo; another start id rebuilds from nothing and says "Hall restarted" until a run starts),
-                  announce.ts (what the aria-live region says, cut at the last full sentence)
+                  announce.ts (what the aria-live region says, cut at the last full sentence),
+                  notices.ts (5.0: desktop notifications, Live only, off until pressed: our words and names, never agent text)
 src/team/         v3.4c, the team editor: schema.ts (Zod: the change, the team view, the key; team.mjs's rules mirrored,
                   team-page.test.ts holds them in step), key.ts (takeKey(): #k= out of the address bar at once;
                   startTeamSession() in main.tsx, before React), api.ts (the calls), text.ts (checkText(): refusals as
@@ -126,6 +127,8 @@ server/           the v2 hall server, run with tsx: hall.ts (node:http: Host, Or
                   from v3.10 skill-check.ts (a SKILL.md from outside, read for the check screen), claude-skills.ts
                   (Dima's Claude skills under ~/.claude/skills, labels from the app's manifest) and github.ts (the
                   hall's one network call: one GET to raw.githubusercontent.com), behind POST /api/team/skill,
+                  costs.ts (v4.3: the run's costs by card, from ledger-post's optional `run`, sent as a named `costs` SSE
+                  event), flint.ts (5.0, docs/flint.md: Flint's one task, its own key read at each request, HMAC proof),
                   page.ts (PAGE_TYPES, listPage()
                   for dist/, readManifest() for the plugin's hall), serve.ts (binds 4319, writes the token, signals;
                   shutdown(): the token file first, then the port, then exit),
@@ -161,10 +164,13 @@ plugin/           the Claude Code plugin: .claude-plugin/plugin.json (no setting
                   totals from stdin, checked to the exact shape, posted to /api/ledger after the handshake; prints nothing),
                   hooks/ledger-past.mjs (Recount, v3.2c, per session since 3.2d: every session's token counts from Claude
                   Code's transcripts, cache writes split 5-minute and 1-hour, printed as whole numbers only, on Dima's press),
+                  hooks/port.mjs (v4.5: the hall's port, 4319 or ~/.world-of-agents/port, the only place an address comes
+                  from), hooks/setup-check.mjs (v4.5: does the project's setup name the Lead? 0 yes, 4 no, 5 can't tell),
+                  hooks/flint-task.mjs (5.0: the task Flint sent; 4 while Flint is off),
                   hooks/hall-key.mjs (v3.4c: the editor's one-time key
                   from stdin to POST /api/key after the handshake; exit code only), hooks/team-log.mjs (v3.4c: the team's
                   change log, names only, as strict JSON), hooks/team-check.mjs (v3.6d: are the team's generated files
-                  this plugin's? exit 0 yes or newer, 6 older, 4 no team; prints nothing), hooks/mod/ (the team pane, a mod named
+                  this plugin's? exit 0 yes or newer, 6 older, 4 no team, 7 a team with nobody in it; prints nothing), hooks/mod/ (the team pane, a mod named
                   under `modules` in hooks.json: register.tsx the hooks and the one $.state value, pane.tsx the drawing,
                   roster.ts, presets.ts, hall.ts (Node check, hall check and start), voice.ts (the voice: its fixed
                   command, the queue, what it may say), text.ts (plain(): agent text cleaned and capped), ledger.ts (v3.2: the token ledger: addTurn(),
@@ -178,6 +184,7 @@ plugin/           the Claude Code plugin: .claude-plugin/plugin.json (no setting
                   server/setup-skill.test.ts. skills/team/ (SKILL.md: /world-of-agents:team, which the mod answers). skills/setup-gates/ (gates.mjs and SKILL.md),
                   setup-gates-write/ and setup-gates-off/ (v3.3: the quality gates switch, env WOA_QUALITY_GATE; tested in
                   server/setup-gates.test.ts).
+                  skills/setup-flint-write/ (flint.mjs) and setup-flint-off/ (5.0: Flint's switch, the key never printed).
                   An install from GitHub is a copy in Claude Code's cache: nothing outside plugin/ comes with it
 src/world/        v4.0.0, the Forge Keep in 3D (docs/v4.0-plan.md), ported from `town/` on `forge-keep`. models/: the
                   keep's GLB files (4a) and the cast's, each JPEG beside its character (4b), Dima's, all rights reserved
@@ -199,7 +206,8 @@ src/world/        v4.0.0, the Forge Keep in 3D (docs/v4.0-plan.md), ported from 
                   keep's idle spots, pure and seeded), idleRun.ts (the walkers' side: who moves on, never two on one
                   spot), clips.ts (the pose-to-clip table, SEATED, figureMode(): a needs-you figure's raised hand),
                   forge.ts (the furnace's colour and heat by working count), screens.ts (each lit screen at its
-                  owner's work spot, and when it glows); all pure, read by scene/world.ts. check/: the
+                  owner's work spot, and when it glows); from 4.2 apprentices.ts (small copies of a guild lead's model beside it while
+                  its specialists work) and daylight.ts (the light by the clock, off by default); all pure, read by scene/world.ts. check/: the
                   render check's page, dev server only (/src/world/check/index.html), never built. camera.ts: the
                   camera's limits and how it frames a room, as numbers (OWN_SIDE: the Library and the Courtyard from sides of
                   their own), viewOffset(): the view's middle in the
@@ -213,6 +221,7 @@ src/hud/          v4.0.0, 4d: the HUD over the Forge Keep (docs/v4-build-plan.md
                   under 70rem the Rooms menu button; under 48rem, from 4.0.1, the title row with "Live" at its end, then one row of 2.5rem icon buttons (Rooms, Activity, Play and Pause as one, Next step, Restart, and in the Demo before its tasks "New task", which opens the input in place of that row), the run last and no tiles), HudStatus (the status line, but not Live's generic one while a run has tasks), NeedsYou (the banner, Show me; under 48rem the whole width, two rows, then an "and N more" button to Activity's For you strip (25 Nov), the drawer and its handle under it (over its lower part when under would leave the drawer under 18rem), App measuring
                   --hud-under),
                   RoomsRail (+ rooms.ts: who is in which room, pure), AgentList (+ agents.ts: an agent in words),
+                  keepChoices.ts (4.2: the rail's switches, Night by clock and Low detail, in localStorage),
                   AgentCard (AgentPanel without its portrait, the keep model's look, Follow (from 4.0.1 an ordinary button while off, "Following" in the primary colours while on), Show in Activity), Drawer (+ drawerChoice.ts: the
                   viewer's last choice in localStorage, every access in a try/catch), WorldLabels (+ labels.ts: the name
                   tags and bubbles over the canvas, moved each frame; settleTags(): no tag over another, each held 4 px inside the window; leaderLine(): a tag moved over 12 px from its head
@@ -228,7 +237,7 @@ tools/world-check/ the world's checks in real Edge, by hand, never in npm run ch
                   town's test copy), seats.mjs (every figure on every seat, against the town's rule), spots.mjs
                   (every standing spot and its walk on clear floor), walk.mjs (the demo run played into the world:
                   every figure at its place, no walk over furniture), cast/ (the cast comparison's placements and views),
-                  from 21 Nov hall-standin.ts (the bundled page and a stand-in hall for Live states) and axe.mjs (axe-core
+                  apprentices.mjs (4.2), from 21 Nov hall-standin.ts (the bundled page and a stand-in hall for Live states) and axe.mjs (axe-core
                   over the HUD's states, failing on any serious or critical violation)
 tests/            global-setup.ts and sweep-temp.ts: before every Vitest run, our temp folders a killed run left
                   under os.tmpdir() ("woa-", "woa " and Playwright's profiles), older than an hour, never a link.
@@ -259,7 +268,8 @@ bin/              woa: the launcher, bash for Git Bash (finds the repo from its 
                   with a fake claude
 .github/workflows/ pages.yml: builds the demo and hosts it on GitHub Pages. checks.yml: typecheck, lint, format, Vitest and
                   check:hall on every push and pull request, Windows and Linux (the kit tests need Claude Code: this PC only)
-docs/             HISTORY.md (how each version was built and why), roadmap-4.1-to-5.0.md, before-5.0.md (what only Dima can do), v3-brief.md (the v3 plan and milestones), v3-spike.md (milestone 1's findings: what the desktop app and mods
+docs/             HISTORY.md (how each version was built and why), THREAT-MODEL.md (5.0: who might attack it, what stops
+                  them, and the attack of 24 Dec), flint.md (5.0: Flint's side), roadmap-4.1-to-5.0.md, before-5.0.md (what only Dima can do), v3-brief.md (the v3 plan and milestones), v3-spike.md (milestone 1's findings: what the desktop app and mods
                   really do), v3-m2-plan.md (milestone 2 in parts), v3.1-plan.md (v3.1.0, better reviews: parts 3.1a to 3.1e),
                   v3.2-plan.md (v3.2.0, the token ledger; L7, the backfill, waits for Dima), v3.5-plan.md (v3.5.0, the hall and the rules),
                   v3.6-plan.md (v3.6.0, the team editor: waits for Dima's mockup), v3.7-plan.md (v3.7.0, memory with
@@ -523,7 +533,9 @@ the HUD's is Dima's approved mockup in docs/v4-build-plan.md. The same rule hold
   the lock and a switch counts at once; from 3.6f a subagent may run Bash or PowerShell only when its role has a shell,
   `SHELLS` (the two devs) or an `edits-and-checks` specialist, any other subagent or unknown type denied with its own
   reason, the main thread unchanged, since the user's own `!` commands never reach `PreToolUse`, checked on 2.1.319).
-  A shell command that names `.world-of-agents` is denied too (best effort). Edit and
+  From v4.4 a specialist's shell runs `npm test` and
+  `npm run check` exactly and nothing else (`CHECKS`, `REASONS.checks`, asked last, after the `.env` and folder rules); the
+  two devs keep theirs. A shell command that names `.world-of-agents` is denied too (best effort). Edit and
   Write into `~/.world-of-agents` are denied for every caller, with or without the setup (v3.4 review, `inWoaFolder()`):
   by the path as written (a leading `~` is home, `.` and `..` resolved against the call's cwd, a Windows `\\?\` prefix
   dropped, case-blind on Windows) and by where it lands (the deepest existing part through `realpathSync.native`, so a
@@ -643,15 +655,26 @@ the HUD's is Dima's approved mockup in docs/v4-build-plan.md. The same rule hold
   checked on 2.1.318, 8 Nov, with a copy of hostname.exe as the planted file). The plugin's folder as cwd is a second
   lock on that. No shell, no `-Command`, no argument, `env` or text from an agent, a file, the page or the environment;
   the kit tests pin each argv and cwd, and `mod.test.ts` pins where `process.run`, `process.spawn` and `input` appear.
-  Nothing a child prints is shown or kept, with four exceptions, each checked to the character: the digits of
+  Nothing a child prints is shown or kept, with five exceptions, each checked to the character: Flint's task through `flintOf()` (5.0), the digits of
   `node --version`, the version hall-check.mjs prints for our hall through `hallVersionOf()` (3.2d),
   ledger-past.mjs's recount of whole numbers through `recountOf()` (v3.2c, L7, Dima's decision), and
   team-log.mjs's change log through `changesOf()` (v3.4c: time, a fixed kind, and names that pass team.mjs's name rule,
-  the newest five shown; Dima's T8 asked for a line per change); `mod.test.ts` pins `.stdout` to those four lines. The
+  the newest five shown; Dima's T8 asked for a line per change); `mod.test.ts` pins `.stdout` to those five lines. The
   only long-lived child is the voice (`process.spawn` in voice.ts alone, since v3.5b); the mod ends no process by its id
   (`mod.test.ts`). The hall check still goes through the session's `$`, never a turn's: a run dies with the dispatch it
   was started in when that is abandoned, and an interrupted turn abandons its own. `claude plugin validate`
   refuses a `$` kept in a variable, so register.tsx keeps a closure made in `session.start` instead.
+- A task from Flint (5.0, Dima's design in docs/v3-brief.md) is the one text that isn't ours the pane may put in the prompt
+  box: `fillFlint()` in presets.ts, on his press, exactly the line the pane shows (`flintText()`, "From Flint: …", so it
+  can't start with a `/` or a `!`), never submitted. `POST /api/flint` is off without `~/.world-of-agents/flint-key`, takes
+  an HMAC of the body under that key and never the key, never the hooks' token, refuses (never cleans) any character you
+  can't see, 500 code points at most, one per 10 s, a newer `at` each time, kept 10 minutes in memory. `flintOf()` checks it
+  again in the mod: the fifth place a child's output is kept. The pane polls every 10 s only where Flint is on.
+- From v4.5 the hall's port is `hallPort()`'s, and `hall-check.mjs` prints `port <n>` before the version when it isn't 4319;
+  the links are `hallUrl(v.hallPort)`, always localhost. A hall deletes the token file only while it holds its own token
+  (`dropToken()`), since two can run after a change of port. Tests still never use 4319.
+- `/api/events` refuses a request whose `Sec-Fetch-Site` is another site's (5.0's attack found an `<img>` elsewhere could hold
+  it open and the hall awake).
 - "Is the hall up?" is `hall-check.mjs`: send.mjs's own handshake (no redirect, capped answer, `timingSafeEqual`), never
   a 200 from `/api/health`. 0 is ours; 3 is a refused connection; 4 is anything else (no token file, a wrong or late
   answer, a redirect, a closed connection). Only 0 shows "Open hall", and since 3.2d only when the hall states this
@@ -679,7 +702,9 @@ the HUD's is Dima's approved mockup in docs/v4-build-plan.md. The same rule hold
   It is one bundle, so `import.meta.dirname` in any module it holds is `plugin/hall`: from 3.9f its start names the
   plugin team folder beside it (`teamFiles`, `plugin-hall.ts`), where the starter team is (`defaults()`); tests of the
   source alone missed that, so `install.test.ts` pins it in the bundle.
-- The voice runs exactly this, never with `Bypass` (security tools flag it):
+- Where `powershell.exe` can't start (v4.5) the voice tries `say -f -`, then `spd-say --wait --pipe-mode`, the text on stdin
+  only, `[[` broken up because `say` reads it as a command; untried on a real macOS or Linux. On Windows the voice runs
+  exactly this, never with `Bypass` (security tools flag it):
   `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File <plugin>/voice/speak.ps1`. The text
   goes only to stdin (`input`), cleaned by `plain()` (control and bidi characters out) and capped at 200 code points,
   then capped again in the script. `speak.ps1` is ASCII, sets `[Console]::InputEncoding` to UTF-8 before it reads
@@ -888,9 +913,10 @@ short: when a version is done, its story goes there.
   person passed on 24 Dec; Dima's look at the pane and the badge in the desktop app is left
   (docs/release-notes/v4.1.0-check.md). The dev install in `woa-m2-test` has it. The roadmap's 4.1.1 (the audit, the 5.6
   models' prices, checks.yml, this file's cut) went into it (Dima, 24 Dec).
-- **Next:** docs/roadmap-4.1-to-5.0.md, up to 5.0, without questions on the way (Dima, 24 Dec): what only he can do or
-  decide goes in docs/before-5.0.md. Three items loosen a security rule and wait there for his yes: file paths to the
-  hall, run summaries on disk, a review finding in the prompt box. No real model runs before 5.0 (Dima, 24 Dec).
+- **Prepared, not tagged (24 Dec):** v5.0.0, the roadmap's 4.1 to 5.0 (docs/release-notes/v5.0.0.md). What only Dima can do
+  or decide before the tag is docs/before-5.0.md: the real run, his look at the new UI, and four items that loosen a
+  security rule and are not built (file paths to the hall, runs on disk, a review finding in the prompt box, notes for the
+  Lead). No real model runs before 5.0 (Dima, 24 Dec).
 - **Waiting for files:** the raised-hand clip, in `D:\Dev\assets\world-of-agents\tripo\raise-hand\`.
 
 Working rules that came out of it:

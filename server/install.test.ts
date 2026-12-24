@@ -94,15 +94,24 @@ describe('the plugin once installed', () => {
     );
     expect(imports.length).toBeGreaterThan(0);
     // v3.9: Node built-ins, and the team module for a stop's project key.
+    // v4.5: and the hall's port, a module of the plugin's own.
     for (const name of imports)
-      expect(name?.startsWith('node:') || name === '../team/team.mjs', name).toBe(true);
+      expect(name?.startsWith('node:') || ['../team/team.mjs', './port.mjs'].includes(name ?? ''), name).toBe(
+        true,
+      );
     // The guard imports Node built-ins (its own real path, BACKLOG.md's lstat, where an edit lands) and the team module.
     const guard = [...text('plugin/hooks/guard.mjs').matchAll(/^\s*import\s.*from '([^']+)';$/gm)].map(
       (m) => m[1],
     );
     expect(guard).toEqual(['node:fs', 'node:os', 'node:path', 'node:url', '../team/team.mjs']);
     // Every script the plugin runs imports Node's own modules or the plugin's own files, nothing to install.
-    for (const file of ['plugin/hooks/gate.mjs', 'plugin/hooks/ledger-post.mjs', 'plugin/team/team.mjs']) {
+    for (const file of [
+      'plugin/hooks/gate.mjs',
+      'plugin/hooks/ledger-post.mjs',
+      'plugin/hooks/port.mjs',
+      'plugin/hooks/setup-check.mjs',
+      'plugin/team/team.mjs',
+    ]) {
       for (const [, name] of text(file).matchAll(/^import .* from '([^']+)';$/gm)) {
         expect(name, file).toMatch(/^(node:|\.\/[a-z-]+\.mjs$|\.\.\/team\/team\.mjs$)/);
       }
@@ -148,7 +157,8 @@ describe('the hall the plugin carries', () => {
 
   it("reaches the network in one place: the GitHub skill's one GET (v3.10)", () => {
     // Node's own fetch, as a value, once in the whole bundle (yaml and zod included): fetchSkill()'s default.
-    expect(bundle.match(/(?<![\w.$])fetch(?![\w$])/g)).toEqual(['fetch']);
+    // The request header's name sec-fetch-site (5.0) is no call.
+    expect(bundle.replaceAll('sec-fetch-site', '').match(/(?<![\w.$])fetch(?![\w$])/g)).toEqual(['fetch']);
     expect(bundle).toMatch(/async function fetchSkill\d*\(parts, fetchImpl = fetch\)/);
     expect(bundle).toContain('var RAW_HOST = "raw.githubusercontent.com";');
     expect(bundle).not.toMatch(/from "node:(https|net|tls|dgram|dns)"/);

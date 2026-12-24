@@ -35,6 +35,10 @@ declare global {
       restSpots: typeof START;
       route: typeof route;
       flyToRoom: World['flyToRoom'];
+      setNight: World['setNight'];
+      setLow: World['setLow'];
+      renderer: World['renderer'];
+      setOpenHouses: World['setOpenHouses'];
       houses: World['houses'];
       figures: typeof FIGURES;
       places: { work: typeof WORK; fetch: typeof FETCH; visit: typeof VISIT; check: typeof CHECK };
@@ -106,6 +110,10 @@ window.__world = {
   restSpots: START,
   route,
   flyToRoom: world.flyToRoom,
+  setNight: world.setNight,
+  setLow: world.setLow,
+  renderer: world.renderer,
+  setOpenHouses: world.setOpenHouses,
   houses: world.houses,
   figures: FIGURES,
   places: { work: WORK, fetch: FETCH, visit: VISIT, check: CHECK },

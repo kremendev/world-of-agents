@@ -1,0 +1,10 @@
+{
+  "name": "World of Agents",
+  "short_name": "World of Agents",
+  "description": "Watch your Claude Code team at work. It only watches.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#15100c",
+  "theme_color": "#15100c",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

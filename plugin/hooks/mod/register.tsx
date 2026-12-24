@@ -11,19 +11,22 @@ import { atom, read, update } from 'claude-code';
 import type { EngineInterface, Register } from 'claude-code';
 
 import {
+  DEFAULT_PORT,
   findNode,
   gateStatus,
   keepHall,
+  projectSetup,
+  flintTask,
   recountSessions,
   sendKey,
   sendLedger,
   teamChanges,
   teamFiles,
 } from './hall';
-import { addTurn, LEDGER_KEY, readLedger, recount, summarize } from './ledger';
+import { addSpent, addTurn, LEDGER_KEY, readLedger, recount, SESSION_ID, summarize } from './ledger';
 import type { TurnUsageLike } from './ledger';
-import { askerName, drawPane } from './pane';
-import { fillPreset } from './presets';
+import { askerName, drawPane, firstSteps } from './pane';
+import { fillFlint, fillPreset } from './presets';
 import type { PresetKey } from './presets';
 import { rosterIdOf, specialistOf } from './roster';
 import { KEY_LIFE_MS, makeKey, SHOWN, WATCH_MS, WATCH_TICKS } from './team';
@@ -40,16 +43,22 @@ const EMPTY: PaneView = {
   mode: null,
   usage: null,
   ledger: null,
+  spent: null,
   past: { state: 'idle', counted: null },
   editor: 'none',
   teamChanges: [],
   gates: 'unknown',
   teamFiles: 'unknown',
+  offered: { leads: [], team: false },
+  teamMissing: false,
   gateRetry: null,
   round: [],
   unheard: [],
   hall: 'checking',
   hallVersion: null,
+  flint: null,
+  setup: 'unknown',
+  hallPort: DEFAULT_PORT,
   node: 'unchecked',
   nodeVersion: null,
   muted: false,
@@ -58,7 +67,7 @@ const EMPTY: PaneView = {
 };
 // Change the tag when PaneView's fields change: a value an older version stored outlives a reload, and is then
 // read as EMPTY instead.
-const view = atom({ plugin: 'world-of-agents', key: 'view' } as const, EMPTY, { shape: 'view-11' });
+const view = atom({ plugin: 'world-of-agents', key: 'view' } as const, EMPTY, { shape: 'view-12' });
 
 const POLL_MS = 2000;
 const MAX_RUNS = 50;
@@ -120,11 +129,14 @@ const set = ($: EngineInterface, change: (v: PaneView) => PaneView) => update($,
  */
 const setHall =
   ($: EngineInterface) =>
-  async (hall: PaneHall, version: string | null = null): Promise<void> => {
+  async (hall: PaneHall, version: string | null = null, port?: number): Promise<void> => {
     let came = false;
     await set($, (v) => {
       came = hall === 'running' && v.hall !== 'running';
-      return v.hall === hall && v.hallVersion === version ? v : { ...v, hall, hallVersion: version };
+      const hallPort = port ?? v.hallPort;
+      return v.hall === hall && v.hallVersion === version && v.hallPort === hallPort
+        ? v
+        : { ...v, hall, hallVersion: version, hallPort };
     });
     if (came) {
       counting = counting.then(() => pushLedger($)).catch(() => {});
@@ -166,9 +178,11 @@ async function startUp($: EngineInterface): Promise<void> {
   const found = await findNode($);
   const gates = found.node === 'ok' ? await gateStatus($) : 'unknown';
   const files = found.node === 'ok' ? await teamFiles($) : 'unknown';
-  await set($, (v) => ({ ...v, ...found, gates, teamFiles: files }));
+  const setup = found.node === 'ok' ? await projectSetup($) : 'unknown';
+  await set($, (v) => ({ ...v, ...found, gates, teamFiles: files, setup }));
   // A hall found ours gets the total as it becomes `running` (setHall).
   if (found.node === 'ok') await keepHall($, setHall($));
+  if (found.node === 'ok') quietly(watchFlint($));
   else await setHall($)('stopped');
 }
 
@@ -251,7 +265,42 @@ let openEditorInSession: (() => Promise<void>) | undefined;
 
 /** Is the hall still there? Not before Node has been found at session start. */
 async function checkHall($: EngineInterface): Promise<void> {
-  if ((await read($, view)).node === 'ok') await keepHall($, setHall($));
+  const v = await read($, view);
+  if (v.node !== 'ok') return;
+  // v4.5: the first steps tick themselves, so they are asked again while one is open
+  if (firstSteps(v)) {
+    const [setup, files] = [await projectSetup($), await teamFiles($)];
+    await set($, (now) => ({ ...now, setup, teamFiles: files }));
+  }
+  await keepHall($, setHall($));
+  quietly(watchFlint($));
+}
+
+/**
+ * Flint's tasks (5.0): asked for only while Flint is switched on, every FLINT_MS, and otherwise once at each of the
+ * checks above, so a PC without Flint runs one small script a turn and no timer. `done` is the last task used or
+ * dismissed here, which the hall still holds.
+ */
+const FLINT_MS = 10_000;
+let flintTimer: { cancel: () => void } | null = null;
+let flintDone = '';
+async function watchFlint($: EngineInterface): Promise<void> {
+  const found = await flintTask($);
+  const flint = found === 'off' || found?.id === flintDone ? null : found;
+  await set($, (v) => (v.flint?.id === flint?.id ? v : { ...v, flint }));
+  if (found === 'off') {
+    flintTimer?.cancel();
+    flintTimer = null;
+  } else flintTimer ??= $.clock.every(FLINT_MS, () => quietly(watchFlint($)));
+}
+
+/** A press under Flint's task: into the prompt box, or away. One the box didn't take stays. */
+async function pressFlint($: EngineInterface, use: boolean): Promise<void> {
+  const { flint } = await read($, view);
+  if (flint === null) return;
+  const fillRefused = use ? await fillFlint($, flint) : null;
+  if (fillRefused === null) flintDone = flint.id;
+  await set($, (v) => ({ ...v, fillRefused, flint: fillRefused === null ? null : v.flint }));
 }
 
 /**
@@ -262,19 +311,24 @@ let checkHallInSession: (() => Promise<void>) | undefined;
 
 /**
  * One turn's tokens added to its session in the ledger in $.store (v3.2, per session since 3.2d), then shown. Numbers,
- * the engine's model id and the session id only. `lead` is the main thread's turn: its cache writes count as 1-hour ones
- * (ledger.ts). A store that fails costs this turn's count and nothing else; two sessions ending turns at once can lose
+ * the engine's model id, the session id and the run's id only (`agent`, null for the Lead, whose cache writes count as
+ * 1-hour ones: ledger.ts). A store that fails costs this turn's count and nothing else; two sessions ending turns at once can lose
  * one (no atomic update).
  */
 async function countTurn(
   $: EngineInterface,
   session: Promise<string>,
   usage: TurnUsageLike,
-  lead: boolean,
+  agent: string | null,
 ): Promise<void> {
-  const ledger = addTurn(readLedger(await $.store.get(LEDGER_KEY)), await session, usage, lead, Date.now());
+  const id = await session;
+  const ledger = addTurn(readLedger(await $.store.get(LEDGER_KEY)), id, usage, agent === null, Date.now());
   await $.store.set(LEDGER_KEY, ledger);
-  await set($, (v) => ({ ...v, ledger: summarize(ledger) }));
+  await set($, (v) => {
+    // Another session (a /clear) starts its costs from nothing.
+    const spent = addSpent(v.spent?.session === id ? v.spent.spent : [], agent, usage);
+    return { ...v, ledger: summarize(ledger), spent: SESSION_ID.test(id) ? { session: id, spent } : null };
+  });
 }
 
 /** The ledger as $.store keeps it: its total for the pane and the hall, and when Recount last ran. */
@@ -290,10 +344,10 @@ async function storedTotals(
  * read the old total would lose one of the turns.
  */
 let counting: Promise<void> = Promise.resolve();
-function count($: EngineInterface, usage: TurnUsageLike, lead: boolean): void {
+function count($: EngineInterface, usage: TurnUsageLike, agent: string | null): void {
   // The session id now, as the turn ends: a /clear before the count's turn in line would name another session.
   const session = $.session.id().catch(() => '');
-  counting = counting.then(() => countTurn($, session, usage, lead)).catch(() => {});
+  counting = counting.then(() => countTurn($, session, usage, agent)).catch(() => {});
 }
 
 /**
@@ -330,7 +384,8 @@ async function recountPressed($: EngineInterface): Promise<void> {
 /** The ledger's total to the hall's page, while the hall runs: at session start and after each of the Lead's turns. */
 async function pushLedger($: EngineInterface): Promise<void> {
   const v = await read($, view);
-  if (v.hall === 'running' && v.ledger !== null) await sendLedger($, v.ledger);
+  if (v.hall !== 'running' || v.ledger === null) return;
+  await sendLedger($, v.ledger, v.spent);
 }
 
 /** Speaks a line, unless the voice is muted. */
@@ -358,6 +413,9 @@ export const register: Register = (on) => {
     openEditorInSession = () => openEditor($);
     quietly($.ui.open({ id: PANE, title: 'World of Agents' }));
     $.clock.every(POLL_MS, () => quietly(refreshAgents($)));
+    // a timer of the session before went with its `$`
+    flintTimer?.cancel();
+    flintTimer = null;
     quietly(startUp($));
     quietly(checkScope($));
     return started;
@@ -379,6 +437,7 @@ export const register: Register = (on) => {
       await read($, view),
       {
         onPreset: (key) => pressPreset($, key),
+        onFlint: (use) => pressFlint($, use),
         onMute: () => toggleMute($),
         onRecount: () => recountPressed($),
         onOpenTeam: () => (openEditorInSession ? openEditorInSession() : openEditor($)),
@@ -427,7 +486,7 @@ export const register: Register = (on) => {
   on('turn.complete', async ($, e, next) => {
     const completed = await next(e);
     // Every agent's turn costs tokens: the Lead's and each subagent's.
-    if (e.usage !== undefined) count($, e.usage, e.agentId === undefined);
+    if (e.usage !== undefined) count($, e.usage, e.agentId ?? null);
     if (e.agentId === undefined) {
       // After the counts in line, this turn's included.
       counting = counting.then(() => pushLedger($)).catch(() => {});
@@ -438,6 +497,11 @@ export const register: Register = (on) => {
             ...v,
             lead: 'idle',
             asks: v.asks.filter((ask) => ask.agentId !== undefined),
+            // All four of ours offered and no specialist: the list came, and the team wasn't in it.
+            teamMissing:
+              (v.teamFiles === 'current' || v.teamFiles === 'older') &&
+              v.offered.leads.length === 4 &&
+              !v.offered.team,
           }));
           // Then, with the runs as they stand now: is the team done?
           await refreshAgents($);
@@ -454,6 +518,25 @@ export const register: Register = (on) => {
       );
     }
     return completed;
+  });
+
+  // v4.4: which agents Claude Code offers the session, to say when the project's team didn't load. The offer goes back as
+  // it was settled.
+  on('agent.offer', async ($, e, next) => {
+    const offer = await next(e);
+    const lead = rosterIdOf(e.agent);
+    const team = specialistOf(e.agent) !== undefined;
+    if (lead || team) {
+      quietly(
+        set($, (v) => {
+          const leads =
+            lead && !v.offered.leads.includes(lead) ? [...v.offered.leads, lead] : v.offered.leads;
+          if (leads === v.offered.leads && (!team || v.offered.team)) return v;
+          return { ...v, offered: { leads, team: team || v.offered.team } };
+        }),
+      );
+    }
+    return offer;
   });
 
   on('agent.spawn', async ($, e, next) => {

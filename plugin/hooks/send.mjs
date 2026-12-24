@@ -18,8 +18,9 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { projectOf } from '../team/team.mjs';
+import { hallUrl } from './port.mjs';
 
-const HALL = 'http://127.0.0.1:4319';
+const HALL = hallUrl();
 const TIMEOUT_MS = 800;
 const MAX_STDIN = 5 * 1024 * 1024;
 /** The hall's answer is under 100 bytes. Whatever sends more is not the hall, and must not fill the memory. */

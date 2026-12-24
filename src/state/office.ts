@@ -19,6 +19,8 @@ export type OfficeState = {
   agents: Readonly<Record<AgentId, AgentStatus>>;
   /** In the order they were first announced, which is the order the dashboard shows them in. */
   tasks: readonly Task[];
+  /** v4.3: when each task's work began, and when it was done. A task never seen in progress has no entry. */
+  times: Readonly<Record<string, { from: number; to?: number }>>;
   /** Oldest first, at most MAX_MESSAGES of them. */
   messages: readonly Message[];
   /** Every state change and message, oldest first, at most MAX_LOG of them. */
@@ -47,6 +49,7 @@ const IDLE: AgentStatus = { state: 'idle' };
 export const INITIAL_OFFICE: OfficeState = {
   agents: { lead: IDLE, designer: IDLE, frontend: IDLE, backend: IDLE, reviewer: IDLE },
   tasks: [],
+  times: {},
   messages: [],
   log: [],
   runText: null,
@@ -54,6 +57,20 @@ export const INITIAL_OFFICE: OfficeState = {
   awaitingPrompt: false,
   specialists: { designer: [], frontend: [], backend: [], reviewer: [] },
 };
+
+/** The task's times after one more status: work that starts again (a failed run) keeps its first start. */
+function timed(
+  times: OfficeState['times'],
+  id: string,
+  status: TaskStatus,
+  at: number,
+): OfficeState['times'] {
+  const was = Object.hasOwn(times, id) ? times[id] : undefined;
+  if (status === 'in-progress') return { ...times, [id]: { from: was?.from ?? at } };
+  return status === 'done' && was
+    ? { ...times, [id]: { from: was.from, to: Math.max(at, was.from) } }
+    : times;
+}
 
 const logged = (state: OfficeState, entry: LogEntry) => [...state.log, entry].slice(-MAX_LOG);
 
@@ -76,6 +93,7 @@ export function officeReducer(state: OfficeState, event: OfficeEvent): OfficeSta
       return {
         ...state,
         tasks: known ? state.tasks.map((t) => (t.id === task.id ? task : t)) : [...state.tasks, task],
+        times: timed(state.times, task.id, task.status, event.at),
       };
     }
     case 'message': {

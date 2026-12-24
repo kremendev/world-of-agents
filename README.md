@@ -12,7 +12,7 @@ A minute later in the same run:
 
 ![Close in on the Library, where the Reviewer, a hooded skeleton, reads the Backend dev's server.js at its desk by a candle, the bookshelves behind it. The Reviewer's card is open: Skeleton, model Opus, reading, its task and its read-only tools, with Follow and Show in Activity.](docs/media/live-review.png)
 
-This README describes v4.1.0. What each version changed is in the [changelog](docs/CHANGELOG.md).
+This README describes v5.0.0. What each version changed is in the [changelog](docs/CHANGELOG.md).
 
 ## What you need
 
@@ -32,7 +32,7 @@ This sets up World of Agents in one project. Step 1 is once per PC, steps 2 to 7
 In a terminal (on Windows, Git Bash):
 
 ```bash
-claude plugin marketplace add kremendev/world-of-agents#v4.1.0
+claude plugin marketplace add kremendev/world-of-agents#v5.0.0
 ```
 
 This only tells Claude Code where to find World of Agents. It turns nothing on.
@@ -107,7 +107,7 @@ Beside the conversation: the five agents with their state and task, who is waiti
 ### What the hall shows
 
 - The Forge Keep fills the window, with the page's panels over it: the run and its tasks at the top, the rooms on the left (a button flies the camera there; Cutaway opens every house), the agents at the bottom, and Activity and the task board in a drawer on the right. A click on an agent, in the world or in the list, opens its card; Follow keeps it in view.
-- The Lead/PM plans in the War hall, and each task it hands out becomes a card on the task board. **Copy summary** there puts the run on your clipboard as Markdown, for a pull request or your notes: the tasks, each review's verdict and findings, and the Lead's last message to you.
+- The Lead/PM plans in the War hall, and each task it hands out becomes a card on the task board. **Copy summary** there puts the run on your clipboard as Markdown, for a pull request or your notes: the tasks, each review's verdict and findings, and the Lead's last message to you. A finished card says how long it took, waiting for your approval included, and what its tokens would cost at API prices; the line under the cards has the whole session's cost and the Lead's part of it. The costs come after each of the Lead's answers.
 - Each dev fetches its scroll from the War hall's board, then goes to its desk.
 - Agents read and write at their desks, their screens lit while they work.
 - The furnace in the Forge burns brighter the more agents are working.
@@ -124,7 +124,7 @@ The four guild leads (Designer, Frontend dev, Backend dev, Reviewer) can hand fo
 
 On the Team page (**Open Team page** in the pane):
 
-- **Specialists:** add one with a name, a guild, one line of what it does and what it may do (Reads only, Edits files, or Edits files and runs checks), up to 5 skills, always on Sonnet. Change it, delete it, or switch it off: its guild lead can't start it until you switch it on again.
+- **Specialists:** add one with a name, a guild, one line of what it does and what it may do (Reads only, Edits files, or Edits files and runs checks: `npm test` and `npm run check`, no other command), up to 5 skills, always on Sonnet. Change it, delete it, or switch it off: its guild lead can't start it until you switch it on again.
 - **Skills:** **+ Add a skill** on the Library tab takes one from your Claude skills (`~/.claude/skills`), from a GitHub link to one SKILL.md, by pasting a whole SKILL.md, or by writing one. The first three end on one check screen: the whole text with its flags, what its header held that the library leaves out, the files it names that don't come along, what it costs every time a specialist that has it starts, and any reason it can't be added. What is saved is exactly the text you saw. A skill from GitHub can be checked for an update, which shows the differences line by line before you take them.
 - A skill's text may be up to 20,000 characters, and a specialist's skills 40,000 together.
 - **Notes:** a guild lead may end a report with one proposed note, a fact about the project worth remembering. Nothing is written until you approve it on the Notes tab; an approved note reaches that guild lead at the start of its later runs.
@@ -139,9 +139,17 @@ The Lead plans a milestone once, in plan mode, for one approval, and keeps the p
 
 Off until you turn them on in a project with `/world-of-agents:setup-gates`, then `/world-of-agents:setup-gates-write`. With gates on, the project's `npm run check` runs each time a dev finishes and sends the dev back to fix what fails, at most 3 times. They run without asking you, which is why they are opt-in (see [Known limits](#known-limits)). `/world-of-agents:setup-gates-off` turns them off again.
 
-### The voice (Windows)
+### In a window of its own
 
-The pane says two things out loud: "Backend dev needs your approval." when an agent waits for you, and, once the team has finished and the Lead has answered, "The team is done." with the first sentence of that answer, or "The team stopped. Backend dev failed." It uses Windows' own speech synthesizer through a fixed script, `plugin/voice/speak.ps1`, started as `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File …`. The text goes in on stdin, never into the command. `RemoteSigned` applies to that one process and changes nothing on your PC: it runs the plugin's own local script and refuses one marked as downloaded from the internet. If a Group Policy sets the execution policy, it wins, and the voice stays silent. **Mute voice** in the pane turns it off, and it stays off in later sessions.
+In Edge or Chrome, open the hall and choose "Install World of Agents" in the address bar: it then opens as an app. **Notify me**, in the rooms panel, shows a desktop notification when an agent needs you or the Lead has answered while another window is in front. It says who, never what an agent wrote, and pressing it only brings the hall forward: you approve in Claude Code. **Night by clock** lights the keep by your PC's time, and **Low detail** makes it lighter for a weak graphics chip. All three are off until you turn them on, and the browser remembers them.
+
+### A task from Flint (optional)
+
+Flint is my own local voice assistant. With `/world-of-agents:setup-flint-write` it, or any program you give the key, can hand the hall one short task. The pane shows the whole text; you put it in the prompt box and press Enter. `/world-of-agents:setup-flint-off` turns it off. How it works: [docs/flint.md](docs/flint.md).
+
+### The voice
+
+The pane says two things out loud: "Backend dev needs your approval." when an agent waits for you, and, once the team has finished and the Lead has answered, "The team is done." with the first sentence of that answer, or "The team stopped. Backend dev failed." It uses Windows' own speech synthesizer (on macOS `say`, on Linux `spd-say`, neither tried on a real one yet) through a fixed script, `plugin/voice/speak.ps1`, started as `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File …`. The text goes in on stdin, never into the command. `RemoteSigned` applies to that one process and changes nothing on your PC: it runs the plugin's own local script and refuses one marked as downloaded from the internet. If a Group Policy sets the execution policy, it wins, and the voice stays silent. **Mute voice** in the pane turns it off, and it stays off in later sessions.
 
 ### The safe-command list
 
@@ -153,7 +161,7 @@ When a new version comes out, in a terminal (Git Bash), with the new version's t
 
 ```bash
 claude plugin marketplace remove world-of-agents
-claude plugin marketplace add kremendev/world-of-agents#v4.1.0
+claude plugin marketplace add kremendev/world-of-agents#v5.0.0
 claude plugin install world-of-agents@world-of-agents --scope local   # in each project folder
 ```
 
@@ -164,7 +172,7 @@ Then type `/reload-plugins` in a session that is already open. Your projects' te
 - **No API key.** Claude Code runs on your own login. There is no key anywhere in this project.
 - **It never reads your login.** That is also why it can't check which plan you have.
 - **It never starts a run.** No endpoint starts or runs anything.
-- **It never sends anything as you.** Neither the page nor the pane sends a prompt: a preset only puts its text in your prompt box, and you press Enter.
+- **It never sends anything as you.** Neither the page nor the pane sends a prompt: a preset, or a task from Flint you chose to use, only goes into your prompt box, and you press Enter.
 - **It never approves anything.** The guard can only deny, and the pane never answers a tool call, a permission check or an agent start, so your approval prompt always decides.
 - **It never reads your `.env` files.** No part of the plugin opens one. The guard denies an agent's shell command that names a `.env` or `.envrc` file, and the setup adds denies that cover Claude Code's file tools and the file commands it recognises in shell commands, like `cat`, `head` and `tail`. They don't cover `grep -r` over a folder, or a script that opens files itself. Both are best effort.
 - **The page only watches, the Team page aside.** It can't start, stop or prompt an agent, or answer an approval. Only the Team page, opened through your one-time link, changes anything: your specialists, your skills and the notes you approve, which agents get from the next reload.
@@ -172,7 +180,7 @@ Then type `/reload-plugins` in a session that is already open. Your projects' te
 - **One network call, only when you press.** Adding a skill from GitHub, or checking one for an update, is the hall's only use of the network: one HTTPS GET to `raw.githubusercontent.com` for that one SKILL.md, built from the parts of the link you gave, with no redirect followed, no cookie, no token and nothing of yours in it. The page and the pane never reach the internet. What comes back is shown whole before it is saved, and saved exactly as shown.
 - **It reads your Claude skills only when you ask.** "From your Claude skills" lists files named `SKILL.md` under `~/.claude/skills`, never through a link or a junction, and opens only the one you pick. Other files there are never opened. The desktop app's skill list is read for one thing: whether a skill is yours or built-in.
 
-What the hook script sends, what the guard denies and what the team pane may do, in full: [docs/SAFETY.md](docs/SAFETY.md).
+What the hook script sends, what the guard denies and what the team pane may do, in full: [docs/SAFETY.md](docs/SAFETY.md). Who might attack it and what stops them: [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
 
 **Never run a catalog installer in a project set up for World of Agents.** The claude-code-templates installer (`npx claude-code-templates …`) and others like it write agents, commands, hooks and settings into your project. Those hooks and settings can skip the permission prompts and undercut the guard, and the team can't use what they add anyway: the guard starts only the team's own agents. To give a specialist a skill, add it on the Team page instead.
 
@@ -230,7 +238,7 @@ claude plugin uninstall world-of-agents@world-of-agents --scope local
 - **One session at a time.** The hall follows one session. Starting, clearing or resuming a session takes it over, and so does a prompt you type in another open session: the hall follows the session you type into. It keeps the last three sessions' activity in memory (never on disk), up to 500 events each, so going back to one shows its run as it was, with what its agents did meanwhile.
 - **The desktop app's mode can beat Manual.** In our tests the app used the setup's Manual only in a git repository, and only once it had checked the folder again after the setup; in a folder without git it used your own default mode. A mode you pick in the selector also sticks to that folder and wins over the file. Check the selector in the first new session, and if it doesn't say Manual, pick Manual once: the app remembers it for that folder. The pane warns in Auto, Bypass permissions and Accept edits. The app's log, `%LOCALAPPDATA%\Claude\logs\main.log`, names where a session's mode came from (`source=folder_pick`, `source=repo_settings_default_mode` or `source=settings_default_mode`).
 - **The pane's hall runs on its own.** It outlives the session that started it and any reload, and stops itself after 30 minutes with no agent activity and no hall page open. The desktop app keeps every process it starts in its own job, so quitting the app may stop the hall too. A newer plugin stops an older hall (3.7.0 or later) through the hall's own API, never the other way round; a hall from before 3.7.0 still lives with the session that started it, and the pane names its version and links to nothing until you close your other sessions. A newer hall than your plugin is never stopped from here: the pane says to update. A stopped or restarted hall remembers nothing from before, and the page says "Hall restarted" until your next prompt.
-- **Port 4319 is fixed.** If another program holds it, the pane starts no hall.
+- **One port, 4319.** If another program holds it, the pane starts no hall and says so. To use another, stop the running hall, put a number from 1024 to 65535 in `~/.world-of-agents/port`, and start a new session. The browser counts the new address as another site, so the page's own choices start afresh.
 - **Apostrophes in the plugin's path.** The setup commands put the plugin's path in single quotes. One apostrophe in it makes them fail safely: Claude Code stops with "Shell command failed … unexpected EOF while looking for matching" and nothing happens. Two balance the quotes again, so the shell reads the text between them unquoted: it splits the path there, and a `$(...)` in that text would run. Only the names of your own folders reach that path, never a project's or the conversation's, so keep apostrophes out of the folders above the plugin, your user folder included.
 - **Where an organization manages Claude Code.** If its managed settings turn on `allowManagedHooksOnly`, a plugin you install yourself loads no hooks. The agents and the Lead still load, but with no guard, no team pane and no reports to the hall, so nothing denies what the guard would. Claude Code's own mods API reference (2.1.318) says so; it hasn't been tested. The validators of 2.1.299 to 2.1.301 also warned that the pane's `classic.*` hooks don't run where an organization manages Claude Code, which would leave the pane without its approval list, the approval voice and the mode warning. Later validators no longer print that warning.
 - **The voice is Windows only.** Elsewhere the pane stays quiet.

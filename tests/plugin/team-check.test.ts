@@ -5,8 +5,9 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { CURRENT, NO_TEAM, NO_TEAMS, OLDER, status } from '../../plugin/hooks/team-check.mjs';
+import { CURRENT, EMPTY, NO_TEAM, NO_TEAMS, OLDER, status } from '../../plugin/hooks/team-check.mjs';
 import {
+  defaults,
   projectTeamOf,
   GENERATOR,
   giveOwnTeam,
@@ -38,9 +39,12 @@ const project = (more: Record<string, unknown> = {}) => {
 describe('team-check.mjs', () => {
   it('answers 0 for this generator and a newer one, 6 for an older one, 4 when the project has no team of its own', () => {
     expect([CURRENT, OLDER, NO_TEAM]).toEqual([0, 6, 4]);
-    const own = project();
+    const specialists = defaults()
+      .team.specialists.slice(0, 1)
+      .map((s) => ({ ...s, skills: [] }));
+    const own = project({ specialists });
     expect(status(own.home, own.folder)).toBe(CURRENT);
-    const newer = project({ generator: GENERATOR + 1 });
+    const newer = project({ specialists, generator: GENERATOR + 1 });
     expect(status(newer.home, newer.folder)).toBe(CURRENT);
     const older = project({ generator: GENERATOR - 1 });
     expect(status(older.home, older.folder)).toBe(OLDER);
@@ -52,6 +56,12 @@ describe('team-check.mjs', () => {
     writeFileSync(own.file, '{broken');
     expect(status(own.home, own.folder)).toBe(NO_TEAM);
     expect(status(own.home, null)).toBe(NO_TEAM);
+  });
+
+  it('answers 7 for a team with nobody in it: no agent of it can be missing (v4.4)', () => {
+    const own = project();
+    expect(EMPTY).toBe(7);
+    expect(status(own.home, own.folder)).toBe(EMPTY);
   });
 
   it('answers 5 on a PC with no team at all, exactly where the guard lets no agent start (v4.1)', () => {
@@ -79,8 +89,9 @@ describe('team-check.mjs', () => {
       });
     const own = project();
     const older = project({ generator: 0 });
+    // Its team has nobody in it yet: 7.
     expect(await run(own.home, JSON.stringify({ project: own.folder }))).toEqual({
-      code: 0,
+      code: 7,
       stdout: '',
       stderr: '',
     });

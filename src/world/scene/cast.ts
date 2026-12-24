@@ -12,6 +12,9 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import type { GuildLead } from '../../state/office';
+import { APPRENTICES, APPRENTICE_SCALE } from '../apprentices';
 import { FLOOR_H, ROOM, ROOMS, toLocal, type House, type SpotId, SPOTS } from '../map';
 import { CLIP_FOR, SEATED, type ClipName, type Mode } from '../clips';
 import type { Kit } from './kit';
@@ -369,6 +372,43 @@ export function createCast(kit: Kit, scene: THREE.Scene, fetched: FetchedCast, o
     };
   }
 
+  // The apprentices (4.2): each guild lead's own model, small, sharing its geometry and
+  // texture, a little light of its own so it shows in a dark room, standing with the idle
+  // clip. The clone has a skeleton and a mixer of its own; the Reviewer's has no lantern. Hidden until its guild works.
+  const apprentices = (Object.keys(APPRENTICES) as GuildLead[]).map((id) => {
+    const at = APPRENTICES[id];
+    const root = new THREE.Group();
+    root.userData.agentId = `${id}-apprentice`; // never a seat for the seat finder
+    const body = cloneSkinned(actors[id].model.obj);
+    for (const sprite of body.getObjectsByProperty('isSprite', true)) sprite.removeFromParent();
+    body.traverse((ob) => {
+      ob.raycast = () => {}; // nothing picks or seats on a figure
+      if (ob instanceof THREE.Mesh) {
+        const { map } = ob.material as THREE.MeshToonMaterial;
+        ob.material = toon('#ffffff', { map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.6 });
+      }
+    });
+    root.add(body);
+    root.scale.setScalar(APPRENTICE_SCALE);
+    root.position.set(at.x, o.groundY(at.x, at.z), at.z);
+    root.rotation.y = at.ry;
+    root.visible = false;
+    const mixer = new THREE.AnimationMixer(body);
+    const clip = fetched[id].animations.find((c) => c.name === 'idle') as THREE.AnimationClip;
+    const idle = mixer.clipAction(clip);
+    idle.play();
+    idle.time = (o.phases[id] / 6) * clip.duration;
+    mixer.update(0);
+    return { id, root, mixer };
+  });
+  /** Shows the apprentices of the guilds at work, and moves the ones that show. */
+  function driveApprentices(atWork: ReadonlySet<GuildLead>, dt: number) {
+    for (const a of apprentices) {
+      a.root.visible = atWork.has(a.id);
+      if (a.root.visible && !REDUCE) a.mixer.update(dt);
+    }
+  }
+
   // "spot|agent" -> the seat's top under that agent's hips, above the ground, measured once
   const SEAT_TOP = new Map<string, number | null>();
   function seatTop(key: string, x: number, z: number, gy: number): number | null {
@@ -504,7 +544,7 @@ export function createCast(kit: Kit, scene: THREE.Scene, fetched: FetchedCast, o
     a.lamp.group.visible = a.lantern.intensity > 0;
   }
 
-  return { actors, drive, lanternFor };
+  return { actors, apprentices, drive, driveApprentices, lanternFor };
 }
 
 export type Cast = ReturnType<typeof createCast>;

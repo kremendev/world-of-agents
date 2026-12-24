@@ -25,7 +25,7 @@ import {
   type ProjectChange,
   type SkillSource,
 } from '../plugin/team/team.mjs';
-import { ledgerSchema, type LedgerTotals, type OfficeEvent } from '../src/events/schema';
+import { ledgerPostSchema, type LedgerTotals, type OfficeEvent } from '../src/events/schema';
 import { isNewer, VERSION, VERSION_SHAPE } from '../src/version';
 import {
   keyBodySchema,
@@ -38,9 +38,12 @@ import {
   type TeamView,
 } from '../src/team/schema';
 import { listClaudeSkills, readClaudeSkill } from './claude-skills';
+import { costsOf, mergeSpent, type Spent } from './costs';
 import { HALL_CSP } from './csp';
+import { createFlint, MAX_FLINT_BODY } from './flint';
 import { fetchSkill, LINK_SHAPES, parseLink } from './github';
 import { hookInputSchema, type HookInput } from './hook-input';
+import { DEFAULT_PORT } from '../plugin/hooks/port.mjs';
 import { createKeys, sessionCookie } from './keys';
 import { INITIAL_MAP, mapHook, proposalIn, type MapState } from './map';
 import type { Page } from './page';
@@ -51,15 +54,15 @@ type HallChange = ProjectChange | Extract<TeamChange, { action: 'give-own-team' 
 
 /** The hall only ever listens on this machine. */
 export const HOST = '127.0.0.1';
-export const PORT = 4319;
+export const PORT = DEFAULT_PORT;
 /**
  * A hook post is a few hundred bytes, or up to 20,000 characters more with an agent's last message. Its JSON can be
  * six bytes a character (`\u0001`), about 160 KB at most with every other field full (a test builds it). Anything over
  * this is not from send.mjs.
  */
 export const MAX_BODY = 256 * 1024;
-/** The ledger's total is a few hundred bytes (v3.2). */
-export const MAX_LEDGER_BODY = 4096;
+/** The ledger's total is a few hundred bytes (v3.2); from v4.3 with a session's 51 costs at most (ledger-post.mjs). */
+export const MAX_LEDGER_BODY = 16_384;
 /** A one-time key or the page's handing back of one: a few dozen bytes (v3.4c), and (v3.9) the session's folder. */
 export const MAX_KEY_BODY = 4096;
 /**
@@ -193,6 +196,17 @@ export function createHall({
   // The ledger's latest total, in memory only: never part of the replay, and gone when the hall stops.
   let ledger: LedgerTotals | null = null;
   const ledgerFrame = (totals: LedgerTotals) => `event: ledger\ndata: ${JSON.stringify(totals)}\n\n`;
+  // v4.3: each session's costs by run, in memory only: the last KEPT_SESSIONS that sent any.
+  const spent = new Map<string, Spent>();
+  /** The followed run's costs as a named event, or nothing when it has none. */
+  const costsFrame = (): string => {
+    const costs = map.session === null ? null : costsOf(map, spent.get(map.session));
+    return costs ? `event: costs\ndata: ${JSON.stringify(costs)}\n\n` : '';
+  };
+  const sendCosts = () => {
+    const block = costsFrame();
+    if (block) for (const page of pages) page.write(block);
+  };
   // The team editor's one-time keys and sessions (v3.4c), in memory only.
   const keys = createKeys(now);
   // One team write at a time: each reads the team the last one wrote.
@@ -273,6 +287,7 @@ export function createHall({
       if (back && again && !again.events.some((e) => e.type === 'reset')) {
         map = again.state;
         restore([...back.replay, ...again.events], at);
+        sendCosts();
         return;
       }
     } else if (from !== null && input.session_id && input.session_id !== from) {
@@ -380,11 +395,39 @@ export function createHall({
     } catch {
       return reply(res, 400);
     }
-    const totals = ledgerSchema.safeParse(json);
-    if (!totals.success) return reply(res, 400);
-    ledger = totals.data;
+    const posted = ledgerPostSchema.safeParse(json);
+    if (!posted.success) return reply(res, 400);
+    const { run, ...totals } = posted.data;
+    ledger = totals;
     for (const page of pages) page.write(ledgerFrame(ledger));
+    if (run) {
+      const merged = mergeSpent(spent.get(run.session), run.spent);
+      spent.delete(run.session);
+      spent.set(run.session, merged);
+      if (spent.size > KEPT_SESSIONS) spent.delete(spent.keys().next().value!);
+      if (run.session === map.session) sendCosts();
+    }
     reply(res, 204);
+  }
+
+  const flint = createFlint({ home: teamHome, now });
+
+  /** Flint's task (5.0): never from a page, and only with the proof its own key makes (flint.ts). */
+  async function flintPost(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    if (req.headers.origin !== undefined) return reply(res, 403);
+    if (!isJson(req.headers['content-type'])) return reply(res, 415);
+    const body = await readBody(req, MAX_FLINT_BODY);
+    if (body === null) return reply(res, 413);
+    reply(res, flint.take(body, req.headers['x-flint-proof']));
+  }
+
+  /** The task that waits, for flint-task.mjs alone: the hooks' token, never a page. */
+  function flintGet(req: IncomingMessage, res: ServerResponse): void {
+    if (req.headers.origin !== undefined) return reply(res, 403);
+    if (!authorized(req.headers.authorization)) return reply(res, 401);
+    const task = flint.waiting();
+    if (task === undefined) return reply(res, 404);
+    reply(res, 200, { task });
   }
 
   /** A request from the page itself: browsers send Origin with a POST, and it must be exactly this hall's own. */
@@ -658,13 +701,18 @@ export function createHall({
   }
 
   function events(req: IncomingMessage, res: ServerResponse): void {
+    // 5.0's security pass: another site's page can't read this stream (no CORS header), but an <img> or a script there
+    // could hold it open, any number of times, and the hall would never be idle. Browsers name the asker's site; the hall's
+    // own page is `same-origin`, an address typed by hand `none`.
+    const site = req.headers['sec-fetch-site'];
+    if (site !== undefined && site !== 'same-origin' && site !== 'none') return reply(res, 403);
     res.writeHead(200, { ...BASE_HEADERS, 'Content-Type': 'text/event-stream; charset=utf-8' });
     res.flushHeaders();
     // Everything since the last reset, then each new event as it comes: a page that (re)connects rebuilds
     // its office from a clean one. A named event marks the end of the replay, so it can do that in one go;
     // it is not a `message`, and it carries only the hall's start id.
     res.write(
-      `${replay.map(frame).join('')}event: replayed\ndata: ${startId}\n\n${ledger ? ledgerFrame(ledger) : ''}`,
+      `${replay.map(frame).join('')}event: replayed\ndata: ${startId}\n\n${ledger ? ledgerFrame(ledger) : ''}${costsFrame()}`,
     );
     pages.add(res);
     req.on('close', () => {
@@ -697,6 +745,10 @@ export function createHall({
     if (path === '/api/handshake') return method === 'POST' ? handshake(req, res) : reply(res, 405);
     if (path === '/api/hook') return method === 'POST' ? hook(req, res) : reply(res, 405);
     if (path === '/api/ledger') return method === 'POST' ? ledgerPost(req, res) : reply(res, 405);
+    if (path === '/api/flint') {
+      if (method === 'GET') return flintGet(req, res);
+      return method === 'POST' ? flintPost(req, res) : reply(res, 405);
+    }
     if (path === '/api/key') return method === 'POST' ? keyPost(req, res) : reply(res, 405);
     if (path === '/api/stop') return method === 'POST' ? stopPost(req, res) : reply(res, 405);
     if (path === '/api/session') return method === 'POST' ? sessionPost(req, res) : reply(res, 405);

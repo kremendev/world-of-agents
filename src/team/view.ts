@@ -76,7 +76,7 @@ export const PRESET_LONG: Record<Preset, string> = {
 export const PRESET_SENTENCE: Record<Preset, string> = {
   reads: 'Reads and searches files, then reports. Changes nothing.',
   edits: 'Reads and changes files. Runs no commands.',
-  'edits-and-checks': 'Also runs npm test and npm run check. Any other command needs your approval.',
+  'edits-and-checks': 'Also runs npm test and npm run check, and no other command.',
 };
 /** The Design guild runs no commands, as its lead doesn't. */
 export const presetAllowed = (guild: Guild | null, preset: Preset) =>

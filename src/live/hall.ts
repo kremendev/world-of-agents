@@ -1,4 +1,12 @@
-import { hallStartId, parseEvent, type OfficeEvent, parseLedger, type LedgerTotals } from '../events/schema';
+import {
+  hallStartId,
+  parseCosts,
+  parseEvent,
+  type OfficeEvent,
+  parseLedger,
+  type LedgerTotals,
+  type RunCosts,
+} from '../events/schema';
 import { VERSION_SHAPE } from '../version';
 
 export const HEALTH_TIMEOUT_MS = 1000;
@@ -58,6 +66,8 @@ export type HallHandlers = {
   onLost: () => void;
   /** v3.2: the token ledger's total on this PC, whenever the hall has one; anything that isn't one is dropped. */
   onLedger?: (totals: LedgerTotals) => void;
+  /** v4.3: what the run the hall follows has cost so far, by card; anything that isn't that is dropped. */
+  onCosts?: (costs: RunCosts) => void;
 };
 
 /**
@@ -88,6 +98,16 @@ export function connectHall(handlers: HallHandlers): () => void {
       }
       const totals = parseLedger(data);
       if (totals) handlers.onLedger?.(totals);
+    });
+    stream.addEventListener('costs', (message) => {
+      let data: unknown;
+      try {
+        data = JSON.parse(message.data);
+      } catch {
+        return;
+      }
+      const costs = parseCosts(data);
+      if (costs) handlers.onCosts?.(costs);
     });
     // v3.5c: the hall went back to a session it kept. What follows, up to `replayed`, is that session's run: the page
     // rebuilds it in one go, as after a reconnect, instead of playing it event by event.

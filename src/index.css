@@ -638,6 +638,22 @@ p {
   gap: 10px;
 }
 
+/* v4.3: how long a task took and what it cost, under its title */
+.board-facts {
+  grid-column: 2 / -1;
+}
+
+.board-session,
+.board-copies {
+  margin: 12px 0 0;
+}
+
+.board-copies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
 .status-chip {
   width: 6.5rem;
   box-sizing: border-box;

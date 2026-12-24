@@ -4,6 +4,17 @@ What each version brought from v3 on, newest first. Every release since then als
 [release-notes](release-notes).
 The [README](../README.md) describes the current version only.
 
+## v5.0.0
+
+**The hall in a window of its own**, installed from the browser, with **Notify me** for when an agent needs you or the Lead
+has answered. Each finished task shows its time and cost, and two more buttons copy a commit message and a short note. In
+the keep, apprentices stand by a guild lead whose specialists work, **Night by clock** follows your time, and **Low
+detail** helps a weak graphics chip. The pane lists a new project's **first steps** and ticks them, says when a team didn't
+load, and can take a task from **Flint**, off by default ([flint.md](flint.md)). The hall's port can be changed, and the
+voice has a macOS and a Linux way. Specialists that run checks may run only `npm test` and `npm run check`. A security pass
+closed one gap: another website could hold the event stream open, never read it ([threat model](THREAT-MODEL.md)). Nothing
+needs a new setup. The details are in the [release notes](release-notes/v5.0.0.md).
+
 ## v4.1.0
 
 **Copy summary** on the task board puts the run on the clipboard as Markdown, for a pull request or your notes: the task,

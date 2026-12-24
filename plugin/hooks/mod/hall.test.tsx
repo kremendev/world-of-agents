@@ -7,7 +7,7 @@ import type { EngineInterface, On, ProcessRunInit, ProcessSpawnRequest } from 'c
 import { describe, expect, mock, test } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 
-import { keepHall, PLUGIN_VERSION, stoppable } from './hall';
+import { flintOf, keepHall, PLUGIN_VERSION, stoppable } from './hall';
 import { otherHallLine } from './pane';
 import type { PaneHall } from './types';
 
@@ -29,7 +29,8 @@ const PANE = {
 } as const;
 const SESSION = { cwd: '/project', surface: 'desktop', isInteractive: true } as const;
 const HALL_URL = 'http://localhost:4319';
-const TAKEN = 'Port 4319 is used by another program.';
+const TAKEN =
+  'Port 4319 is used by another program. Close it, or put another port in ~/.world-of-agents/port.';
 const CLOSE_OTHERS = 'Close your other sessions, here and in other projects.';
 
 /** hall-check.mjs's exit codes. */
@@ -57,6 +58,9 @@ function engine(
     gate = undefined as Promise<void> | undefined,
     stated = `${PLUGIN_VERSION}\n`,
     teamCheck = 0 as number | 'cannot run',
+    setupCheck = 0,
+    chosenPort = '',
+    flint = { exitCode: 4, stdout: '' },
   } = {},
 ) {
   let printed = stated;
@@ -71,6 +75,7 @@ function engine(
   const runs: Run[] = [];
   /** v3.3: the quality gates' status check, answered "off" here and kept apart from the hall's commands. */
   const statuses: Run[] = [];
+  const flints: Run[] = [];
   const spawns: ProcessSpawnRequest[] = [];
   const left = [...checks];
   const result = (exitCode: number, stdout = '') => ({
@@ -82,6 +87,16 @@ function engine(
       return result(5);
     }
     // v3.6d: the team files' check, a status check too: 0 this plugin's, 6 older, 4 no team.
+    // v4.5: the project's setup, 0 done and 4 not yet
+    if (e.argv[1]?.endsWith('/hooks/setup-check.mjs')) {
+      statuses.push({ argv: [...e.argv], init: e.init });
+      return result(setupCheck);
+    }
+    // 5.0: Flint, switched off (4) unless a test says otherwise
+    if (e.argv[1]?.endsWith('/hooks/flint-task.mjs')) {
+      flints.push({ argv: [...e.argv], init: e.init });
+      return result(flint.exitCode, flint.stdout);
+    }
     if (e.argv[1]?.endsWith('/hooks/team-check.mjs')) {
       statuses.push({ argv: [...e.argv], init: e.init });
       return teamCheck === 'cannot run' ? { deny: 'cannot start' } : result(teamCheck);
@@ -100,7 +115,7 @@ function engine(
     const answer = left.length > 1 ? left.shift()! : left[0]!;
     return answer === 'cannot run'
       ? { deny: 'cannot start' }
-      : result(answer, answer === OURS ? printed : '');
+      : result(answer, chosenPort + (answer === OURS ? printed : ''));
   });
   // eslint-disable-next-line require-yield -- nothing must reach it: the hall starts through hall-start.mjs (v3.5b).
   on('process.spawn', async function* (_, e) {
@@ -111,6 +126,7 @@ function engine(
     clock,
     runs,
     statuses,
+    flints,
     spawns,
     starts: () => runs.filter((r) => scriptOf(r) === 'hall-start.mjs'),
     stops: () => runs.filter((r) => scriptOf(r) === 'hall-stop.mjs'),
@@ -165,6 +181,89 @@ describe("the team's generated files", () => {
     });
   }
 
+  // v4.5: what a project still needs, ticked as it is done, and gone once it is ready.
+  for (const [setupCheck, teamCheck, want] of [
+    [4, 5, ['○ 1. Set', '○ 2. Give', '○ 3. Give']],
+    [0, 4, ['✓ 1. This', '○ 2. Give', '○ 3. Give']],
+    [4, 0, ['○ 1. Set', '✓ 2. It', '○ 3. Give']],
+    [0, 0, []],
+    [5, 0, []],
+  ] as const) {
+    test(`the first steps: setup ${setupCheck}, team ${teamCheck}`, async ($, on) => {
+      const world = engine(on, { checks: [OURS], setupCheck, teamCheck });
+      await $.session.start(SESSION);
+      await world.clock.settle();
+      const texts = await (await mount($)).texts();
+      const steps = texts.filter((t) => /^[✓○] /.test(t));
+      expect(steps.map((t) => t.split(' ').slice(0, 3).join(' '))).toEqual([...want]);
+      expect(texts.includes('First steps')).toBe(want.length > 0);
+    });
+  }
+
+  // v4.5: a port of your choice, as hall-check.mjs says it, to the character.
+  for (const [chosenPort, code, url] of [
+    ['port 4400\n', OURS, 'http://localhost:4400'],
+    ['', OURS, HALL_URL],
+  ] as const) {
+    test(`the hall on ${url}`, async ($, on) => {
+      const world = engine(on, { checks: [code], chosenPort });
+      await $.session.start(SESSION);
+      await world.clock.settle();
+      expect(await (await mount($)).links()).toEqual([url]);
+    });
+  }
+  for (const bad of ['port 80\n', 'port 4400@evil.example\n', 'port 4400/x\n', 'port 99999\n']) {
+    test(`never links to ${JSON.stringify(bad)}`, async ($, on) => {
+      const world = engine(on, { checks: [OURS], chosenPort: bad });
+      await $.session.start(SESSION);
+      await world.clock.settle();
+      expect(await (await mount($)).links()).toEqual([]);
+    });
+  }
+  test('another program on the chosen port: the line names that port', async ($, on) => {
+    const world = engine(on, { checks: [4], chosenPort: 'port 4400\n' });
+    await $.session.start(SESSION);
+    await world.clock.settle();
+    expect(await (await mount($)).texts()).toContain(TAKEN.replace('4319', '4400'));
+  });
+
+  // v4.4: the project has specialists and Claude Code offered none of them: the team plugin isn't in this session.
+  const MISSING =
+    "This project's team didn't load, so its specialists can't start. Type /world-of-agents:setup-team for the commands that install it.";
+  const OURS_FOUR = ['designer', 'frontend', 'backend', 'reviewer'].map((id) => `world-of-agents:${id}`);
+  for (const [name, code, offered, shown] of [
+    ['no specialist offered', 0, OURS_FOUR, true],
+    ['one offered', 0, [...OURS_FOUR, 'woa-team:frontend-react-dev'], false],
+    ['a team with nobody in it', 7, OURS_FOUR, false],
+    ['no team of its own', 4, OURS_FOUR, false],
+    ['no list seen, one agent named', 0, OURS_FOUR.slice(0, 1), false],
+  ] as const) {
+    test(`the team not loaded: ${name}`, async ($, on) => {
+      const world = engine(on, { checks: [OURS], teamCheck: code });
+      on('turn.complete', () => ({ text: '' }));
+      on('agent.offer', () => ({ isOffered: true }));
+      await $.session.start(SESSION);
+      await world.clock.settle();
+      for (const agent of offered) {
+        const offer = {
+          agent,
+          description: '',
+          source: 'plugin',
+          provider: { plugin: 'p', tier: 'user' },
+        } as const;
+        // The offer goes back as it was settled.
+        expect(await $.agent.offer(offer)).toEqual({ isOffered: true });
+      }
+      await world.clock.settle();
+      const pane = await mount($);
+      expect(await pane.texts()).not.toContain(MISSING); // only once a turn's whole list is in
+      await $.turn.complete({ answer: '', durationMs: 1, isAborted: false, turnId: 't1', reason: 'answer' });
+      await world.clock.settle();
+      expect((await pane.texts()).includes(MISSING)).toBe(shown);
+      await pane.ui.unmount();
+    });
+  }
+
   test('with no Node, it is never asked', async ($, on) => {
     const world = engine(on, { node: 'missing', checks: [OURS], teamCheck: 6 });
     await $.session.start(SESSION);
@@ -206,6 +305,11 @@ describe('the hall', () => {
       // v3.6d: one more, whether the team's generated files are this plugin's.
       {
         argv: ['node', `${root}/hooks/team-check.mjs`],
+        init: { cwd: root, stdin: JSON.stringify({ project: 'C:/Users/dima/project' }), timeoutMs: 10_000 },
+      },
+      // v4.5: and whether the project's setup names the Lead.
+      {
+        argv: ['node', `${root}/hooks/setup-check.mjs`],
         init: { cwd: root, stdin: JSON.stringify({ project: 'C:/Users/dima/project' }), timeoutMs: 10_000 },
       },
     ]);
@@ -418,7 +522,7 @@ describe('stopping an older hall (v3.5b)', () => {
       ['node', `${ROOT}/hooks/hall-start.mjs`],
       ['node', `${ROOT}/hooks/hall-check.mjs`],
     ]);
-    expect(world.shown.at(-1)).toEqual(['running', undefined]);
+    expect(world.shown.at(-1)).toEqual(['running', null]);
   });
 
   test("an older hall that didn't stop: nothing started, and the pane says the next message replaces it", async () => {
@@ -533,4 +637,80 @@ describe('Node', () => {
       await pane.ui.unmount();
     });
   }
+});
+
+describe('a task from Flint (5.0)', () => {
+  const ID = '0123456789abcdef';
+  const task = (text: string, id = ID) => ({ exitCode: 0, stdout: JSON.stringify({ id, text }) });
+
+  test('switched off: one fixed script at the start, no timer, and nothing in the pane', async ($, on) => {
+    const world = engine(on, { checks: [OURS] });
+    await $.session.start(SESSION);
+    await world.clock.settle();
+    expect(world.flints).toEqual([
+      {
+        argv: ['node', `${rootOf(world.runs)}/hooks/flint-task.mjs`],
+        init: { cwd: rootOf(world.runs), timeoutMs: 10_000 },
+      },
+    ]);
+    await world.clock.advance(60_000);
+    await world.clock.settle();
+    expect(world.flints.length).toBe(1);
+    const { ui } = await mount($);
+    expect(await ui.find({ key: 'flint-use' })).toBeUndefined();
+  });
+
+  test('shown whole; only a press fills it, exactly as shown, after the draft; nothing is ever sent', async ($, on) => {
+    const words = `Ask the Lead to ${'x'.repeat(484)}`;
+    const world = engine(on, { checks: [OURS], flint: task(words) });
+    const filled: { text: string; mode: string }[] = [];
+    let submits = 0;
+    on('prompt.fill', (_, e) => {
+      filled.push({ text: e.text, mode: e.mode });
+      return { isFilled: true };
+    });
+    on('prompt.submit', (_, e) => {
+      submits++;
+      return { text: e.text };
+    });
+    await $.session.start(SESSION);
+    await world.clock.settle();
+    const pane = await mount($);
+    expect(await pane.texts()).toContain(`From Flint: ${words}`);
+    expect(filled).toEqual([]);
+    await pane.ui.press({ key: 'flint-use' });
+    expect(filled).toEqual([{ text: ` From Flint: ${words}`, mode: 'append' }]);
+    expect(submits).toBe(0);
+    // The hall still holds it: it doesn't come back here.
+    await world.clock.advance(10_000);
+    await world.clock.settle();
+    expect(world.flints.length).toBe(2);
+    expect(await pane.ui.find({ key: 'flint-use' })).toBeUndefined();
+  });
+
+  test('dismissed: gone, and the box untouched', async ($, on) => {
+    const world = engine(on, { checks: [OURS], flint: task('Ask the Lead to add a login page') });
+    let fills = 0;
+    on('prompt.fill', () => {
+      fills++;
+      return { isFilled: true };
+    });
+    await $.session.start(SESSION);
+    await world.clock.settle();
+    const { ui } = await mount($);
+    await ui.press({ key: 'flint-drop' });
+    expect(await ui.find({ key: 'flint-drop' })).toBeUndefined();
+    expect(fills).toBe(0);
+  });
+
+  test('anything but one visible line of 500 characters is dropped whole', async () => {
+    expect(flintOf(task('Add a page').stdout)).toEqual({ id: ID, text: 'Add a page' });
+    for (const code of [0x0a, 0x1b, 0x202e, 0x200b, 0xfeff, 0xe0041, 0x2028, 0x3164])
+      expect(flintOf(task(`a${String.fromCodePoint(code)}b`).stdout)).toBeNull();
+    expect(flintOf(task('x'.repeat(501)).stdout)).toBeNull();
+    expect(flintOf(task('').stdout)).toBeNull();
+    expect(flintOf(task('a', 'nope').stdout)).toBeNull();
+    expect(flintOf(`{"id":"${ID}","text":"a","run":true}`)).toBeNull();
+    expect(flintOf('')).toBeNull();
+  });
 });

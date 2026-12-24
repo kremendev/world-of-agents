@@ -175,6 +175,54 @@ export function parseLedger(input: unknown): LedgerTotals | null {
   return result.success ? result.data : null;
 }
 
+/** v4.3: one cost: tokens in and out, and their value at API prices in millionths of a dollar, null with no price. */
+const costSchema = z.strictObject({ tokens: tokenCount, micros: tokenCount.nullable() });
+
+/** The most runs of one session the mod sends a cost for. */
+export const MAX_SPENT = 51;
+
+/**
+ * v4.3: what each agent's run of one session has cost so far, as the mod sends it beside the ledger's total: numbers, the
+ * session's id and Claude Code's own run ids (`agent`, null for the Lead). Never text.
+ */
+export const runSpentSchema = z.strictObject({
+  session: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/),
+  spent: z
+    .array(
+      costSchema.extend({
+        agent: z
+          .string()
+          .regex(/^[A-Za-z0-9_-]{1,100}$/)
+          .nullable(),
+      }),
+    )
+    .max(MAX_SPENT),
+});
+
+/** What the mod posts to /api/ledger: the total, and from v4.3 the session's costs. */
+export const ledgerPostSchema = ledgerSchema.extend({ run: runSpentSchema.optional() });
+
+/**
+ * v4.3: the costs of the run the hall follows, by task card, as it sends them to the page: a named SSE event like the
+ * ledger's, never an office event. `total` is every agent's, the ones on no card included.
+ */
+export const costsSchema = z.strictObject({
+  total: costSchema,
+  lead: costSchema.nullable(),
+  specialists: costSchema.nullable(),
+  tasks: z.array(costSchema.extend({ taskId })).max(MAX_SPENT),
+});
+
+export type Cost = z.infer<typeof costSchema>;
+export type RunSpent = z.infer<typeof runSpentSchema>;
+export type RunCosts = z.infer<typeof costsSchema>;
+
+/** The run's costs, or null for anything else. Never throws. */
+export function parseCosts(input: unknown): RunCosts | null {
+  const result = costsSchema.safeParse(input);
+  return result.success ? result.data : null;
+}
+
 /**
  * v3: the id a hall picks when it starts, sent with the end of every replay (12 random bytes as base64url). Another id
  * on a reconnect means the hall restarted and remembers nothing of the run. Anything else, such as an older hall's `1`,

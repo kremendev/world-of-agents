@@ -201,25 +201,28 @@ describe('hallAnswer: our hall and the version it states (3.2d)', () => {
 describe('the script', () => {
   const source = readFileSync(join(import.meta.dirname, '../../plugin/hooks/hall-check.mjs'), 'utf8');
 
-  it('asks the fixed hall on 127.0.0.1:4319, with the token file, and takes no argument or variable', () => {
-    expect(source).toContain("const HALL = 'http://127.0.0.1:4319';");
+  it('asks the hall on 127.0.0.1, on this PC’s port, with the token file, and takes no argument or variable', () => {
+    expect(source).toContain('const HALL = hallUrl();');
     expect(source).toMatch(/^ {2}hallAnswer\(\)\.then\(/m);
     expect(source).not.toMatch(/process\.(env|argv\[[2-9])/);
   });
 
-  it("prints our hall's version and nothing else, one line; its exit code is its answer", () => {
+  it("prints the port when it isn't 4319 and our hall's version, and nothing else, one line; its exit code is its answer", () => {
     expect(source).not.toMatch(/console\.|process\.stderr/);
     expect(source.match(/[^\n]*process\.stdout[^\n]*/g)).toEqual([
       '      process.stdout.write(line, () => process.exit(state));',
     ]);
     expect(source.match(/[^\n]*const line =[^\n]*/g)).toEqual([
-      "      const line = state === OURS && version !== null ? `${version}\\n` : '';",
+      '      const line = state === OURS && version !== null ? `${port}${version}\\n` : port;',
+    ]);
+    expect(source.match(/[^\n]*const port =[^\n]*/g)).toEqual([
+      "      const port = hallPort() === DEFAULT_PORT ? '' : `port ${hallPort()}\\n`;",
     ]);
     expect([OURS, DOWN, TAKEN]).toEqual([0, 3, 4]);
   });
 
-  it("imports only Node's built-ins and send.mjs", () => {
+  it("imports only Node's built-ins, port.mjs and send.mjs", () => {
     const imports = [...source.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
-    expect(imports).toEqual(['node:crypto', 'node:fs', 'node:url', './send.mjs']);
+    expect(imports).toEqual(['node:crypto', 'node:fs', 'node:url', './port.mjs', './send.mjs']);
   });
 });

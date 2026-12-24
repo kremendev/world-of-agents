@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 // The mod's own source, as the engine loads it: every file under plugin/hooks/mod but the kit tests, comments out.
 const MOD = join(import.meta.dirname, '../../plugin/hooks/mod');
+const code = (name: string) => sources.find((s) => s.name === name)?.code ?? '';
 const sources = readdirSync(MOD)
   .filter((name) => /\.(ts|tsx)$/.test(name) && !/\.test\.tsx?$/.test(name))
   .map((name) => ({
@@ -40,13 +41,18 @@ describe('the mod sends nothing as Dima', () => {
     expect(using(/\basUser\b/)).toEqual([]);
   });
 
-  it('touches the prompt box only to append a preset, in presets.ts, and never reads it', () => {
+  it("touches the prompt box only to append a preset or Flint's task, in presets.ts, and never reads it", () => {
     // $.prompt only as $.prompt.fill: no read (the whole draft, a pasted token with it), no destructured member.
     expect(using(/\$\.prompt\b(?!\.fill\()/)).toEqual([]);
     expect(using(/\$\.prompt\.fill\(/)).toEqual(['presets.ts']);
     expect(
       sources.find((s) => s.name === 'presets.ts')?.code.match(/[^\n]*\$\.prompt\.fill\([^\n]*/g),
-    ).toEqual(["    return fillRefusal(await $.prompt.fill({ text: preset.text, mode: 'append' }));"]);
+    ).toEqual([
+      // 5.0, Dima's written exception (docs/v3-brief.md): the task the pane shows whole, on his press
+      "    return fillRefusal(await $.prompt.fill({ text: ` ${flintText(task)}`, mode: 'append' }));",
+      "    return fillRefusal(await $.prompt.fill({ text: preset.text, mode: 'append' }));",
+    ]);
+    expect(code('pane.tsx')).toContain('<Text>{flintText(v.flint)}</Text>');
     // Neither the call nor a hook on another plugin's read, which would hand the mod the box too.
     expect(using(/\bprompt\s*(\.|\[\s*['"`])\s*read\b/)).toEqual([]);
   });
@@ -68,8 +74,6 @@ describe('the mod sends nothing as Dima', () => {
 });
 
 describe('the processes the mod starts', () => {
-  const code = (name: string) => sources.find((s) => s.name === name)?.code ?? '';
-
   it('starts a long-lived one in voice.ts only, and runs one-shot commands in hall.ts only', () => {
     // v3.5b: the hall starts detached through hall-start.mjs, a one-shot command, so no session holds it.
     expect(using(/\bprocess\.spawn\b/)).toEqual(['voice.ts']);
@@ -88,7 +92,11 @@ describe('the processes the mod starts', () => {
     expect(code('hall.ts')).toContain("['node', `${root}/hooks/hall-key.mjs`]");
     expect(code('hall.ts')).toContain("['node', `${root}/hooks/team-log.mjs`]");
     expect(code('hall.ts')).toContain("['node', `${root}/hooks/gate.mjs`, '--status']");
+    expect(code('hall.ts')).toContain("['node', `${root}/hooks/setup-check.mjs`]");
+    expect(code('hall.ts')).toContain("['node', `${root}/hooks/flint-task.mjs`]");
     expect(code('voice.ts')).toContain('`${root}/voice/speak.ps1`');
+    // v4.5: macOS' and Linux' voices, fixed too, the text on stdin
+    expect(code('voice.ts')).toContain("  ['say', '-f', '-'],\n  ['spd-say', '--wait', '--pipe-mode'],\n");
     // Never a command string: no -Command, no encoded command, no shell as a command or an option.
     expect(
       using(/-Command|-EncodedCommand|['"`](cmd|cmd\.exe|bash|sh|pwsh|pwsh\.exe)['"`]|\bshell\s*:/i),
@@ -97,12 +105,15 @@ describe('the processes the mod starts', () => {
 
   it("gives a process text only as the voice's input, and never an environment of its own", () => {
     expect(using(/\binput\s*:/)).toEqual(['voice.ts']);
-    // v3.2: the ledger's numbers, on a one-shot command's stdin, and nothing else.
+    // v3.2: the ledger's numbers, on a one-shot command's stdin; from v4.3 with this session's costs by run (numbers,
+    // the session's id and Claude Code's run ids, checked again by ledger-post.mjs). Nothing else.
     expect(using(/\bstdin\s*:/)).toEqual(['hall.ts']);
     expect(code('hall.ts').match(/[^\n]*\bstdin\s*:[^\n]*/g)).toEqual([
-      '      stdin: JSON.stringify(totals),',
+      '      stdin: JSON.stringify(run === null ? totals : { ...totals, run }),',
       // v3.4c: the team editor's one-time key, on stdin only (T8): never an argument or the environment. v3.9: with
       // the session's folder from the engine, as the two team scripts get it, so each answers for this project.
+      '      stdin: await projectStdin($),',
+      // v4.5: and setup-check.mjs
       '      stdin: await projectStdin($),',
       '      stdin: JSON.stringify({ key, project: await $.session.cwd() }),',
       '      stdin: await projectStdin($),',
@@ -111,16 +122,18 @@ describe('the processes the mod starts', () => {
     expect(using(/\benv\s*:/)).toEqual([]);
   });
 
-  it("keeps what a child prints in four places only: node --version's digits, Recount's numbers, team-log's names, our hall's version", () => {
+  it("keeps what a child prints in five places only: Flint's task, node --version's digits, Recount's numbers, team-log's names, our hall's version", () => {
     expect(using(/\.stdout\b/)).toEqual(['hall.ts']);
     expect(code('hall.ts').match(/[^\n]*\.stdout\b[^\n]*/g)).toEqual([
       '    printed = run.stdout;',
       // v3.2c, L7 (per session since 3.2d): whole numbers per session and model, through recountOf().
       '    return recountOf(run.stdout);',
+      // 5.0: Flint's task, one visible line, through flintOf().
+      '    return run.exitCode === 0 ? flintOf(run.stdout) : null;',
       // v3.4c: the team's change log, names only, through changesOf().
       '    return changesOf(run.stdout);',
-      // 3.2d: hall-check.mjs's one line, digits and dots only, through hallVersionOf().
-      "    if (run.exitCode === OURS) return { state: 'ours', version: hallVersionOf(run.stdout) };",
+      // 3.2d: hall-check.mjs's version, digits and dots only, and v4.5 the port's digits, through hallPrinted().
+      '    const { version, port } = hallPrinted(run.stdout);',
     ]);
     expect(using(/\.stderr\b/)).toEqual([]);
   });
@@ -142,10 +155,13 @@ describe('the processes the mod starts', () => {
   it('draws two links only: the hall, exactly, and the Team page with its key after a # (v3.4c, T8; named so in 3.6e)', () => {
     expect(using(/<Link\b/)).toEqual(['pane.tsx']);
     expect(code('pane.tsx').match(/<Link[^>]*>/g)).toEqual([
-      '<Link href={HALL_URL} label="Open hall" />',
-      '<Link href={editorLink(HALL_URL, editorKey)} label="Open the Team page" />',
+      '<Link href={hallUrl(v.hallPort)} label="Open hall" />',
+      '<Link href={editorLink(hallUrl(v.hallPort), editorKey)} label="Open the Team page" />',
     ]);
-    expect(code('pane.tsx')).toContain("export const HALL_URL = 'http://localhost:4319';");
+    // v4.5: always localhost, on the port hall-check.mjs printed, digits from 1024 to 65535 only (hallPrinted())
+    expect(code('pane.tsx')).toContain(
+      'export const hallUrl = (port: number) => `http://localhost:${port}`;',
+    );
     expect(code('team.ts')).toContain(
       'export const editorLink = (hall: string, key: string) => `${hall}/#k=${key}`;',
     );

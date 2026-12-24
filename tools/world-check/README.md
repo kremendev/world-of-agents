@@ -14,7 +14,8 @@ WebGL a full render takes minutes.
 | `walk.mjs`        | The demo run played into the world: every figure at its place (at rest, one of its idle spots), no walk over furniture |
 | `idle-walks.mjs`  | Every walk idle life can take, between each agent's idle spots and its rest spot, on clear floor                       |
 | `seats.mjs`       | Every figure on every seated spot, in the town or the port: hips and toes against the town's rule                      |
-| `frames.mjs`      | A frame's time on this PC's GPU, at one Windows scaling                                                                |
+| `frames.mjs`      | A frame's time on this PC's GPU, at one Windows scaling; a last argument `low` asks for the weaker GPU                 |
+| `apprentices.mjs` | The specialists' apprentices (5.0): they show while a guild works, stand clear of the furniture, and go                |
 | `serve.ts`        | A static server on 127.0.0.1 with the hall's own policy header, or none (the control). Never port 4319                 |
 | `hall-standin.ts` | A stand-in hall for Live states: the bundled page with the hall's header, /api/health, /api/events, and POST /ctl      |
 | `axe.mjs`         | axe-core over the HUD's states in Edge: fails on any serious or critical violation                                     |

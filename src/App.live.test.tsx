@@ -1243,6 +1243,27 @@ describe('the "For you" strip in Live (v3.1, D6)', () => {
   });
 });
 
+describe('what the run costs, on the task board (v4.3)', () => {
+  it('shows it once the hall sends it, and drops it when another session starts', async () => {
+    const app = await renderLive(start);
+    const cost = { tokens: 45_000, micros: 50_000 };
+    const card = (at: number) =>
+      ({ type: 'task', taskId: 'a', title: 'API', owner: 'backend', status: 'in-progress', at }) as const;
+    app.emit(card(1));
+    act(() =>
+      app
+        .source()
+        .emit(
+          'costs',
+          JSON.stringify({ total: cost, lead: null, specialists: null, tasks: [{ taskId: 'a', ...cost }] }),
+        ),
+    );
+    expect(screen.getByText('45K tokens, about $0.05')).toBeInTheDocument();
+    app.emit({ type: 'reset', at: 2 }, card(3));
+    expect(screen.queryByText('45K tokens, about $0.05')).toBeNull();
+  });
+});
+
 describe("the ledger's total in the header (v3.2)", () => {
   const totals = {
     since: Date.UTC(2026, 10, 11, 12),

@@ -11,18 +11,20 @@
 //   4  something else holds the port, or it couldn't tell (no token, no answer in time, a wrong one): no hall to start
 // With 0 it also prints the plugin version the hall states (3.2d), digits and dots only, one line, so the pane can tell
 // this install's hall from another's: two installs on one PC share one token file. A hall from before 3.2.0 states
-// none, and then it prints nothing. It never prints anything else. Node built-ins and send.mjs only.
+// none, and then it prints nothing. Before it, with any answer, a line `port <digits>` when the hall's port isn't 4319
+// (v4.5, port.mjs), so the pane links to the right one. It never prints anything else. Node built-ins and send.mjs only.
 
 import { randomBytes } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { DEFAULT_PORT, hallPort, hallUrl } from './port.mjs';
 import { askHall, readToken } from './send.mjs';
 
 export const OURS = 0;
 export const DOWN = 3;
 export const TAKEN = 4;
 
-const HALL = 'http://127.0.0.1:4319';
+const HALL = hallUrl();
 /** 127.0.0.1 refuses a closed port at once (19 ms on Windows, measured), so this only bounds a program that never answers. */
 const TIMEOUT_MS = 2000;
 
@@ -74,7 +76,8 @@ if (runAsScript()) {
   hallAnswer().then(
     ({ state, version }) => {
       // Exit once the line has reached the pipe: process.exit() at once could cut it off.
-      const line = state === OURS && version !== null ? `${version}\n` : '';
+      const port = hallPort() === DEFAULT_PORT ? '' : `port ${hallPort()}\n`;
+      const line = state === OURS && version !== null ? `${port}${version}\n` : port;
       process.stdout.write(line, () => process.exit(state));
     },
     () => process.exit(TAKEN),

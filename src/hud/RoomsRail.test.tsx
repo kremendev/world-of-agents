@@ -12,6 +12,10 @@ const rail = (props: Partial<Parameters<typeof RoomsRail>[0]> = {}) =>
       onView={() => {}}
       cutaway={false}
       onCutaway={() => {}}
+      clock={false}
+      onClock={() => {}}
+      low={false}
+      onLow={() => {}}
       {...props}
     />,
   );
@@ -74,6 +78,10 @@ describe('the rooms rail (4d.3)', () => {
         onView={() => {}}
         cutaway={false}
         onCutaway={() => {}}
+        clock={false}
+        onClock={() => {}}
+        low={false}
+        onLow={() => {}}
       />,
     );
     expect(pressed()).toEqual([]);
@@ -102,9 +110,37 @@ describe('the rooms rail (4d.3)', () => {
         onView={() => {}}
         cutaway
         onCutaway={onCutaway}
+        clock={false}
+        onClock={() => {}}
+        low={false}
+        onLow={() => {}}
       />,
     );
     expect(screen.getByRole('button', { name: 'Cutaway' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Cutaway' })).toHaveTextContent('On');
+  });
+
+  it('offers notifications in Live only (5.0)', () => {
+    const onNotices = vi.fn();
+    const { unmount } = rail();
+    expect(screen.queryByRole('button', { name: 'Notify me' })).toBeNull();
+    unmount();
+    rail({ notices: false, onNotices });
+    fireEvent.click(screen.getByRole('button', { name: 'Notify me' }));
+    expect(onNotices).toHaveBeenCalledOnce();
+  });
+
+  it("has the light by the viewer's clock and Low detail as toggles under Cutaway (4.2)", () => {
+    const onClock = vi.fn();
+    const onLow = vi.fn();
+    rail({ clock: true, onClock, onLow });
+    const toggle = screen.getByRole('button', { name: 'Night by clock' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(toggle);
+    expect(onClock).toHaveBeenCalledOnce();
+    const low = screen.getByRole('button', { name: 'Low detail' });
+    expect(low).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(low);
+    expect(onLow).toHaveBeenCalledOnce();
   });
 });

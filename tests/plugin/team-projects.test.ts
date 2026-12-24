@@ -424,9 +424,11 @@ describe('the projects on this PC, and their team files', () => {
     const home = homeWithShared();
     const first = temp('woa-a-');
     giveOwnTeam(home, first, 'shared', NOW);
-    giveOwnTeam(home, temp('woa-b-'), 'empty', NOW + 1);
+    const second = temp('woa-b-');
+    giveOwnTeam(home, second, 'empty', NOW + 1);
     expect(listProjects(home).map((p) => p.team?.specialists.length)).toEqual([8, 0]);
     expect(teamFilesOf(home, first)).toBe('current');
+    expect(teamFilesOf(home, second)).toBe('empty');
     expect(teamFilesOf(home, temp('woa-c-'))).toBe('none');
     const key = projectOf(first)!.key;
     const file = join(projectTeamDir(home, key), 'team.json');

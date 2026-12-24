@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { AgentId } from './events/schema';
 import { finalReport, shortLine, waitingAgents, whoIsWaiting, withoutMarkers } from './live/announce';
 import { liveEnabled } from './live/hall';
@@ -9,6 +9,8 @@ import { Drawer, type DrawerTab } from './hud/Drawer';
 import { HudStatus } from './hud/HudStatus';
 import { BANNER_ROWS, NeedsYou, PHONE_ROWS } from './hud/NeedsYou';
 import { drawerStartsOpen, saveDrawer } from './hud/drawerChoice';
+import { CLOCK_KEY, LOW_KEY, saveOn, savedOn } from './hud/keepChoices';
+import { NOTICE_KEY, askForNotices, useNotices } from './live/notices';
 import { freeArea } from './hud/freeArea';
 import { usePhone } from './hud/phone';
 import { roomBadges, type View } from './hud/rooms';
@@ -118,6 +120,27 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
   // The view the rooms rail shows as pressed (4d.3): the camera starts on the whole keep; a hand move clears it.
   const [view, setView] = useState<View | null>('overview');
   const [cutaway, setCutaway] = useState(false);
+  // the light by the viewer's clock, and lighter drawing for weak graphics (4.2): their last choices, told to each world
+  const [clock, setClock] = useState(() => savedOn(CLOCK_KEY));
+  useEffect(() => world?.followClock(clock), [world, clock]);
+  const toggleClock = () => {
+    saveOn(CLOCK_KEY, !clock);
+    setClock(!clock);
+  };
+  // desktop notifications (5.0), Live only: a press asks the browser first, and a refusal leaves them off
+  const [notices, setNotices] = useState(() => savedOn(NOTICE_KEY));
+  useNotices(hall.office, { on: notices && !demo, hushed: hall.hushed });
+  const toggleNotices = async () => {
+    const on = !notices && (await askForNotices());
+    saveOn(NOTICE_KEY, on);
+    setNotices(on);
+  };
+  const [low, setLow] = useState(() => savedOn(LOW_KEY));
+  useEffect(() => world?.setLow(low), [world, low]);
+  const toggleLow = () => {
+    saveOn(LOW_KEY, !low);
+    setLow(!low);
+  };
   // a room or the whole keep stops Follow, as Show me does: else the camera went back to the figure after the flight
   const showView = (next: View) => {
     setView(next);
@@ -264,7 +287,7 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
     setBoard(null);
     focusActivity.current = true;
   };
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!focusActivity.current) return;
     focusActivity.current = false;
     activityHeading.current?.focus();
@@ -652,6 +675,12 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
               onView={showView}
               cutaway={cutaway}
               onCutaway={toggleCutaway}
+              clock={clock}
+              onClock={toggleClock}
+              low={low}
+              onLow={toggleLow}
+              notices={demo ? null : notices}
+              onNotices={() => void toggleNotices()}
             />
           </>
         ) : (
@@ -714,7 +743,9 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
               onClose={closeDrawer}
               unread={unread}
               activity={activity}
-              tasks={<TaskBoard office={office} runText={runText} demo={demo} />}
+              tasks={
+                <TaskBoard office={office} runText={runText} demo={demo} costs={live ? hall.costs : null} />
+              }
               handleRef={handleRef}
               drawerId={drawerId}
               handle={!phone}
@@ -722,7 +753,7 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
           </>
         ) : (
           <div className="lower">
-            <TaskBoard office={office} runText={runText} demo={demo} />
+            <TaskBoard office={office} runText={runText} demo={demo} costs={live ? hall.costs : null} />
             <AgentPanel office={office} agent={selected} />
           </div>
         )}

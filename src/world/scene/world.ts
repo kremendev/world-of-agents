@@ -28,10 +28,12 @@ import {
 } from '../camera';
 import { SPOTS, type RoomId, type SpotId } from '../map';
 import { FETCH, START, WORK, placeFor } from '../places';
-import { workingCount, type OfficeState } from '../../state/office';
+import { workingCount, type GuildLead, type OfficeState } from '../../state/office';
 import { forgeFlicker, forgeLook } from '../forge';
 import { figureMode } from '../clips';
 import { screenLit } from '../screens';
+import { guildsAtWork } from '../apprentices';
+import { nightNow } from '../daylight';
 import { idleTick, type IdleRuns, type Where } from '../idleRun';
 import { isHeld, landed, sendTo, showMeAim, standingAt, step, whereIs, type Walker } from '../walkers';
 import { createAreas } from './areas';
@@ -66,6 +68,9 @@ export type Head = { x: number; y: number; z: number; walking: boolean; room?: R
 export type Heads = Record<AgentKey, Head>;
 /** The room each figure is in, or on its way to (T: the rooms rail counts from it, idle life included). */
 export type FigureRooms = Record<AgentKey, RoomId>;
+
+/** Lighter drawing (4.2): the share of the screen's pixels drawn each way, and how often the shadows are. */
+const LOW = { scale: 0.7, shadowEvery: 4 } as const;
 
 export async function createWorld(opts: WorldOptions) {
   const REDUCE = opts.reducedMotion;
@@ -155,6 +160,11 @@ export async function createWorld(opts: WorldOptions) {
       }
     }
     for (const a of actors) dyn.add(a.root);
+    // added after the seeded placing, so the scene is built as before; never baked
+    for (const a of cast.apprentices) {
+      scene.add(a.root);
+      dyn.add(a.root);
+    }
     for (const { f } of FLAMES) dyn.add(f);
     for (const s of SPINNERS) dyn.add(s.o);
     for (const f of FLAGS) dyn.add(f);
@@ -862,6 +872,24 @@ export async function createWorld(opts: WorldOptions) {
   // the real depth, which the town's r160 clone read through its shared source (see the top of this file)
   uni(lineU, 'tDepth').value = nTarget.depthTexture;
   uni(gradeU, 'tDepth').value = nTarget.depthTexture;
+  // Lighter drawing for weak graphics (4.2): fewer pixels, no multisampling, and the sun's shadows drawn every
+  // LOW.shadowEvery frames; the browser stretches the picture to the same size. Off, everything is as made.
+  const fullRatio = renderer.getPixelRatio();
+  let low = false;
+  function setLow(on: boolean) {
+    if (on === low) return;
+    low = on;
+    const ratio = on ? Math.min(fullRatio, 1) * LOW.scale : fullRatio;
+    renderer.setPixelRatio(ratio);
+    composer.setPixelRatio(ratio);
+    for (const target of [composer.renderTarget1, composer.renderTarget2]) {
+      target.samples = on ? 0 : 4;
+      target.dispose();
+    }
+    renderer.shadowMap.autoUpdate = !on;
+    renderer.shadowMap.needsUpdate = true;
+    sizePost(W, H0);
+  }
   function sizePost(w: number, h: number) {
     const pr = renderer.getPixelRatio();
     renderer.setSize(w, h);
@@ -900,6 +928,11 @@ export async function createWorld(opts: WorldOptions) {
   /* ---------------- loop */
   // the furnace follows the work (4c.4): how many agents work, from the office update() last gave
   let working = 0;
+  // the guilds whose apprentice shows (4.2)
+  let guilds: ReadonlySet<GuildLead> = new Set();
+  // the light by the viewer's clock, when they ask for it (4.2): looked at every 30 s
+  let clocked = false;
+  let clockAt = 0;
   let mouthColour = '';
   let t0 = -1;
   let last = 0;
@@ -1003,6 +1036,11 @@ export async function createWorld(opts: WorldOptions) {
         const run = idleRuns[a.id];
         mug.visible = !!run && run.act.prop === 'mug' && !p.walking && w.spot === run.act.spot;
       }
+    }
+    cast.driveApprentices(guilds, dt);
+    if (clocked && now - clockAt >= 30_000) {
+      clockAt = now;
+      land.setNight(nightNow(new Date()));
     }
     // idle life (4c.2): a few times a second, each resting agent's activity, and where the ones that move on go
     if (office && now - idleAt >= 250) {
@@ -1193,6 +1231,7 @@ export async function createWorld(opts: WorldOptions) {
     skyDome.position.copy(camera.position);
     uni(gradeU, 'focus').value = camera.position.distanceTo(controls.target);
     uni(gradeU, 'time').value = REDUCE ? 0 : t;
+    if (low && frames % LOW.shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
     renderNormals();
     composer.render();
     frames++;
@@ -1224,6 +1263,7 @@ export async function createWorld(opts: WorldOptions) {
       office = next;
       live = isLive;
       working = workingCount(next);
+      guilds = new Set(guildsAtWork(next));
       const now = performance.now();
       for (const id of CAST_FILES) {
         // at rest, an agent keeps the idle activity it is at (4c.2); placeFor() gives its rest spot
@@ -1339,6 +1379,16 @@ export async function createWorld(opts: WorldOptions) {
         focusRoom = null;
       }
     },
+    /** The light follows the viewer's clock, or goes back to the early evening it was made with (4.2). */
+    followClock(on: boolean) {
+      clocked = on;
+      clockAt = performance.now();
+      land.setNight(on ? nightNow(new Date()) : 0);
+    },
+    /** Lighter drawing for weak graphics, on or off (4.2). */
+    setLow,
+    /** The light at a point between early evening (0) and night (1) (the checks' own use). */
+    setNight: land.setNight,
     setOpenHouses(on: boolean) {
       openHouses = on;
     },

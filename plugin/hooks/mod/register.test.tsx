@@ -47,16 +47,22 @@ const STORED_VIEW: PaneView = {
   mode: null,
   usage: null,
   ledger: null,
+  spent: null,
   past: { state: 'idle', counted: null },
   editor: 'none',
   teamChanges: [],
   gates: 'unknown',
   teamFiles: 'unknown',
+  offered: { leads: [], team: false },
+  teamMissing: false,
   gateRetry: null,
   round: [],
   unheard: [],
   hall: 'stopped',
   hallVersion: null,
+  hallPort: 4319,
+  flint: null,
+  setup: 'done',
   node: 'ok',
   nodeVersion: null,
   muted: false,
@@ -331,7 +337,7 @@ describe('prompts', () => {
     // The engine's own refusal can't come from a stand-in (see above), so the view holds it as a press would leave it.
     on('state.get', () => ({
       value: {
-        value: { shape: 'view-11', value: { ...STORED_VIEW, fillRefused: 'no_composer' } },
+        value: { shape: 'view-12', value: { ...STORED_VIEW, fillRefused: 'no_composer' } },
         version: 1,
       },
     }));
@@ -787,10 +793,22 @@ describe("the ledger's total to the hall (v3.2)", () => {
     await clock.settle();
     // The check at the Lead's turn found it running already: no second post for that, one after the turn.
     expect(posts()).toHaveLength(2);
-    expect(JSON.parse(posts()[1]!.stdin!)).toMatchObject({ tokensIn: 1_002_000, tokensOut: 20 });
+    // v4.3: with what each run of this session cost: the Lead's (null) and the subagent's, numbers and ids only.
+    expect(JSON.parse(posts()[1]!.stdin!)).toMatchObject({
+      tokensIn: 1_002_000,
+      tokensOut: 20,
+      run: {
+        session: SESSION_ID,
+        spent: [
+          { agent: null, tokens: 1010, micros: 4200 },
+          { agent: 'a1', tokens: 1010, micros: 4200 },
+        ],
+      },
+    });
     expect(Object.keys(JSON.parse(posts()[1]!.stdin!) as object).sort()).toEqual([
       'cents',
       'pricedOn',
+      'run',
       'since',
       'tokensIn',
       'tokensOut',

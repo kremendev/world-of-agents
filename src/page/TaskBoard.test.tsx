@@ -38,4 +38,27 @@ describe('TaskBoard', () => {
       ['Todo', 'Task c', 'Reviewer'],
     ]);
   });
+
+  it('shows how long a finished task took, what it cost, and the session (v4.3); a demo shows neither', () => {
+    const office = [
+      { ...task('a', 'backend', 'todo'), at: 500 },
+      { ...task('a', 'backend', 'in-progress'), at: 1000 },
+      { ...task('a', 'backend', 'in-progress'), at: 5000 },
+      { ...task('a', 'backend', 'done'), at: 193_000 },
+      { ...task('b', 'frontend', 'in-progress'), at: 2000 },
+    ].reduce(officeReducer, INITIAL_OFFICE);
+    const costs = {
+      total: { tokens: 100_000, micros: 580_000 },
+      lead: { tokens: 55_000, micros: 530_000 },
+      specialists: null,
+      tasks: [{ taskId: 'a', tokens: 45_000, micros: 50_000 }],
+    };
+    const { rerender } = render(<TaskBoard office={office} costs={costs} />);
+    const facts = () => [...document.querySelectorAll('.board-facts')].map((f) => f.textContent);
+    expect(facts()).toEqual(['3 min 12 s · 45K tokens, about $0.05']);
+    expect(screen.getByText(/^This session: 100K tokens/)).toBeInTheDocument();
+    rerender(<TaskBoard office={office} costs={costs} demo />);
+    expect(facts()).toEqual([]);
+    expect(screen.queryByText(/^This session/)).toBeNull();
+  });
 });

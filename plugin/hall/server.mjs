@@ -8,15 +8,31 @@ var __export = (target, all) => {
 };
 
 // server/plugin-hall.ts
-import { readFileSync as readFileSync3 } from "node:fs";
-import { join as join6 } from "node:path";
+import { readFileSync as readFileSync6 } from "node:fs";
+import { join as join8 } from "node:path";
+
+// plugin/hooks/port.mjs
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+var DEFAULT_PORT = 4319;
+function hallPort(home = homedir()) {
+  try {
+    const text = readFileSync(join(home, ".world-of-agents", "port"), "utf8").trim();
+    const port = /^\d{4,5}$/.test(text) ? Number(text) : 0;
+    return port >= 1024 && port <= 65535 ? port : DEFAULT_PORT;
+  } catch {
+    return DEFAULT_PORT;
+  }
+}
+var hallUrl = (home = homedir()) => `http://127.0.0.1:${hallPort(home)}`;
 
 // server/hall.ts
-import { createHash as createHash3, createHmac, randomBytes as randomBytes3, timingSafeEqual } from "node:crypto";
+import { createHash as createHash3, createHmac as createHmac2, randomBytes as randomBytes4, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { homedir as homedir2 } from "node:os";
-import { join as join3 } from "node:path";
+import { homedir as homedir3 } from "node:os";
+import { join as join5 } from "node:path";
 
 // node_modules/zod/v4/core/util.js
 var util_exports = {};
@@ -6328,15 +6344,15 @@ import { createHash, randomBytes } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
-  readFileSync,
+  readFileSync as readFileSync2,
   readdirSync,
   realpathSync,
   rmSync,
   statSync,
   writeFileSync
 } from "node:fs";
-import { homedir } from "node:os";
-import { basename, isAbsolute, join, resolve, sep } from "node:path";
+import { homedir as homedir2 } from "node:os";
+import { basename, isAbsolute, join as join2, resolve, sep } from "node:path";
 var GUILDS = Object.freeze(["design", "frontend", "backend", "review"]);
 var LEADS = Object.freeze({
   design: "designer",
@@ -6501,7 +6517,7 @@ function buildSkill(skill, text) {
   ].join("\n");
 }
 var legacySkillHead = (skill) => ["---", `name: ${skill.id}`, `description: ${skill.description}`, "---", "", ""].join("\n");
-var teamDir = (home = homedir()) => join(home, ".world-of-agents", "team");
+var teamDir = (home = homedir2()) => join2(home, ".world-of-agents", "team");
 function inside(dir, ...parts) {
   const path = resolve(dir, ...parts);
   if (!path.startsWith(resolve(dir) + sep)) throw new Error("a path outside the team folder");
@@ -6538,7 +6554,7 @@ function writeFiles(dir, specialists2, skills, texts) {
 function readTexts(dir, team) {
   const texts = {};
   for (const s of team.skills) {
-    const file = readFileSync(inside(dir, "skills", s.id, "SKILL.md"), "utf8").replace(/\r\n/g, "\n");
+    const file = readFileSync2(inside(dir, "skills", s.id, "SKILL.md"), "utf8").replace(/\r\n/g, "\n");
     const head = [buildSkill(s, "").slice(0, -1), legacySkillHead(s)].find((h) => file.startsWith(h));
     if (head === void 0 || !file.endsWith("\n"))
       throw new Error(`skill ${s.id}: not as this module wrote it`);
@@ -6680,7 +6696,7 @@ function isChange(entry) {
 }
 function readChanges(dir) {
   try {
-    const log = JSON.parse(readFileSync(inside(dir, "changes.json"), "utf8"));
+    const log = JSON.parse(readFileSync2(inside(dir, "changes.json"), "utf8"));
     return Array.isArray(log) ? log.filter(isChange).slice(-MAX_CHANGES) : [];
   } catch {
     return [];
@@ -6694,16 +6710,16 @@ function logChange(dir, entry) {
 }
 function defaults(dir = import.meta.dirname) {
   const here2 = dir;
-  const { version: version3, specialists: specialists2, skills } = JSON.parse(readFileSync(join(here2, "defaults.json"), "utf8"));
+  const { version: version3, specialists: specialists2, skills } = JSON.parse(readFileSync2(join2(here2, "defaults.json"), "utf8"));
   const team = { version: version3, generator: GENERATOR, specialists: specialists2, skills };
   const texts = Object.fromEntries(
-    team.skills.map((s) => [s.id, readFileSync(join(here2, "skills", `${s.id}.md`), "utf8")])
+    team.skills.map((s) => [s.id, readFileSync2(join2(here2, "skills", `${s.id}.md`), "utf8")])
   );
   return { team, texts };
 }
-function readTeam(home = homedir()) {
+function readTeam(home = homedir2()) {
   try {
-    const team = upgrade(JSON.parse(readFileSync(join(teamDir(home), "team.json"), "utf8")));
+    const team = upgrade(JSON.parse(readFileSync2(join2(teamDir(home), "team.json"), "utf8")));
     return problem(team) === null ? team : null;
   } catch {
     return null;
@@ -6756,7 +6772,7 @@ function notesProblem(notes) {
 function readNotes(dir) {
   const file = inside(dir, "notes.json");
   if (!existsSync(file)) return emptyNotes();
-  const notes = JSON.parse(readFileSync(file, "utf8"));
+  const notes = JSON.parse(readFileSync2(file, "utf8"));
   const why = notesProblem(notes);
   if (why) throw new Error(`notes.json: ${why}`);
   return notes;
@@ -6826,14 +6842,14 @@ var MAX_LIBRARY = 200;
 var MAX_PROJECTS = 100;
 var PROJECT_KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*-[0-9a-f]{10}$/;
 var isProjectKey = (key) => typeof key === "string" && key.length <= 40 && PROJECT_KEY.test(key);
-var woaDir = (home = homedir()) => join(home, ".world-of-agents");
-var libraryDir = (home = homedir()) => join(woaDir(home), "library");
-var projectsDir = (home = homedir()) => join(woaDir(home), "projects");
+var woaDir = (home = homedir2()) => join2(home, ".world-of-agents");
+var libraryDir = (home = homedir2()) => join2(woaDir(home), "library");
+var projectsDir = (home = homedir2()) => join2(woaDir(home), "projects");
 function projectDir(home, key) {
   if (!isProjectKey(key)) throw new Error("not a project key");
-  return join(projectsDir(home), key);
+  return join2(projectsDir(home), key);
 }
-var projectTeamDir = (home, key) => join(projectDir(home, key), "team");
+var projectTeamDir = (home, key) => join2(projectDir(home, key), "team");
 function projectOf(folder) {
   if (typeof folder !== "string" || folder === "" || folder.length > 1024 || !isAbsolute(folder)) return null;
   let real;
@@ -6850,7 +6866,7 @@ function projectOf(folder) {
 var PROJECT_FILE_KEYS = ["version", "key", "folder", "name", "createdAt"];
 function readProject(home, key) {
   try {
-    const p = JSON.parse(readFileSync(join(projectDir(home, key), "project.json"), "utf8"));
+    const p = JSON.parse(readFileSync2(join2(projectDir(home, key), "project.json"), "utf8"));
     const ok = isObject2(p) && keysAre(p, PROJECT_FILE_KEYS) && p.version === 1 && p.key === key && typeof p.folder === "string" && p.folder.length >= 1 && p.folder.length <= 1024 && typeof p.name === "string" && p.name.length >= 1 && p.name.length <= 255 && Number.isSafeInteger(p.createdAt) && p.createdAt > 0;
     return ok ? p : null;
   } catch {
@@ -6866,7 +6882,7 @@ function projectTeamProblem(team) {
 var emptyProjectTeam = () => ({ version: 3, generator: GENERATOR, specialists: [] });
 function readProjectTeam(home, key) {
   try {
-    const team = JSON.parse(readFileSync(join(projectTeamDir(home, key), "team.json"), "utf8"));
+    const team = JSON.parse(readFileSync2(join2(projectTeamDir(home, key), "team.json"), "utf8"));
     return projectTeamProblem(team) === null ? team : null;
   } catch {
     return null;
@@ -6914,15 +6930,15 @@ function libraryProblem(library) {
   }
   return null;
 }
-function readLibrary(home = homedir()) {
+function readLibrary(home = homedir2()) {
   const dir = libraryDir(home);
-  if (!existsSync(join(dir, "library.json"))) return { library: emptyLibrary(), texts: {}, there: false };
-  const library = JSON.parse(readFileSync(join(dir, "library.json"), "utf8"));
+  if (!existsSync(join2(dir, "library.json"))) return { library: emptyLibrary(), texts: {}, there: false };
+  const library = JSON.parse(readFileSync2(join2(dir, "library.json"), "utf8"));
   const why = libraryProblem(library);
   if (why) throw new Error(`library.json: ${why}`);
   const texts = {};
   for (const s of library.skills) {
-    const text = readFileSync(inside(dir, "skills", `${s.id}.md`), "utf8");
+    const text = readFileSync2(inside(dir, "skills", `${s.id}.md`), "utf8");
     if (textProblem(text)) throw new Error(`skill ${s.id}: not as World of Agents wrote it`);
     texts[s.id] = text;
   }
@@ -6972,7 +6988,7 @@ function writeProjectTeam(home, key, checked, library, texts, notes) {
 `);
   return team;
 }
-function listProjects(home = homedir()) {
+function listProjects(home = homedir2()) {
   let names;
   try {
     names = readdirSync(projectsDir(home));
@@ -6992,8 +7008,8 @@ var installCommands = (key) => [
   "claude plugin uninstall woa-team@woa-local --scope local",
   `claude plugin install woa-team@woa-${key} --scope local`
 ];
-function readShared(home = homedir()) {
-  if (!existsSync(join(teamDir(home), "team.json"))) return null;
+function readShared(home = homedir2()) {
+  if (!existsSync(join2(teamDir(home), "team.json"))) return null;
   const team = readTeam(home);
   if (!team) throw new Error("the shared team is there but isn't a team");
   const dir = teamDir(home);
@@ -7024,9 +7040,9 @@ function reviewProblem(review) {
   return null;
 }
 function readReview(home, key) {
-  const file = join(projectDir(home, key), "review.json");
+  const file = join2(projectDir(home, key), "review.json");
   if (!existsSync(file)) return [];
-  const review = JSON.parse(readFileSync(file, "utf8"));
+  const review = JSON.parse(readFileSync2(file, "utf8"));
   const why = reviewProblem(review);
   if (why) throw new Error(`review.json: ${why}`);
   return review.notes;
@@ -7042,7 +7058,7 @@ function giveOwnTeam(home, folder, from, now) {
   if (from !== "shared" && from !== "empty") throw new Error("an unknown choice");
   const project = projectOf(folder);
   if (!project) throw new Error("that isn't a project folder");
-  if (existsSync(join(projectDir(home, project.key), "project.json")))
+  if (existsSync(join2(projectDir(home, project.key), "project.json")))
     throw new Error("this project has its own team already");
   if (listProjects(home).length >= MAX_PROJECTS) throw new Error(`a PC has at most ${MAX_PROJECTS} projects`);
   const read = readLibrary(home);
@@ -7391,6 +7407,23 @@ var ledgerSchema = strictObject({
     strictObject({ model: string2().regex(/^(?:other|[a-z][a-z0-9.-]{0,63})$/), tokens: tokenCount })
   ).max(3)
 });
+var costSchema = strictObject({ tokens: tokenCount, micros: tokenCount.nullable() });
+var MAX_SPENT = 51;
+var runSpentSchema = strictObject({
+  session: string2().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/),
+  spent: array(
+    costSchema.extend({
+      agent: string2().regex(/^[A-Za-z0-9_-]{1,100}$/).nullable()
+    })
+  ).max(MAX_SPENT)
+});
+var ledgerPostSchema = ledgerSchema.extend({ run: runSpentSchema.optional() });
+var costsSchema = strictObject({
+  total: costSchema,
+  lead: costSchema.nullable(),
+  specialists: costSchema.nullable(),
+  tasks: array(costSchema.extend({ taskId })).max(MAX_SPENT)
+});
 var hallStartId = string2().regex(/^[A-Za-z0-9_-]{16}$/);
 function parseEvent(input) {
   const result = officeEventSchema.safeParse(input);
@@ -7403,7 +7436,7 @@ function parseEvent(input) {
 }
 
 // plugin/.claude-plugin/plugin.json
-var version2 = "4.1.0";
+var version2 = "5.0.0";
 
 // src/version.ts
 var VERSION = version2;
@@ -7646,8 +7679,8 @@ var skillAnswerSchema = union([
 ]);
 
 // server/claude-skills.ts
-import { lstatSync, readdirSync as readdirSync2, readFileSync as readFileSync2, realpathSync as realpathSync2 } from "node:fs";
-import { join as join2, relative, sep as sep2 } from "node:path";
+import { lstatSync, readdirSync as readdirSync2, readFileSync as readFileSync3, realpathSync as realpathSync2 } from "node:fs";
+import { join as join3, relative, sep as sep2 } from "node:path";
 
 // node_modules/yaml/browser/dist/nodes/identity.js
 var ALIAS = /* @__PURE__ */ Symbol.for("yaml.alias");
@@ -14006,7 +14039,7 @@ var MAX_CLAUDE_SKILLS = 200;
 var MAX_MANIFEST = 1024 * 1024;
 var ACCOUNT = /^([0-9a-f-]{36})_([0-9a-f-]{36})$/;
 var PACKAGE = /^claude_[a-z0-9]{1,40}$/;
-var skillsRoot = (home) => join2(home, ".claude", "skills");
+var skillsRoot = (home) => join3(home, ".claude", "skills");
 var isPart = (name) => isDescription(name, 255) && name !== "." && name !== ".." && !name.includes("\\") && !name.includes("/");
 function plain(path, root, kind) {
   try {
@@ -14039,7 +14072,7 @@ function findFiles(home) {
     }
     for (const name of names) {
       if (files.length >= MAX_CLAUDE_SKILLS || !isPart(name)) continue;
-      const path = join2(dir, name);
+      const path = join3(dir, name);
       if (name === "SKILL.md" && depth > 0) {
         if (plain(path, root, "file")) files.push(relative(root, path).split(sep2).join("/"));
         else {
@@ -14056,7 +14089,7 @@ function findFiles(home) {
 }
 function labelsOf(home, org, account) {
   const labels = /* @__PURE__ */ new Map();
-  const data = join2(home, "AppData", "Local", "Claude-Data");
+  const data = join3(home, "AppData", "Local", "Claude-Data");
   let packages;
   try {
     packages = readdirSync2(data).filter((name) => PACKAGE.test(name));
@@ -14064,11 +14097,11 @@ function labelsOf(home, org, account) {
     return labels;
   }
   for (const pkg of packages) {
-    const file = join2(data, pkg, "local-agent-mode-sessions", "skills-plugin", org, account, "manifest.json");
+    const file = join3(data, pkg, "local-agent-mode-sessions", "skills-plugin", org, account, "manifest.json");
     try {
       const stat = lstatSync(file);
       if (!stat.isFile() || stat.size > MAX_MANIFEST) continue;
-      const manifest = JSON.parse(readFileSync2(file, "utf8"));
+      const manifest = JSON.parse(readFileSync3(file, "utf8"));
       if (!Array.isArray(manifest.skills)) continue;
       for (const s of manifest.skills) {
         if (typeof s?.name !== "string") continue;
@@ -14093,7 +14126,7 @@ function listClaudeSkills(home) {
   const { files, tooBig } = findFiles(home);
   const cache = /* @__PURE__ */ new Map();
   const skills = files.map((file) => {
-    const check = checkSkillFile(readFileSync2(join2(skillsRoot(home), ...file.split("/")), "utf8"));
+    const check = checkSkillFile(readFileSync3(join3(skillsRoot(home), ...file.split("/")), "utf8"));
     const folder = file.split("/").at(-2) ?? file;
     return {
       file,
@@ -14117,10 +14150,43 @@ function readClaudeSkill(home, file) {
   }
   let path = root;
   for (const [i, part] of parts.entries()) {
-    path = join2(path, part);
+    path = join3(path, part);
     if (!plain(path, root, i === parts.length - 1 ? "file" : "dir")) return null;
   }
-  return { raw: readFileSync2(path, "utf8"), label: labelOf(file, home, /* @__PURE__ */ new Map()) };
+  return { raw: readFileSync3(path, "utf8"), label: labelOf(file, home, /* @__PURE__ */ new Map()) };
+}
+
+// server/costs.ts
+var NONE2 = { tokens: 0, micros: 0 };
+var plus = (a, b) => ({
+  tokens: Math.min(a.tokens + b.tokens, Number.MAX_SAFE_INTEGER),
+  micros: a.micros === null || b.micros === null ? null : Math.min(a.micros + b.micros, Number.MAX_SAFE_INTEGER)
+});
+function mergeSpent(had, spent) {
+  const all = new Map(had);
+  for (const { agent, tokens, micros } of spent) {
+    const was = all.get(agent ?? "");
+    if (!was || tokens >= was.tokens) all.set(agent ?? "", { tokens, micros });
+  }
+  return all;
+}
+function costsOf(map2, spent) {
+  if (!spent || spent.size === 0) return null;
+  let total = NONE2;
+  let specialists2 = null;
+  const tasks = /* @__PURE__ */ new Map();
+  for (const [id2, cost] of spent) {
+    total = plus(total, cost);
+    const taskId2 = Object.hasOwn(map2.runs, id2) ? map2.runs[id2].taskId : void 0;
+    if (taskId2 !== void 0) tasks.set(taskId2, plus(tasks.get(taskId2) ?? NONE2, cost));
+    else if (Object.hasOwn(map2.specialists, id2)) specialists2 = plus(specialists2 ?? NONE2, cost);
+  }
+  return {
+    total,
+    lead: spent.get("") ?? null,
+    specialists: specialists2,
+    tasks: [...tasks].slice(-50).map(([taskId2, cost]) => ({ taskId: taskId2, ...cost }))
+  };
 }
 
 // server/csp.ts
@@ -14134,6 +14200,71 @@ var POLICY = [
 ];
 var HALL_CSP = [...POLICY, "frame-ancestors 'none'"].join("; ");
 var META_CSP = POLICY.join("; ");
+
+// server/flint.ts
+import { createHmac, randomBytes as randomBytes2, timingSafeEqual } from "node:crypto";
+import { readFileSync as readFileSync4 } from "node:fs";
+import { join as join4 } from "node:path";
+var MAX_FLINT_BODY = 4096;
+var MAX_FLINT_TEXT = 500;
+var FLINT_EVERY_MS = 1e4;
+var FLINT_LIFE_MS = 10 * 6e4;
+var FLINT_CLOCK_MS = 6e4;
+var KEY2 = /^[A-Za-z0-9_-]{43}$/;
+var PROOF = /^[0-9a-f]{64}$/;
+var HIDDEN = /[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/u;
+var taskSchema = strictObject({
+  text: string2().refine((t) => t !== "" && t === t.trim() && !HIDDEN.test(t) && Array.from(t).length <= MAX_FLINT_TEXT),
+  /** When Flint sent it, in milliseconds since 1970. */
+  at: number2().int().positive()
+});
+function flintKey(home) {
+  try {
+    const key = readFileSync4(join4(home, ".world-of-agents", "flint-key"), "utf8").trim();
+    return KEY2.test(key) ? key : null;
+  } catch {
+    return null;
+  }
+}
+var flintProof = (key, body) => createHmac("sha256", key).update(body).digest("hex");
+function createFlint({ home, now }) {
+  let task = null;
+  let takenAt = -Infinity;
+  let lastAt = 0;
+  return {
+    /** The status to answer. 404 while it is off, so a caller can't tell it from a hall that has no such door. */
+    take(body, proof) {
+      const key = flintKey(home);
+      if (key === null) return 404;
+      if (typeof proof !== "string" || !PROOF.test(proof)) return 401;
+      if (!timingSafeEqual(Buffer.from(proof, "hex"), Buffer.from(flintProof(key, body), "hex"))) return 401;
+      let json;
+      try {
+        json = JSON.parse(body);
+      } catch {
+        return 400;
+      }
+      const sent = taskSchema.safeParse(json);
+      if (!sent.success) return 400;
+      const { text, at } = sent.data;
+      if (at <= lastAt || Math.abs(now() - at) > FLINT_CLOCK_MS) return 409;
+      if (now() - takenAt < FLINT_EVERY_MS) return 429;
+      lastAt = at;
+      takenAt = now();
+      task = { id: randomBytes2(8).toString("hex"), text, until: now() + FLINT_LIFE_MS };
+      return 204;
+    },
+    /** The task waiting for Dima, or null; undefined while Flint is switched off, which drops one that waited. */
+    waiting() {
+      if (flintKey(home) === null) {
+        task = null;
+        return void 0;
+      }
+      if (task !== null && now() > task.until) task = null;
+      return task === null ? null : { id: task.id, text: task.text };
+    }
+  };
+}
 
 // server/github.ts
 var RAW_HOST = "raw.githubusercontent.com";
@@ -14273,7 +14404,7 @@ var hookInputSchema = object({
 });
 
 // server/keys.ts
-import { createHash as createHash2, randomBytes as randomBytes2 } from "node:crypto";
+import { createHash as createHash2, randomBytes as randomBytes3 } from "node:crypto";
 var KEY_LIFE_MS = 6e4;
 var MAX_KEYS = 10;
 var MAX_SESSIONS = 5;
@@ -14297,7 +14428,7 @@ function createKeys(now = Date.now) {
       if (kept.used) return { ok: false, why: "used" };
       kept.used = true;
       if (now() - kept.at > KEY_LIFE_MS) return { ok: false, why: "expired" };
-      const session = randomBytes2(32).toString("base64url");
+      const session = randomBytes3(32).toString("base64url");
       sessions.push({ digest: digest(session), project: kept.project });
       while (sessions.length > MAX_SESSIONS) sessions.shift();
       return { ok: true, session };
@@ -14664,9 +14795,9 @@ function everyoneRests(state, at) {
 
 // server/hall.ts
 var HOST = "127.0.0.1";
-var PORT = 4319;
+var PORT = DEFAULT_PORT;
 var MAX_BODY = 256 * 1024;
-var MAX_LEDGER_BODY = 4096;
+var MAX_LEDGER_BODY = 16384;
 var MAX_KEY_BODY = 4096;
 var MAX_TEAM_BODY = 64 * 1024;
 var MAX_SKILL_BODY = 1024 * 1024;
@@ -14715,7 +14846,7 @@ function createHall({
   port = PORT,
   page,
   version: version3 = VERSION,
-  teamHome = homedir2(),
+  teamHome = homedir3(),
   teamFiles,
   now = Date.now,
   idleMs,
@@ -14725,7 +14856,7 @@ function createHall({
   const hosts = /* @__PURE__ */ new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
   const expected = digest2(token);
   const pages = /* @__PURE__ */ new Set();
-  const startId = randomBytes3(12).toString("base64url");
+  const startId = randomBytes4(12).toString("base64url");
   let map2 = INITIAL_MAP;
   let replay = [];
   let proposals = [];
@@ -14735,6 +14866,18 @@ function createHall({
 data: ${JSON.stringify(totals)}
 
 `;
+  const spent = /* @__PURE__ */ new Map();
+  const costsFrame = () => {
+    const costs = map2.session === null ? null : costsOf(map2, spent.get(map2.session));
+    return costs ? `event: costs
+data: ${JSON.stringify(costs)}
+
+` : "";
+  };
+  const sendCosts = () => {
+    const block = costsFrame();
+    if (block) for (const page2 of pages) page2.write(block);
+  };
   const keys = createKeys(now);
   let writing = Promise.resolve();
   let lastActive = now();
@@ -14792,6 +14935,7 @@ data: ${startId}
       if (back && again && !again.events.some((e) => e.type === "reset")) {
         map2 = again.state;
         restore([...back.replay, ...again.events], at);
+        sendCosts();
         return;
       }
     } else if (from !== null && input.session_id && input.session_id !== from) {
@@ -14810,12 +14954,12 @@ data: ${startId}
     if (!note) return;
     if (proposals.some((p) => p.project === note.project && p.agent === note.agent && p.text === note.text))
       return;
-    const id2 = randomBytes3(12).toString("base64url");
+    const id2 = randomBytes4(12).toString("base64url");
     proposals = [...proposals, { id: id2, ...note, at }].slice(-MAX_PROPOSALS);
   }
   function authorized(header) {
     const sent = /^Bearer ([A-Za-z0-9_-]+)$/.exec(header ?? "")?.[1];
-    return sent !== void 0 && timingSafeEqual(digest2(sent), expected);
+    return sent !== void 0 && timingSafeEqual2(digest2(sent), expected);
   }
   async function handshake(req, res) {
     if (req.headers.origin !== void 0) return reply(res, 403);
@@ -14829,7 +14973,7 @@ data: ${startId}
       return reply(res, 400);
     }
     if (typeof nonce !== "string" || !NONCE.test(nonce)) return reply(res, 400);
-    reply(res, 200, { answer: createHmac("sha256", token).update(nonce).digest("base64url"), version: version3 });
+    reply(res, 200, { answer: createHmac2("sha256", token).update(nonce).digest("base64url"), version: version3 });
   }
   async function hook(req, res) {
     if (req.headers.origin !== void 0) return reply(res, 403);
@@ -14873,11 +15017,34 @@ data: ${startId}
     } catch {
       return reply(res, 400);
     }
-    const totals = ledgerSchema.safeParse(json);
-    if (!totals.success) return reply(res, 400);
-    ledger = totals.data;
+    const posted = ledgerPostSchema.safeParse(json);
+    if (!posted.success) return reply(res, 400);
+    const { run, ...totals } = posted.data;
+    ledger = totals;
     for (const page2 of pages) page2.write(ledgerFrame(ledger));
+    if (run) {
+      const merged = mergeSpent(spent.get(run.session), run.spent);
+      spent.delete(run.session);
+      spent.set(run.session, merged);
+      if (spent.size > KEPT_SESSIONS) spent.delete(spent.keys().next().value);
+      if (run.session === map2.session) sendCosts();
+    }
     reply(res, 204);
+  }
+  const flint = createFlint({ home: teamHome, now });
+  async function flintPost(req, res) {
+    if (req.headers.origin !== void 0) return reply(res, 403);
+    if (!isJson(req.headers["content-type"])) return reply(res, 415);
+    const body = await readBody(req, MAX_FLINT_BODY);
+    if (body === null) return reply(res, 413);
+    reply(res, flint.take(body, req.headers["x-flint-proof"]));
+  }
+  function flintGet(req, res) {
+    if (req.headers.origin !== void 0) return reply(res, 403);
+    if (!authorized(req.headers.authorization)) return reply(res, 401);
+    const task = flint.waiting();
+    if (task === void 0) return reply(res, 404);
+    reply(res, 200, { task });
   }
   const fromPage = (req) => req.headers.origin === `http://${req.headers.host?.toLowerCase() ?? ""}`;
   async function jsonBody(req, res, limit) {
@@ -14992,7 +15159,7 @@ data: ${startId}
       ...source,
       ..."license" in source ? { license: refusals.length ? null : check.license } : {}
     };
-    const id2 = randomBytes3(12).toString("base64url");
+    const id2 = randomBytes4(12).toString("base64url");
     checks = [...checks, { id: id2, project, check: { ...check, refusals }, source: kept2 }].slice(
       -MAX_CHECKS
     );
@@ -15090,13 +15257,15 @@ data: ${startId}
     return { status: "error" in view ? 409 : 200, body: view };
   }
   function events(req, res) {
+    const site = req.headers["sec-fetch-site"];
+    if (site !== void 0 && site !== "same-origin" && site !== "none") return reply(res, 403);
     res.writeHead(200, { ...BASE_HEADERS, "Content-Type": "text/event-stream; charset=utf-8" });
     res.flushHeaders();
     res.write(
       `${replay.map(frame).join("")}event: replayed
 data: ${startId}
 
-${ledger ? ledgerFrame(ledger) : ""}`
+${ledger ? ledgerFrame(ledger) : ""}${costsFrame()}`
     );
     pages.add(res);
     req.on("close", () => {
@@ -15110,7 +15279,7 @@ ${ledger ? ledgerFrame(ledger) : ""}`
     if (!page || type === void 0) return reply(res, 404);
     let body;
     try {
-      body = await readFile(join3(page.dir, listed));
+      body = await readFile(join5(page.dir, listed));
     } catch {
       return reply(res, 404);
     }
@@ -15124,6 +15293,10 @@ ${ledger ? ledgerFrame(ledger) : ""}`
     if (path === "/api/handshake") return method === "POST" ? handshake(req, res) : reply(res, 405);
     if (path === "/api/hook") return method === "POST" ? hook(req, res) : reply(res, 405);
     if (path === "/api/ledger") return method === "POST" ? ledgerPost(req, res) : reply(res, 405);
+    if (path === "/api/flint") {
+      if (method === "GET") return flintGet(req, res);
+      return method === "POST" ? flintPost(req, res) : reply(res, 405);
+    }
     if (path === "/api/key") return method === "POST" ? keyPost(req, res) : reply(res, 405);
     if (path === "/api/stop") return method === "POST" ? stopPost(req, res) : reply(res, 405);
     if (path === "/api/session") return method === "POST" ? sessionPost(req, res) : reply(res, 405);
@@ -15163,7 +15336,7 @@ function listen(hall, port = PORT) {
 }
 
 // server/page.ts
-import { extname, join as join4, relative as relative2, sep as sep3 } from "node:path";
+import { extname, join as join6, relative as relative2, sep as sep3 } from "node:path";
 var PAGE_TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -15171,6 +15344,8 @@ var PAGE_TYPES = {
   ".woff2": "font/woff2",
   ".woff": "font/woff",
   ".svg": "image/svg+xml",
+  // 5.0: the web app manifest, so a browser can install the hall as a window of its own
+  ".webmanifest": "application/manifest+json",
   ".png": "image/png",
   ".ico": "image/x-icon",
   // v4.0.0: the Forge Keep's models and the characters' textures, our own files only (docs/ASSETS.md), never one an
@@ -15195,31 +15370,35 @@ function readManifest(json) {
   return out;
 }
 
-// server/serve.ts
-import { rmSync as rmSync2 } from "node:fs";
-
 // server/token.ts
-import { randomBytes as randomBytes4 } from "node:crypto";
-import { chmodSync, mkdirSync as mkdirSync2, writeFileSync as writeFileSync2 } from "node:fs";
-import { homedir as homedir3 } from "node:os";
-import { join as join5 } from "node:path";
-var newToken = () => randomBytes4(32).toString("base64url");
-function writeToken(token, home = homedir3()) {
-  const dir = join5(home, ".world-of-agents");
+import { randomBytes as randomBytes5 } from "node:crypto";
+import { chmodSync, mkdirSync as mkdirSync2, readFileSync as readFileSync5, rmSync as rmSync2, writeFileSync as writeFileSync2 } from "node:fs";
+import { homedir as homedir4 } from "node:os";
+import { join as join7 } from "node:path";
+var newToken = () => randomBytes5(32).toString("base64url");
+function writeToken(token, home = homedir4()) {
+  const dir = join7(home, ".world-of-agents");
   mkdirSync2(dir, { recursive: true, mode: 448 });
-  const file = join5(dir, "token");
+  const file = join7(dir, "token");
   writeFileSync2(file, token, { mode: 384 });
   chmodSync(file, 384);
   return file;
+}
+function dropToken(file, token) {
+  try {
+    if (readFileSync5(file, "utf8") === token) rmSync2(file, { force: true });
+  } catch {
+  }
 }
 
 // server/serve.ts
 async function shutdown({
   tokenFile,
+  token,
   close,
   exit
 }) {
-  rmSync2(tokenFile, { force: true });
+  dropToken(tokenFile, token);
   try {
     await close();
   } finally {
@@ -15230,13 +15409,14 @@ async function serve(page, { idleMs, teamFiles } = {}) {
   const token = newToken();
   let leave = () => {
   };
-  const hall = createHall({ token, page, idleMs, teamFiles, onStop: () => leave() });
-  const address = await listen(hall);
+  const port = hallPort();
+  const hall = createHall({ token, port, page, idleMs, teamFiles, onStop: () => leave() });
+  const address = await listen(hall, port);
   const tokenFile = writeToken(token);
-  leave = () => void shutdown({ tokenFile, close: hall.close, exit: () => process.exit(0) });
+  leave = () => void shutdown({ tokenFile, token, close: hall.close, exit: () => process.exit(0) });
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
     process.on(signal, () => {
-      rmSync2(tokenFile, { force: true });
+      dropToken(tokenFile, token);
       process.exit(0);
     });
   }
@@ -15246,12 +15426,12 @@ async function serve(page, { idleMs, teamFiles } = {}) {
 // server/plugin-hall.ts
 var here = import.meta.dirname;
 try {
-  const files = readManifest(JSON.parse(readFileSync3(join6(here, "manifest.json"), "utf8")));
+  const files = readManifest(JSON.parse(readFileSync6(join8(here, "manifest.json"), "utf8")));
   await serve(
-    { dir: join6(here, "page"), files },
-    { idleMs: HALL_IDLE_MS, teamFiles: join6(here, "..", "team") }
+    { dir: join8(here, "page"), files },
+    { idleMs: HALL_IDLE_MS, teamFiles: join8(here, "..", "team") }
   );
-  console.log(`Forge Hall: http://127.0.0.1:${PORT}`);
+  console.log(`Forge Hall: ${hallUrl()}`);
 } catch (error2) {
   const code = error2.code;
   if (code === "EADDRINUSE") process.exit(0);
