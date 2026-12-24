@@ -1,0 +1,49 @@
+# The checks that need no Claude Code, on every push and pull request, on Windows and Linux. The pane's kit tests and
+# mod:surface need `claude`, so they stay on the PC: `npm run release:check` before every release.
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces the run in progress.
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        # Git Bash on Windows, which bin/woa and the setup skills' tests need
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # setup-skill.test.ts compares the settings templates with every version in git's history
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci
+      # each check runs even when an earlier one failed, so one push shows every problem
+      - run: npm run typecheck
+      - run: npm run lint
+        if: ${{ !cancelled() }}
+      - run: npm run format:check
+        if: ${{ !cancelled() }}
+      - run: npm test
+        if: ${{ !cancelled() }}
+      - run: npm run check:hall
+        if: ${{ !cancelled() }}

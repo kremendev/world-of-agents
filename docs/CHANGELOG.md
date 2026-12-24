@@ -9,8 +9,8 @@ The [README](../README.md) describes the current version only.
 **Copy summary** on the task board puts the run on the clipboard as Markdown, for a pull request or your notes: the task,
 every card, each review's verdict and findings, and the Lead's last message. The demo's task input keeps your draft in a
 wide window too, the focus is no longer lost on Play demo, Back to live, Go live, Play and Pause, and on a PC with no team
-at all the pane and the team setup say that no agent can start. The details are in the
-[release notes](release-notes/v4.1.0.md).
+at all the pane and the team setup say that no agent can start. The token ledger prices the 5.6 models. The details are
+in the [release notes](release-notes/v4.1.0.md).
 
 ## v4.0.1
 

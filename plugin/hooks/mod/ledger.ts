@@ -60,11 +60,13 @@ const ZERO: Counts = { inputTokens: 0, outputTokens: 0, cacheRead: 0, cacheWrite
  * https://platform.claude.com/docs/en/about-claude/pricing: base input, 5-minute and 1-hour cache writes (1.25 and 2
  * times the base), cache read, output. Haiku 5.5 at its price for prompts up to 100,000 tokens. An estimate, so "about".
  */
-export const PRICED_ON = '13 Nov 2026';
+export const PRICED_ON = '24 Dec 2026';
 type Price = { base: number; write5m: number; write1h: number; read: number; output: number };
 const PRICES: Readonly<Record<string, Price>> = {
   'claude-fable-5-2': { base: 8, write5m: 10, write1h: 16, read: 0.2, output: 40 },
+  'claude-opus-5-6': { base: 4, write5m: 5, write1h: 8, read: 0.2, output: 20 },
   'claude-opus-5-5': { base: 4, write5m: 5, write1h: 8, read: 0.2, output: 20 },
+  'claude-sonnet-5-6': { base: 2, write5m: 2.5, write1h: 4, read: 0.1, output: 10 },
   'claude-sonnet-5-5': { base: 2, write5m: 2.5, write1h: 4, read: 0.1, output: 10 },
   'claude-haiku-5-5': { base: 0.1, write5m: 0.125, write1h: 0.2, read: 0.01, output: 0.5 },
 };

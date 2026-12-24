@@ -18,3 +18,10 @@ window.matchMedia = (query: string) =>
     removeListener: () => {},
     dispatchEvent: () => false,
   }) as MediaQueryList;
+
+// Tests load no stylesheet, so to jsdom (28 and later) every span is inline, and Testing Library then drops the space
+// at its start: "Copy<span class="sr-only"> the message</span>" is named "Copythe message". Our CSS makes those spans
+// boxes of their own (absolute, or in a flex row), and Edge names them right (checked 24 Dec 2026). This says so here.
+const spans = document.createElement('style');
+spans.textContent = 'span { display: block }';
+document.head.append(spans);

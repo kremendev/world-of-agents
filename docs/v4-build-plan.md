@@ -374,8 +374,6 @@ the rest of this list was built in 4.1.0.
 answers 5 there). Not built, a rule of Dima's: a list of the files each agent changed, since send.mjs forwards no path.
 The top bar hands the focus over in a layout effect: in an effect, a press on a busy page now and then lost it (seen in
 Chromium, 23 Dec). App's `focusActivity` effect has the same shape; not seen failing, not changed.
-The top bar hands the focus over in a layout effect: in an effect, a press on a busy page now and then lost it (seen in
-Chromium, 23 Dec). App's `focusActivity` effect has the same shape; not seen failing, not changed.
 
 The apprentice figures (B); more clips (read, the keyboard smash, spar, drink, hammer, paint) through 4e's checks; the
 crease-lines render for Dima; the scrying orb's flat look; frame-time tuning from T's numbers.

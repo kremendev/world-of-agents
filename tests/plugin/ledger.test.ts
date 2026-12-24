@@ -203,6 +203,15 @@ describe('the value at API prices', () => {
       output: 0.5,
     });
     expect(priceOf('claude-fable-5-2')).toEqual({ base: 8, write5m: 10, write1h: 16, read: 0.2, output: 40 });
+    // the 5.6 models, at the 5.5 models' prices (read 24 Dec 2026)
+    expect(priceOf('claude-opus-5-6')).toEqual({ base: 4, write5m: 5, write1h: 8, read: 0.2, output: 20 });
+    expect(priceOf('claude-sonnet-5-6')).toEqual({
+      base: 2,
+      write5m: 2.5,
+      write1h: 4,
+      read: 0.1,
+      output: 10,
+    });
     expect(priceOf('claude-opus-5')).toBeUndefined();
     expect(priceOf('toString')).toBeUndefined();
     expect(priceOf('claude-opus-5-5x')).toBeUndefined();
@@ -230,7 +239,7 @@ describe('the value at API prices', () => {
       tokensIn: 3_050_000,
       tokensOut: 110_000,
       cents: 1015,
-      pricedOn: '13 Nov 2026',
+      pricedOn: '24 Dec 2026',
       unpriced: [],
     });
   });
@@ -262,7 +271,7 @@ describe("the pane's lines", () => {
       addTurn(null, S1, usage('claude-opus-5-5', { in: 3_400_000, out: 180_000 }), true, since),
     );
     expect(ledgerLines(summary)).toEqual([
-      'This PC since 11 Nov 2026: 3.4M tokens in, 180K out, about $17.20 at API prices (13 Nov 2026).',
+      'This PC since 11 Nov 2026: 3.4M tokens in, 180K out, about $17.20 at API prices (24 Dec 2026).',
     ]);
     const unpriced = summarize(addTurn(null, S1, usage('new-model', { in: 40_000 }), true, since));
     expect(ledgerLines(unpriced)[1]).toBe('Not priced: 40K tokens of new-model.');

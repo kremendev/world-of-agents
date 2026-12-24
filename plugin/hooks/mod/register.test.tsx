@@ -624,7 +624,7 @@ describe('the token ledger (v3.2)', () => {
     });
     const lines = (await ui.findAll({ type: 'Text', text: /^This PC since/ })).map((t) => t.text);
     expect(lines).toHaveLength(1);
-    expect(lines[0]).toMatch(/: 7K tokens in, 30 out, about \$0\.02 at API prices \(13 Nov 2026\)\.$/);
+    expect(lines[0]).toMatch(/: 7K tokens in, 30 out, about \$0\.02 at API prices \(24 Dec 2026\)\.$/);
     await ui.unmount();
   });
 
@@ -776,7 +776,7 @@ describe("the ledger's total to the hall (v3.2)", () => {
       tokensIn: 1_000_000,
       tokensOut: 0,
       cents: 400,
-      pricedOn: '13 Nov 2026',
+      pricedOn: '24 Dec 2026',
     });
 
     await $.turn.complete(turn('a1'));
