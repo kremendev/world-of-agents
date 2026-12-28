@@ -12,8 +12,10 @@ const rail = (props: Partial<Parameters<typeof RoomsRail>[0]> = {}) =>
       onView={() => {}}
       cutaway={false}
       onCutaway={() => {}}
-      clock={false}
-      onClock={() => {}}
+      light="evening"
+      onLight={() => {}}
+      simple={false}
+      onSimple={() => {}}
       low={false}
       onLow={() => {}}
       {...props}
@@ -78,8 +80,10 @@ describe('the rooms rail (4d.3)', () => {
         onView={() => {}}
         cutaway={false}
         onCutaway={() => {}}
-        clock={false}
-        onClock={() => {}}
+        light="evening"
+        onLight={() => {}}
+        simple={false}
+        onSimple={() => {}}
         low={false}
         onLow={() => {}}
       />,
@@ -110,8 +114,10 @@ describe('the rooms rail (4d.3)', () => {
         onView={() => {}}
         cutaway
         onCutaway={onCutaway}
-        clock={false}
-        onClock={() => {}}
+        light="evening"
+        onLight={() => {}}
+        simple={false}
+        onSimple={() => {}}
         low={false}
         onLow={() => {}}
       />,
@@ -130,17 +136,33 @@ describe('the rooms rail (4d.3)', () => {
     expect(onNotices).toHaveBeenCalledOnce();
   });
 
-  it("has the light by the viewer's clock and Low detail as toggles under Cutaway (4.2)", () => {
-    const onClock = vi.fn();
+  it('goes round the three lights, saying the one in use, and has Low detail as a toggle (4.2, v5.1)', () => {
+    const onLight = vi.fn();
     const onLow = vi.fn();
-    rail({ clock: true, onClock, onLow });
-    const toggle = screen.getByRole('button', { name: 'Night by clock' });
-    expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(toggle);
-    expect(onClock).toHaveBeenCalledOnce();
+    const { unmount } = rail({ light: 'evening', onLight, onLow });
+    fireEvent.click(screen.getByRole('button', { name: 'Light Evening' }));
     const low = screen.getByRole('button', { name: 'Low detail' });
     expect(low).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(low);
     expect(onLow).toHaveBeenCalledOnce();
+    unmount();
+    rail({ light: 'night', onLight }).unmount();
+    rail({ light: 'clock', onLight });
+    fireEvent.click(screen.getByRole('button', { name: 'Light By clock' }));
+    expect(onLight.mock.calls).toEqual([['night'], ['evening']]);
+  });
+
+  it('in Simple view keeps only what works without the keep, and offers the install when the browser does (v5.1)', () => {
+    const onSimple = vi.fn();
+    const onInstall = vi.fn();
+    rail({ simple: true, onSimple, onInstall, disabled: true, notices: true });
+    const names = within(screen.getByRole('navigation', { name: 'View' }))
+      .getAllByRole('button')
+      .map((b) => b.textContent);
+    expect(names).toEqual(['Simple viewOn', 'Notify meOn', 'Install as an app']);
+    fireEvent.click(screen.getByRole('button', { name: 'Simple view' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Install as an app' }));
+    expect(onSimple).toHaveBeenCalledOnce();
+    expect(onInstall).toHaveBeenCalledOnce();
   });
 });

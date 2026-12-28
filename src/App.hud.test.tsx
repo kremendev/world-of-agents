@@ -36,6 +36,80 @@ afterEach(() => {
 
 const main = (container: HTMLElement) => container.querySelector('main') as HTMLElement;
 
+describe('Simple view and a slow PC (v5.1)', () => {
+  const rail = () => screen.getByRole('navigation', { name: /^(Rooms|View)$/ });
+
+  it('takes the world out of the page and its place, keeps the choice, and gives the world back', async () => {
+    const { container, unmount } = render(<App />);
+    await settle();
+    fireEvent.click(within(rail()).getByRole('button', { name: 'Simple view' }));
+    expect(world.dispose).toHaveBeenCalledOnce();
+    expect(container.querySelector('canvas')).toBeNull();
+    expect(container.querySelector('.hud-agents')).toBeNull();
+    const agents = screen.getByRole('group', { name: 'Agents' });
+    expect(within(agents).getAllByRole('button')).toHaveLength(5);
+    // a card shows that agent's activity
+    fireEvent.click(within(agents).getByRole('button', { name: /^Backend dev/ }));
+    expect(screen.getByRole('button', { name: 'Show everyone' })).toBeInTheDocument();
+    expect(within(agents).getByRole('button', { name: /^Backend dev/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    unmount();
+
+    scene.create.mockClear();
+    render(<App />);
+    await settle();
+    expect(scene.create).not.toHaveBeenCalled();
+    fireEvent.click(within(rail()).getByRole('button', { name: 'Simple view' }));
+    await settle();
+    expect(scene.create).toHaveBeenCalledOnce();
+    expect(rail()).toHaveAttribute('aria-label', 'Rooms');
+  });
+
+  it('turns Low detail on when the keep draws slowly, says so once, and does not keep that as a choice', async () => {
+    render(<App />);
+    await settle();
+    act(() => world.drawSlowly());
+    expect(world.setLow).toHaveBeenLastCalledWith(true);
+    expect(screen.getByText(/This PC draws the keep slowly\. Low detail is on\./)).toBeInTheDocument();
+    expect(localStorage.getItem('world-of-agents.low-detail')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    act(() => world.drawSlowly());
+    expect(screen.queryByText(/draws the keep slowly/)).toBeNull();
+  });
+
+  it('leaves Low detail off for someone who chose that, and still offers Simple view', async () => {
+    localStorage.setItem('world-of-agents.low-detail', 'off');
+    const { container } = render(<App />);
+    await settle();
+    act(() => world.drawSlowly());
+    expect(world.setLow).toHaveBeenLastCalledWith(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Use Simple view' }));
+    expect(container.querySelector('.simple')).not.toBeNull();
+    expect(screen.queryByText(/draws the keep slowly/)).toBeNull();
+  });
+
+  it('tells the world the light chosen', async () => {
+    render(<App />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Light Evening' }));
+    expect(world.setLight).toHaveBeenLastCalledWith('night');
+    expect(screen.getByRole('button', { name: 'Light Night' })).toBeInTheDocument();
+  });
+
+  it('offers the install only when the browser does, and once', async () => {
+    render(<App />);
+    await settle();
+    expect(screen.queryByRole('button', { name: 'Install as an app' })).toBeNull();
+    const prompt = vi.fn().mockResolvedValue({});
+    act(() => void window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt })));
+    fireEvent.click(screen.getByRole('button', { name: 'Install as an app' }));
+    expect(prompt).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: 'Install as an app' })).toBeNull();
+  });
+});
+
 describe('the HUD over the world (4d.1)', () => {
   it('is the HUD while the world loads: a quiet backdrop, the panels at work, the rooms and tags waiting', async () => {
     // a world that never comes
@@ -54,7 +128,11 @@ describe('the HUD over the world (4d.1)', () => {
     // what needs the world waits for it: the rooms, Cutaway, Follow and the name tags
     const rail = screen.getByRole('navigation', { name: 'Rooms' });
     expect(within(rail).getAllByRole('button')).not.toHaveLength(0);
-    for (const b of within(rail).getAllByRole('button')) expect(b).toBeDisabled();
+    // all but Simple view, which is there for a PC the world is too much for (v5.1)
+    for (const b of within(rail).getAllByRole('button')) {
+      if (b.textContent?.startsWith('Simple view')) expect(b).toBeEnabled();
+      else expect(b).toBeDisabled();
+    }
     expect(screen.getByRole('button', { name: 'Follow' })).toBeDisabled();
     expect(container.querySelector('.hud-labels')).toBeNull();
     // the world is built at the stage's size: the window, here 1440 x 900

@@ -638,6 +638,146 @@ p {
   gap: 10px;
 }
 
+.hud-status-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-link);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* v5.1: Simple view, in the area the panels leave free */
+.simple {
+  position: absolute;
+  inset: calc(var(--hud-top) + 2.75rem) calc(var(--hud-edge) * 2 + var(--hud-drawer-w)) var(--hud-edge)
+    calc(var(--hud-edge) * 2 + var(--hud-rail-w));
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  font-size: 0.875rem;
+}
+
+.app.keep.drawer-closed .simple {
+  right: var(--hud-edge);
+}
+
+/* its handle stands in that corner */
+.app.keep.drawer-closed .simple {
+  top: calc(var(--hud-top) + 3.25rem);
+}
+
+.simple-numbers {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+.simple-numbers > div,
+.simple-agent,
+.simple-tasks {
+  border: 1px solid var(--ui-line-strong);
+  border-radius: 0.75rem;
+  background: var(--ui-surface);
+}
+
+.simple-numbers > div {
+  padding: 0.75rem 1rem;
+}
+
+.simple-numbers dt {
+  color: var(--ui-muted);
+  font-size: 0.8125rem;
+}
+
+.simple-numbers dd {
+  margin: 0.125rem 0 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.simple-agents {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.75rem;
+}
+
+.simple-agent {
+  padding: 0.875rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  color: var(--ui-text);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.simple-agent:hover,
+.simple-agent[aria-pressed='true'] {
+  background: var(--ui-selected);
+}
+
+.simple-agent[aria-pressed='true'] {
+  border-color: var(--ui-accent);
+}
+
+.simple-agent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.simple-agent-name,
+.simple-agent-task {
+  font-weight: 600;
+}
+
+.simple-agent-said,
+.simple .muted {
+  color: var(--ui-muted);
+  font-size: 0.8125rem;
+}
+
+.simple-none {
+  margin: 0;
+}
+
+.simple-tasks {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.simple-tasks th,
+.simple-tasks td {
+  padding: 0.5rem 1rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.simple-tasks th {
+  color: var(--ui-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.simple-tasks tbody td {
+  border-top: 1px solid var(--ui-line);
+}
+
+@media (max-width: 70rem) {
+  .simple {
+    left: var(--hud-edge);
+  }
+}
+
 /* v5.1: the Team page's Runs tab */
 .tp-runs-head {
   margin: 0;
@@ -2674,10 +2814,13 @@ button.tp-card:hover {
 }
 
 /* An agent that needs you or failed keeps that border, pressed or not. */
+.simple-numbers > .needs,
+.simple-agent.needs,
 .hud-agent.needs {
   border-color: var(--ui-flag);
 }
 
+.simple-agent.error,
 .hud-agent.error {
   border-color: var(--ui-danger);
 }
@@ -3037,6 +3180,17 @@ button.hud-needs-more {
 }
 
 @media (max-width: 48rem) {
+  .simple,
+  .app.keep.drawer-closed .simple {
+    top: calc(var(--hud-top) + var(--hud-under, 0px));
+    right: var(--hud-edge);
+  }
+
+  .simple-tasks th,
+  .simple-tasks td {
+    padding: 0.5rem 0.625rem;
+  }
+
   .hud-drawer {
     left: var(--hud-edge);
     width: auto;

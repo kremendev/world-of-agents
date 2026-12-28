@@ -1,3 +1,4 @@
+import { LIGHTS, type Light } from '../world/daylight';
 import { roomLabel, type RoomBadge, type View } from './rooms';
 
 type Props = {
@@ -12,16 +13,23 @@ type Props = {
   onView: (view: View) => void;
   cutaway: boolean;
   onCutaway: () => void;
-  /** 4.2: the light follows the viewer's clock (dark at night), or stays the early evening it is made with. */
-  clock: boolean;
-  onClock: () => void;
+  /** The light (v5.1): early evening, night, or by the viewer's clock; a press goes to the next. */
+  light: Light;
+  onLight: (next: Light) => void;
   /** 4.2: lighter drawing, for a PC with weak graphics. */
   low: boolean;
   onLow: () => void;
   /** 5.0: desktop notifications, on or off; null in the demo, which has none. */
   notices?: boolean | null;
   onNotices?: () => void;
+  /** v5.1: the run without the 3D keep. While it is on, what only the keep has goes. */
+  simple: boolean;
+  onSimple: () => void;
+  /** v5.1: installs the hall as an app; only while the browser offers it. */
+  onInstall?: () => void;
 };
+
+const LIGHT_WORDS: Record<Light, string> = { evening: 'Evening', night: 'Night', clock: 'By clock' };
 
 /**
  * The rooms rail (4d.3): a button per view, "Whole keep" first and then the rooms in the map's order, the one in view
@@ -39,74 +47,93 @@ export function RoomsRail({
   onView,
   cutaway,
   onCutaway,
-  clock,
-  onClock,
+  light,
+  onLight,
   low,
   onLow,
   notices = null,
   onNotices,
+  simple,
+  onSimple,
+  onInstall,
 }: Props) {
   return (
-    <nav id={id} className={open ? 'hud-panel hud-rail open' : 'hud-panel hud-rail'} aria-label="Rooms">
-      <h2 className="hud-rail-head">Rooms</h2>
-      <ul className="hud-rooms">
-        <li>
+    <nav
+      id={id}
+      className={open ? 'hud-panel hud-rail open' : 'hud-panel hud-rail'}
+      aria-label={simple ? 'View' : 'Rooms'}
+    >
+      {!simple && (
+        <>
+          <h2 className="hud-rail-head">Rooms</h2>
+          <ul className="hud-rooms">
+            <li>
+              <button
+                type="button"
+                className="hud-room"
+                aria-pressed={view === 'overview'}
+                disabled={disabled}
+                onClick={() => onView('overview')}
+              >
+                Whole keep
+              </button>
+            </li>
+            {badges.map((b) => (
+              <li key={b.id}>
+                <button
+                  type="button"
+                  className="hud-room"
+                  aria-pressed={view === b.id}
+                  aria-label={roomLabel(b)}
+                  disabled={disabled}
+                  onClick={() => onView(b.id)}
+                >
+                  <span>{b.name}</span>
+                  {b.agents > 0 && (
+                    <>
+                      {' '}
+                      <span className={b.needsYou > 0 ? 'hud-badge needs' : 'hud-badge'} aria-hidden="true">
+                        {b.agents}
+                      </span>
+                    </>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="hud-rule" aria-hidden="true" />
           <button
             type="button"
             className="hud-room"
-            aria-pressed={view === 'overview'}
+            aria-pressed={cutaway}
             disabled={disabled}
-            onClick={() => onView('overview')}
+            onClick={onCutaway}
           >
-            Whole keep
+            <span>Cutaway</span>
+            <span className="hud-onoff" aria-hidden="true">
+              {cutaway ? 'On' : 'Off'}
+            </span>
           </button>
-        </li>
-        {badges.map((b) => (
-          <li key={b.id}>
-            <button
-              type="button"
-              className="hud-room"
-              aria-pressed={view === b.id}
-              aria-label={roomLabel(b)}
-              disabled={disabled}
-              onClick={() => onView(b.id)}
-            >
-              <span>{b.name}</span>
-              {b.agents > 0 && (
-                <>
-                  {' '}
-                  <span className={b.needsYou > 0 ? 'hud-badge needs' : 'hud-badge'} aria-hidden="true">
-                    {b.agents}
-                  </span>
-                </>
-              )}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className="hud-rule" aria-hidden="true" />
-      <button
-        type="button"
-        className="hud-room"
-        aria-pressed={cutaway}
-        disabled={disabled}
-        onClick={onCutaway}
-      >
-        <span>Cutaway</span>
+          <button
+            type="button"
+            className="hud-room"
+            disabled={disabled}
+            onClick={() => onLight(LIGHTS[(LIGHTS.indexOf(light) + 1) % LIGHTS.length] ?? 'evening')}
+          >
+            <span>Light</span> <span className="hud-onoff">{LIGHT_WORDS[light]}</span>
+          </button>
+          <button type="button" className="hud-room" aria-pressed={low} disabled={disabled} onClick={onLow}>
+            <span>Low detail</span>
+            <span className="hud-onoff" aria-hidden="true">
+              {low ? 'On' : 'Off'}
+            </span>
+          </button>
+        </>
+      )}
+      <button type="button" className="hud-room" aria-pressed={simple} onClick={onSimple}>
+        <span>Simple view</span>
         <span className="hud-onoff" aria-hidden="true">
-          {cutaway ? 'On' : 'Off'}
-        </span>
-      </button>
-      <button type="button" className="hud-room" aria-pressed={clock} disabled={disabled} onClick={onClock}>
-        <span>Night by clock</span>
-        <span className="hud-onoff" aria-hidden="true">
-          {clock ? 'On' : 'Off'}
-        </span>
-      </button>
-      <button type="button" className="hud-room" aria-pressed={low} disabled={disabled} onClick={onLow}>
-        <span>Low detail</span>
-        <span className="hud-onoff" aria-hidden="true">
-          {low ? 'On' : 'Off'}
+          {simple ? 'On' : 'Off'}
         </span>
       </button>
       {notices !== null && (
@@ -115,6 +142,11 @@ export function RoomsRail({
           <span className="hud-onoff" aria-hidden="true">
             {notices ? 'On' : 'Off'}
           </span>
+        </button>
+      )}
+      {onInstall && (
+        <button type="button" className="hud-room" onClick={onInstall}>
+          Install as an app
         </button>
       )}
     </nav>

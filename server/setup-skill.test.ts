@@ -140,6 +140,8 @@ const COMMAND = "node '${CLAUDE_PLUGIN_ROOT}/skills/setup-project/setup.mjs'";
 describe.each([
   ['setup-project', 'setup-project/SKILL.md', COMMAND],
   ['setup-project-write', 'setup-project-write/SKILL.md', `${COMMAND} --write`],
+  ['setup-project-ru', 'setup-project-ru/SKILL.md', `${COMMAND} --ru`],
+  ['setup-project-ru-write', 'setup-project-ru-write/SKILL.md', `${COMMAND} --ru --write`],
 ])('/world-of-agents:%s', (name, file, command) => {
   const { text, keys, injected } = parse(file);
 
@@ -157,7 +159,7 @@ describe.each([
     expect(text).not.toContain('$ARGUMENTS');
     expect(text).not.toMatch(/\$\d/);
     // Single quotes: inside double quotes bash would still run a $(...) or backticks in the plugin path.
-    expect(command).toMatch(/^node '\$\{CLAUDE_PLUGIN_ROOT\}\/[^']+'( --write)?$/);
+    expect(command).toMatch(/^node '\$\{CLAUDE_PLUGIN_ROOT\}\/[^']+'( --ru)?( --write)?$/);
   });
 
   it('promises no mode the desktop app may not keep', () => {
@@ -192,6 +194,47 @@ describe('setup.mjs', () => {
         'file, and in our tests the app used this file only in a git repository.',
     );
     expect(written.stdout).not.toMatch(/start in Manual/);
+  });
+
+  it('--ru: the same, and Russian as the language, asked before and written once (v5.1)', () => {
+    const dir = project();
+    expect(setup(dir, ['--ru']).stdout).toContain('sets "language" to "russian"');
+    expect(existsSync(join(dir, '.claude'))).toBe(false);
+    expect(setup(dir, ['--ru', '--write']).stdout).toContain('Written.');
+    expect(JSON.parse(read(settings(dir)))).toEqual({ ...(TEMPLATE as object), language: 'russian' });
+    const before = read(settings(dir));
+    for (const args of [['--ru', '--write'], ['--write']]) {
+      expect(setup(dir, args).stdout).toContain('Already set up, nothing changed.');
+      expect(read(settings(dir))).toBe(before);
+    }
+  });
+
+  it('--ru: adds only the language to a project already set up, and never replaces another one', () => {
+    const dir = project();
+    setup(dir, ['--write']);
+    const run = setup(dir, ['--ru', '--write']);
+    expect(run.stdout).toContain('Only the language is added.');
+    expect(run.stdout).toContain('Written.');
+    expect(JSON.parse(read(settings(dir)))).toEqual({ ...(TEMPLATE as object), language: 'russian' });
+    put(dir, JSON.stringify({ ...(TEMPLATE as object), language: 'SECRET-swedish' }));
+    const kept = setup(dir, ['--ru', '--write']);
+    expect(kept.stdout).toContain('already names another one, which stays');
+    expect(kept.stdout).not.toContain('SECRET');
+    expect(read(settings(dir))).toContain('SECRET-swedish');
+  });
+
+  it('--ru changes nothing where a plain setup would stop, and takes no other argument', () => {
+    const dir = project();
+    const text = JSON.stringify({ permissions: { defaultMode: 'plan' } });
+    put(dir, text);
+    expect(setup(dir, ['--ru', '--write']).stdout).toContain('Stopped');
+    expect(read(settings(dir))).toBe(text);
+    for (const args of [
+      ['--ru', '--de'],
+      ['--write', '--ru'],
+      ['--ru', '--write', 'x'],
+    ])
+      expect(setup(dir, args).status).toBe(1);
   });
 
   it('adds the template to a file holding only what an install wrote, and keeps that byte for byte', () => {

@@ -33,7 +33,7 @@ import { forgeFlicker, forgeLook } from '../forge';
 import { figureMode } from '../clips';
 import { screenLit } from '../screens';
 import { guildsAtWork } from '../apprentices';
-import { nightNow } from '../daylight';
+import { lightNow, type Light } from '../daylight';
 import { idleTick, type IdleRuns, type Where } from '../idleRun';
 import { isHeld, landed, sendTo, showMeAim, standingAt, step, whereIs, type Walker } from '../walkers';
 import { createAreas } from './areas';
@@ -69,8 +69,16 @@ export type Heads = Record<AgentKey, Head>;
 /** The room each figure is in, or on its way to (T: the rooms rail counts from it, idle life included). */
 export type FigureRooms = Record<AgentKey, RoomId>;
 
-/** Lighter drawing (4.2): the share of the screen's pixels drawn each way, and how often the shadows are. */
-const LOW = { scale: 0.7, shadowEvery: 4 } as const;
+/**
+ * Lighter drawing (4.2; much lighter from v5.1, after Dima's laptop drew under 20 frames a second): the share of the
+ * screen's pixels drawn each way, multisampling, the shadow map's size, how often the shadows are drawn while someone
+ * walks and while nobody does, and the most frames a second, so the page's own buttons keep some of the GPU.
+ */
+const LOW = { scale: 0.75, samples: 2, shadowMap: 1024, shadowMoving: 3, shadowStill: 20, fps: 30 } as const;
+
+/** Under this many frames a second, twice in a row over SLOW_MS, the world says it is slow (v5.1). */
+const SLOW_FPS = 24;
+const SLOW_MS = 3000;
 
 export async function createWorld(opts: WorldOptions) {
   const REDUCE = opts.reducedMotion;
@@ -702,7 +710,7 @@ export async function createWorld(opts: WorldOptions) {
         s.y + 0.2 + l * 2.2,
         s.z + Math.cos(t * (0.8 + sd) + sd * 9) * 0.25 * l,
       );
-      const k = (1 - l) * (0.6 + 0.4 * Math.sin(t * 13 + sd * 30)) * 2.2;
+      const k = (1 - l) * (0.75 + 0.25 * Math.sin(t * 4 + sd * 30)) * 2.2;
       fc.setXYZ(i, k, k * 0.48, k * 0.16);
     }
     fp.needsUpdate = true;
@@ -816,7 +824,7 @@ export async function createWorld(opts: WorldOptions) {
       float crease = smoothstep(0.28, 0.5, cr);
       float line = max(sil, crease) * (1.0 - 0.6 * smoothstep(70.0, 260.0, z));
       vec3 ink = c.rgb * vec3(0.26, 0.2, 0.24) + vec3(0.012, 0.004, 0.01);
-      gl_FragColor = vec4(mix(c.rgb, ink, line * 0.9), c.a);
+      gl_FragColor = vec4(mix(c.rgb, ink, line * 0.65), c.a);
     }`,
   });
   composer.addPass(linePass);
@@ -834,13 +842,12 @@ export async function createWorld(opts: WorldOptions) {
       far: { value: 900 },
       focus: { value: 100 },
       dof: { value: 3 },
-      time: { value: 0 },
-      ca: { value: 0.0024 },
+      // no colour fringe at the edges, no moving grain and softer lines from v5.1: they tired Dima's eyes (28 Dec)
+      ca: { value: 0 },
     },
     vertexShader: VSQ,
     fragmentShader: `#include <packing>
-    uniform sampler2D tDiffuse, tDepth; uniform vec2 texel; uniform float near, far, focus, dof, time, ca; varying vec2 vUv;
-    float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    uniform sampler2D tDiffuse, tDepth; uniform vec2 texel; uniform float near, far, focus, dof, ca; varying vec2 vUv;
     void main() {
       float z = -perspectiveDepthToViewZ(texture2D(tDepth, vUv).x, near, far);
       float coc = clamp((abs(z - focus) / focus - 0.35) * 1.3, 0.0, 1.0) * dof;
@@ -861,7 +868,6 @@ export async function createWorld(opts: WorldOptions) {
       col = (col - 0.5) * 1.07 + 0.5;
       col *= mix(vec3(0.9, 0.97, 1.08), vec3(1.05, 1.0, 0.93), smoothstep(0.15, 0.75, l));
       col *= mix(0.8, 1.0, 1.0 - smoothstep(0.35, 0.95, length(dc * vec2(1.0, 0.8))));
-      col += (hash(vUv / texel + fract(time) * 91.0) - 0.5) * 0.028;
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
     }`,
   });
@@ -872,18 +878,35 @@ export async function createWorld(opts: WorldOptions) {
   // the real depth, which the town's r160 clone read through its shared source (see the top of this file)
   uni(lineU, 'tDepth').value = nTarget.depthTexture;
   uni(gradeU, 'tDepth').value = nTarget.depthTexture;
-  // Lighter drawing for weak graphics (4.2): fewer pixels, no multisampling, and the sun's shadows drawn every
-  // LOW.shadowEvery frames; the browser stretches the picture to the same size. Off, everything is as made.
+  // Lighter drawing for weak graphics (4.2): fewer pixels, no effects after the colours, few lights, small shadows
+  // drawn now and then, at most LOW.fps frames; the browser stretches the picture to the same size. Off, everything is as made.
   const fullRatio = renderer.getPixelRatio();
   let low = false;
+  const shadowFull = land.sun.shadow.mapSize.x;
+  // the furnace, the hearth and the Reviewer's lantern stay lit; the rest light a corner each and cost every pixel
+  const spareLights: THREE.PointLight[] = [];
+  scene.traverse((o) => {
+    if (!(o instanceof THREE.PointLight) || o === fireLight || o === hearthLight) return;
+    for (let up: THREE.Object3D | null = o; up; up = up.parent) if (up.userData.agentId) return;
+    spareLights.push(o);
+  });
   function setLow(on: boolean) {
     if (on === low) return;
     low = on;
+    watchFrom = -1;
+    // what is drawn after the colours, and the second drawing of the whole scene that only it needs
+    linePass.enabled = bloom.enabled = gradePass.enabled = !on;
+    for (const l of spareLights) l.visible = !on;
+    motes.visible = leaves.visible = fireEmbers.visible = !on && !REDUCE;
+    const { shadow } = land.sun;
+    shadow.mapSize.setScalar(on ? LOW.shadowMap : shadowFull);
+    shadow.map?.dispose();
+    shadow.map = null;
     const ratio = on ? Math.min(fullRatio, 1) * LOW.scale : fullRatio;
     renderer.setPixelRatio(ratio);
     composer.setPixelRatio(ratio);
     for (const target of [composer.renderTarget1, composer.renderTarget2]) {
-      target.samples = on ? 0 : 4;
+      target.samples = on ? LOW.samples : 4;
       target.dispose();
     }
     renderer.shadowMap.autoUpdate = !on;
@@ -930,14 +953,37 @@ export async function createWorld(opts: WorldOptions) {
   let working = 0;
   // the guilds whose apprentice shows (4.2)
   let guilds: ReadonlySet<GuildLead> = new Set();
-  // the light by the viewer's clock, when they ask for it (4.2): looked at every 30 s
-  let clocked = false;
+  // the light the viewer chose (4.2, v5.1); by their clock it is looked at every 30 s
+  let light: Light = 'evening';
   let clockAt = 0;
   let mouthColour = '';
   let t0 = -1;
   let last = 0;
   let frames = 0;
   let paused = false;
+  // how fast it draws (v5.1): the page hears once when that is too slow, and again if Low detail doesn't help
+  let slowTold: (() => void) | null = null;
+  let watchFrom = -1;
+  let watched = 0;
+  let slowWindows = 0;
+  function watchSpeed(now: number) {
+    // a start (a tab shown again starts too) is no measure of drawing: begin after a second for the shaders. One long
+    // stall is one slow window, and it takes two in a row
+    if (watchFrom < 0) {
+      watchFrom = now + 1000;
+      watched = 0;
+      slowWindows = 0;
+    }
+    if (now < watchFrom) return;
+    watched++;
+    if (now - watchFrom < SLOW_MS) return;
+    slowWindows = (watched * 1000) / (now - watchFrom) < SLOW_FPS ? slowWindows + 1 : 0;
+    watchFrom = now;
+    watched = 0;
+    if (slowWindows < 2) return;
+    slowWindows = 0;
+    slowTold?.();
+  }
   const followAt = new THREE.Vector3();
   const showAt = new THREE.Vector3();
   // the page's labels (4d.6): where each figure's head is on screen, after the camera has moved, every frame
@@ -1038,9 +1084,9 @@ export async function createWorld(opts: WorldOptions) {
       }
     }
     cast.driveApprentices(guilds, dt);
-    if (clocked && now - clockAt >= 30_000) {
+    if (light === 'clock' && now - clockAt >= 30_000) {
       clockAt = now;
-      land.setNight(nightNow(new Date()));
+      land.setNight(lightNow(light, new Date()));
     }
     // idle life (4c.2): a few times a second, each resting agent's activity, and where the ones that move on go
     if (office && now - idleAt >= 250) {
@@ -1081,12 +1127,13 @@ export async function createWorld(opts: WorldOptions) {
     updateHouses(dt);
     if (!REDUCE) {
       for (const { f, ph } of FLAMES) {
-        const k = 1 + Math.sin(t * 11 + ph) * 0.16 + Math.sin(t * 27 + ph * 2) * 0.08;
+        // slow enough to be smooth at 20 frames a second (v5.1): at 27 rad/s a flame jumped from frame to frame
+        const k = 1 + Math.sin(t * 3.4 + ph) * 0.1 + Math.sin(t * 6.1 + ph * 2) * 0.05;
         f.scale.set(1 / Math.sqrt(k), k, 1 / Math.sqrt(k));
       }
       for (const fl of FIRE_LIGHTS)
-        fl.l.intensity = fl.base * (1 + Math.sin(t * 9 + fl.ph) * 0.12 + Math.sin(t * 23 + fl.ph) * 0.06);
-      hearthLight.intensity = 11 + Math.sin(t * 7) * 1.5;
+        fl.l.intensity = fl.base * (1 + Math.sin(t * 2.6 + fl.ph) * 0.07 + Math.sin(t * 5.3 + fl.ph) * 0.04);
+      hearthLight.intensity = 11 + Math.sin(t * 2.9) * 0.9;
       for (const s of SPINNERS) {
         s.o.rotation[s.axis] += dt * s.v;
         if (s.bob) s.o.position.y = (s.y0 ?? 0) + Math.sin(t * 1.6) * 0.06;
@@ -1227,12 +1274,13 @@ export async function createWorld(opts: WorldOptions) {
     clampTarget();
     tellHeads();
     tellRooms();
-    if (!REDUCE) updateFX(t, dt);
+    if (!REDUCE && !low) updateFX(t, dt);
     skyDome.position.copy(camera.position);
     uni(gradeU, 'focus').value = camera.position.distanceTo(controls.target);
-    uni(gradeU, 'time').value = REDUCE ? 0 : t;
-    if (low && frames % LOW.shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
-    renderNormals();
+    if (low) {
+      const moving = actors.some((a) => walkingNow[a.id]);
+      if (frames % (moving ? LOW.shadowMoving : LOW.shadowStill) === 0) renderer.shadowMap.needsUpdate = true;
+    } else renderNormals();
     composer.render();
     frames++;
   }
@@ -1300,8 +1348,14 @@ export async function createWorld(opts: WorldOptions) {
     /** Starts the loop; it stays off while the tab is hidden. */
     start() {
       paused = false;
+      watchFrom = -1;
+      let drawn = 0;
       renderer.setAnimationLoop((now) => {
-        if (!paused) frame(now);
+        // a little under the frame's length, so a 60 Hz screen draws every second one
+        if (paused || (low && now - drawn < 1000 / LOW.fps - 5)) return;
+        drawn = now;
+        frame(now);
+        watchSpeed(now);
       });
     },
     stop() {
@@ -1379,11 +1433,18 @@ export async function createWorld(opts: WorldOptions) {
         focusRoom = null;
       }
     },
-    /** The light follows the viewer's clock, or goes back to the early evening it was made with (4.2). */
-    followClock(on: boolean) {
-      clocked = on;
+    /** The light (4.2; v5.1's choice of three): the early evening it was made with, night, or by the viewer's clock. */
+    setLight(next: Light) {
+      light = next;
       clockAt = performance.now();
-      land.setNight(on ? nightNow(new Date()) : 0);
+      land.setNight(lightNow(next, new Date()));
+    },
+    /** The page's one listener for a world that draws too slowly (v5.1); returns its removal. */
+    onSlow(fn: () => void) {
+      slowTold = fn;
+      return () => {
+        if (slowTold === fn) slowTold = null;
+      };
     },
     /** Lighter drawing for weak graphics, on or off (4.2). */
     setLow,
@@ -1416,6 +1477,7 @@ export async function createWorld(opts: WorldOptions) {
       picked = null;
       framed = null;
       roomsTold = null;
+      slowTold = null;
       controls.dispose();
       composer.dispose();
       nTarget.dispose();

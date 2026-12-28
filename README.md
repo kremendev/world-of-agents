@@ -12,7 +12,7 @@ A minute later in the same run:
 
 ![Close in on the Library, where the Reviewer, a hooded skeleton, reads the Backend dev's server.js at its desk by a candle, the bookshelves behind it. The Reviewer's card is open: Skeleton, model Opus, reading, its task and its read-only tools, with Follow and Show in Activity.](docs/media/live-review.png)
 
-This README describes v5.0.0. What each version changed is in the [changelog](docs/CHANGELOG.md).
+This README describes v5.1.0. What each version changed is in the [changelog](docs/CHANGELOG.md).
 
 ## What you need
 
@@ -32,7 +32,7 @@ This sets up World of Agents in one project. Step 1 is once per PC, steps 2 to 7
 In a terminal (on Windows, Git Bash):
 
 ```bash
-claude plugin marketplace add kremendev/world-of-agents#v5.0.0
+claude plugin marketplace add kremendev/world-of-agents#v5.1.0
 ```
 
 This only tells Claude Code where to find World of Agents. It turns nothing on.
@@ -66,6 +66,8 @@ Until this is done, a session in the project is plain Claude Code, and the guard
 /world-of-agents:setup-project
 /world-of-agents:setup-project-write
 ```
+
+In Russian: `/world-of-agents:setup-project-ru-write` writes the same settings and sets Claude's answers to Russian (`/world-of-agents:setup-project-ru` shows them first).
 
 The first shows what it would write into the project's `.claude/settings.local.json` and writes nothing: the Lead/PM as the main agent, Manual mode, subagent depth 2, a list of safe commands and a list of denies (reading `.env` files, `git push`, and World of Agents' own folder, `~/.world-of-agents`), plus a `.gitignore` line for that file. The second writes exactly that; typing it is your yes. Only you can start either one: Claude Code runs a fixed script from the plugin for both, and the model can't.
 
@@ -142,7 +144,7 @@ Off until you turn them on in a project with `/world-of-agents:setup-gates`, the
 
 ### In a window of its own
 
-In Edge or Chrome, open the hall and choose "Install World of Agents" in the address bar: it then opens as an app. **Notify me**, in the rooms panel, shows a desktop notification when an agent needs you or the Lead has answered while another window is in front. It says who, never what an agent wrote, and pressing it only brings the hall forward: you approve in Claude Code. **Night by clock** lights the keep by your PC's time, and **Low detail** makes it lighter for a weak graphics chip. All three are off until you turn them on, and the browser remembers them.
+**Install as an app**, in the rooms panel in Edge and Chrome, opens the hall in a window of its own (it is this page, so don't look for it in a store). **Simple view** shows the run without the 3D keep: the numbers, a card for each agent and the tasks. **Low detail** draws the keep much lighter, and turns itself on when the PC is slow. **Light** is Evening, Night or By clock. **Notify me**, in the rooms panel, shows a desktop notification when an agent needs you or the Lead has answered while another window is in front. It says who, never what an agent wrote, and pressing it only brings the hall forward: you approve in Claude Code. **Night by clock** lights the keep by your PC's time, and **Low detail** makes it lighter for a weak graphics chip. All three are off until you turn them on, and the browser remembers them.
 
 ### A task from Flint (optional)
 
@@ -162,7 +164,7 @@ When a new version comes out, in a terminal (Git Bash), with the new version's t
 
 ```bash
 claude plugin marketplace remove world-of-agents
-claude plugin marketplace add kremendev/world-of-agents#v5.0.0
+claude plugin marketplace add kremendev/world-of-agents#v5.1.0
 claude plugin install world-of-agents@world-of-agents --scope local   # in each project folder
 ```
 

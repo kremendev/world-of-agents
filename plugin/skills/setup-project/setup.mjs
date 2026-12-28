@@ -4,6 +4,8 @@
 //
 //   node setup.mjs           shows what it would do and writes nothing    (/world-of-agents:setup-project)
 //   node setup.mjs --write   checks everything again, then writes         (/world-of-agents:setup-project-write)
+//   node setup.mjs --ru [--write]   the same, and Claude Code's own `language` setting as Russian, where the file sets
+//                            none (v5.1, Dima, 28 Dec)                   (/world-of-agents:setup-project-ru, …-ru-write)
 //
 // It exits 0 whenever it printed a result, a stop included: a non-zero exit would abort the skill, and the model could
 // not explain the stop. Only a wrong argument exits 1. Running --write twice changes nothing: the second run compares the
@@ -37,6 +39,9 @@ const INSTALL_KEYS = new Set(['enabledPlugins', 'extraKnownMarketplaces']);
 const RULE_LISTS = ['allow', 'deny', 'ask'];
 /** The longest a user's rule shows in the output, in code points. */
 const MAX_RULE = 200;
+
+/** What --ru sets: Claude Code hands the word to the model as it is. */
+const LANGUAGE = 'russian';
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const pretty = (value) => `${JSON.stringify(value, null, 2)}\n`;
@@ -322,8 +327,23 @@ function plan(root) {
   };
 }
 
-function write(root) {
-  const p = plan(root);
+/**
+ * v5.1: the same plan with the project's language added, for the --ru skills. Only where the file names no language: one
+ * that is there is the user's and stays, whatever it is. It is no template setting: an upgrade or a plain setup keeps it
+ * as it keeps every other setting.
+ */
+function withLanguage(p) {
+  if (p.status === 'stop') return p;
+  const now = p.status === 'done' ? JSON.parse(readFileSync(p.target, 'utf8')) : p.result;
+  if (Object.hasOwn(now, 'language'))
+    return { ...p, language: now.language === LANGUAGE ? 'there' : 'other' };
+  const result = { ...now, language: LANGUAGE };
+  if (p.status !== 'done') return { ...p, result, language: 'adds' };
+  return { ...p, status: 'language', raw: readFileSync(p.target, 'utf8'), result, language: 'adds' };
+}
+
+function write(root, russian) {
+  const p = russian ? withLanguage(plan(root)) : plan(root);
   if (p.status === 'stop' || p.status === 'done') return p;
   mkdirSync(dirname(p.target), { recursive: true });
   try {
@@ -353,6 +373,14 @@ function report(p, root, writing) {
     added.length > 0
       ? ['Rules you added stay as they are:', ...added.map(({ list, rule }) => `- ${list} ${shown(rule)}`)]
       : [];
+  if (p.language === 'adds')
+    lines.push(
+      `Language: ${writing ? 'set' : 'sets'} "language" to "${LANGUAGE}", so Claude answers in Russian.`,
+      '',
+    );
+  if (p.language === 'there') lines.push('Language: already Russian.', '');
+  if (p.language === 'other')
+    lines.push('Language: the file already names another one, which stays as it is.', '');
   if (p.status === 'done') {
     lines.push('Already set up, nothing changed. The file already holds exactly the template settings.');
     lines.push(...yours(p.added), ...kept(p.others));
@@ -371,7 +399,13 @@ function report(p, root, writing) {
     lines.push('', 'To use it, add those keys to the file yourself.');
     return lines.join('\n');
   }
-  if (p.status === 'new')
+  if (p.status === 'language')
+    lines.push(
+      'The template settings are already there. Only the language is added.',
+      ...yours(p.added),
+      ...kept(p.others),
+    );
+  else if (p.status === 'new')
     lines.push('There is no settings file yet. It will hold:', pretty(p.result).trimEnd());
   else if (p.status === 'upgrade')
     lines.push(
@@ -416,12 +450,15 @@ function report(p, root, writing) {
 }
 
 const args = process.argv.slice(2);
-if (args.length > 1 || (args.length === 1 && args[0] !== '--write')) {
-  console.log('Usage: node setup.mjs [--write]');
+const russian = args[0] === '--ru';
+const rest = russian ? args.slice(1) : args;
+if (rest.length > 1 || (rest.length === 1 && rest[0] !== '--write')) {
+  console.log('Usage: node setup.mjs [--ru] [--write]');
   process.exitCode = 1;
 } else {
   const root = process.cwd();
-  const writing = args[0] === '--write';
-  const result = writing ? write(root) : plan(root);
+  const writing = rest[0] === '--write';
+  const planned = () => (russian ? withLanguage(plan(root)) : plan(root));
+  const result = writing ? write(root, russian) : planned();
   console.log(report(result, root, writing && result.written === true));
 }

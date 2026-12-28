@@ -755,6 +755,9 @@ the HUD's is Dima's approved mockup in docs/v4-build-plan.md. The same rule hold
   README's "This README describes vX" line and the `#vX` pins: the README's Get started step 1 and Updating, and
   plugin/README.md. No version history goes on the README, and a change to the guard, the hook script, the pane or what
   is written where goes into `docs/SAFETY.md` too.
+- `setup.mjs --ru` (v5.1, the `setup-project-ru` and `setup-project-ru-write` skills) adds one setting, Claude Code's
+  `language` as `russian`, only where the file names none; another one's value is never replaced or shown. It is no
+  template setting, so no template version. Same fixed commands, same rules as the other two.
 - Saved runs (v5.1, Dima, 28 Dec: "yes, but only with asking"): the hall writes a run to
   `~/.world-of-agents/runs/<project key>/<id>.json` only when he presses Save on the Team page's Runs tab and says yes to
   what it holds, never on its own and never offered as a setting. `POST /api/team/runs` has the team editor's controls (the

@@ -7,10 +7,27 @@ const smooth = (from: number, to: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** How far into the night it is at `hour` (0 to 24, with its minutes): dark from 21:00 to 05:00, eased over two hours. */
-export const nightAt = (hour: number): number => (hour >= 12 ? smooth(19, 21, hour) : 1 - smooth(5, 7, hour));
+/** The viewer's choice (v5.1): the approved early evening, night, or whichever the clock says. */
+export const LIGHTS = ['evening', 'night', 'clock'] as const;
+export type Light = (typeof LIGHTS)[number];
 
-export const nightNow = (now: Date): number => nightAt(now.getHours() + now.getMinutes() / 60);
+/**
+ * How far into the night it is at `now`, by the viewer's own clock. The sun of about 56° north (v5.1, Dima, 28 Dec, in
+ * Sweden: with one hour all year, 19:00, the switch did nothing on a December afternoon): it sets from 15:30 at midwinter
+ * to 21:30 at midsummer and rises from 09:00 to 04:00. No place is asked for or read. Each change eases over 90 minutes.
+ */
+export function nightNow(now: Date): number {
+  const day =
+    (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 1)) / 864e5;
+  const summer = Math.cos(((day - 171) / 365) * 2 * Math.PI);
+  const hour = now.getHours() + now.getMinutes() / 60;
+  const sunset = 18.5 + 3 * summer;
+  const sunrise = 6.5 - 2.5 * summer;
+  return hour >= 12 ? smooth(sunset, sunset + 1.5, hour) : 1 - smooth(sunrise - 1.5, sunrise, hour);
+}
+
+export const lightNow = (light: Light, now: Date): number =>
+  light === 'clock' ? nightNow(now) : light === 'night' ? 1 : 0;
 
 /** Everything the light changes, at early evening and at night. */
 export const EVENING = {

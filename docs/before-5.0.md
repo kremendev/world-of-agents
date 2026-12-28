@@ -27,6 +27,11 @@ so 5.0.0 stays as he tests it.
 Where they stand on `v5.1` (28 Dec):
 
 - Built: the files each agent changed; saved runs with replay (the Team page's Runs tab); notes for the Lead.
+- Built after Dima's laptop test (28 Dec), his words behind each: Simple view (the run with no 3D), a Low detail that
+  drops the second drawing of the scene, the effects, most lights and most of the shadows, turned on by itself on a slow
+  PC; slower flames, no moving grain, no colour fringe, softer lines; the light as Evening, Night or By clock, the clock
+  following a northern winter; "Install as an app" as a button; `/world-of-agents:setup-project-ru` and `-ru-write`.
+- Not measured: how many frames a second his laptop draws now. In software drawing Low detail is about 2.3 times faster.
 - Not built: a review finding in the prompt box. It lives in the team pane, whose tests run only on Dima's PC, and it puts
   agent text there for the first time, so it isn't built blind.
 - To prove on Dima's PC before 5.1 is released: that a plugin's `SessionStart` context reaches the Lead as the main agent

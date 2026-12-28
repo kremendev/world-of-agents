@@ -4,6 +4,15 @@ What each version brought from v3 on, newest first. Every release since then als
 [release-notes](release-notes).
 The [README](../README.md) describes the current version only.
 
+## v5.1.0
+
+Not released yet. **Simple view** shows the run without the 3D keep. **Low detail** draws the keep much lighter and turns
+itself on when the PC is slow. The flames are slower, the moving grain and the colour fringe are gone, and the lines are
+softer. **Light** is Evening, Night or By clock, and the clock follows a northern winter. **Install as an app** is a button.
+The task board lists **the files each agent changed**. A run can be **saved and replayed**, only when you say so, from the
+Team page's Runs tab. The Lead has **notes** you approve. `/world-of-agents:setup-project-ru-write` sets up a project with
+Claude's answers in Russian. After updating, a project already set up needs nothing.
+
 ## v5.0.0
 
 **The hall in a window of its own**, installed from the browser, with **Notify me** for when an agent needs you or the Lead

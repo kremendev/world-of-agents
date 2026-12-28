@@ -11,6 +11,7 @@ export const fakeWorld = () => {
   let handMoved: (() => void) | null = null;
   let picked: ((id: AgentId) => void) | null = null;
   let framed: ((heads: Heads) => void) | null = null;
+  let slowTold: (() => void) | null = null;
   let roomsTold: ((rooms: FigureRooms) => void) | null = null;
   return {
     onRooms: vi.fn((fn: (rooms: FigureRooms) => void) => {
@@ -56,7 +57,15 @@ export const fakeWorld = () => {
     flyToRoom: vi.fn(),
     flyToAgent: vi.fn(),
     setOpenHouses: vi.fn(),
-    followClock: vi.fn(),
+    setLight: vi.fn(),
+    onSlow: vi.fn((fn: () => void) => {
+      slowTold = fn;
+      return () => {
+        if (slowTold === fn) slowTold = null;
+      };
+    }),
+    /** The test's own: the world finds it draws too slowly. */
+    drawSlowly: () => slowTold?.(),
     setLow: vi.fn(),
     setFreeArea: vi.fn(),
     onHandMove: vi.fn((fn: () => void) => {

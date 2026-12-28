@@ -9,7 +9,10 @@ import { Drawer, type DrawerTab } from './hud/Drawer';
 import { HudStatus } from './hud/HudStatus';
 import { BANNER_ROWS, NeedsYou, PHONE_ROWS } from './hud/NeedsYou';
 import { drawerStartsOpen, saveDrawer } from './hud/drawerChoice';
-import { CLOCK_KEY, LOW_KEY, saveOn, savedOn } from './hud/keepChoices';
+import { LOW_KEY, SIMPLE_KEY, saveLight, saveOn, savedLight, savedOn, wasChosen } from './hud/keepChoices';
+import { SimpleView } from './hud/SimpleView';
+import { useInstall } from './hud/useInstall';
+import type { Light } from './world/daylight';
 import { NOTICE_KEY, askForNotices, useNotices } from './live/notices';
 import { freeArea } from './hud/freeArea';
 import { usePhone } from './hud/phone';
@@ -95,8 +98,10 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
   const [drawsWorld] = useState(canDrawWorld);
   const [fellBack, setFellBack] = useState(false);
   const hud = drawsWorld && !fellBack;
+  // v5.1: the run without the 3D keep (SimpleView), the viewer's choice; the world is never loaded while it is on
+  const [simple, setSimple] = useState(() => savedOn(SIMPLE_KEY));
   // the demo's pace: the Forge Keep's walks are long, so where it can draw, each step lasts long enough for them
-  const [stepMs] = useState(() => (drawsWorld ? KEEP_STEP_MS : STEP_MS));
+  const [stepMs] = useState(() => (drawsWorld && !simple ? KEEP_STEP_MS : STEP_MS));
   // the demo's "Next step" (Dima, 18 Nov): the figures land where they are going, and the run moves on a step
   const [skips, setSkips] = useState(0);
   const [selected, setSelected] = useState<AgentId>('lead');
@@ -127,11 +132,11 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
   const [view, setView] = useState<View | null>('overview');
   const [cutaway, setCutaway] = useState(false);
   // the light by the viewer's clock, and lighter drawing for weak graphics (4.2): their last choices, told to each world
-  const [clock, setClock] = useState(() => savedOn(CLOCK_KEY));
-  useEffect(() => world?.followClock(clock), [world, clock]);
-  const toggleClock = () => {
-    saveOn(CLOCK_KEY, !clock);
-    setClock(!clock);
+  const [light, setLight] = useState(savedLight);
+  useEffect(() => world?.setLight(light), [world, light]);
+  const chooseLight = (next: Light) => {
+    saveLight(next);
+    setLight(next);
   };
   // desktop notifications (5.0), Live only: a press asks the browser first, and a refusal leaves them off
   const [notices, setNotices] = useState(() => savedOn(NOTICE_KEY));
@@ -146,6 +151,32 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
   const toggleLow = () => {
     saveOn(LOW_KEY, !low);
     setLow(!low);
+  };
+  // v5.1: a keep that draws too slowly turns Low detail on by itself, unless you chose one way before, and says so once
+  // with Simple view beside it. That switch isn't kept: the next visit measures again.
+  const [slow, setSlow] = useState(false);
+  useEffect(
+    () =>
+      world?.onSlow(() => {
+        if (!wasChosen(LOW_KEY)) setLow(true);
+        setSlow(true);
+      }),
+    [world],
+  );
+  const slowSaid = useRef(false);
+  const dismissSlow = () => {
+    slowSaid.current = true;
+    setSlow(false);
+  };
+  const install = useInstall();
+  const toggleSimple = () => {
+    saveOn(SIMPLE_KEY, !simple);
+    setSimple(!simple);
+    setCard(null);
+    setFollowing(null);
+    setCutaway(false);
+    setView('overview');
+    dismissSlow();
   };
   // a room or the whole keep stops Follow, as Show me does: else the camera went back to the figure after the flight
   const showView = (next: View) => {
@@ -242,6 +273,8 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
   // Show me (4d.7, D17): the camera to the agent, its card open, the focus on the card's heading. On a phone the drawer
   // would lie over the card, so it closes (not the viewer's choice, so not kept).
   const showMe = (id: AgentId) => {
+    // Simple view has no camera and no card: the agent's activity
+    if (simple) return showActivity(id);
     if (world) {
       world.flyToAgent(id);
       setFollowing(null);
@@ -652,7 +685,7 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
                 onPlayDemo={live && hall.status !== 'checking' ? playDemo : undefined}
                 onTeam={live && hall.status !== 'checking' ? openTeam : undefined}
                 rooms={{
-                  disabled: !ready,
+                  disabled: !ready && !simple,
                   open: roomsOpen,
                   controls: railId,
                   onToggle: () => setRoomsOpen(!roomsOpen),
@@ -676,6 +709,16 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
                   rows={phone ? PHONE_ROWS : BANNER_ROWS}
                   onMore={phone ? showWaiting : undefined}
                 />
+              ) : slow && !slowSaid.current ? (
+                <p className="hud-status wraps" role="status">
+                  This PC draws the keep slowly.{low && ' Low detail is on.'}{' '}
+                  <button type="button" className="hud-status-button" onClick={toggleSimple}>
+                    Use Simple view
+                  </button>{' '}
+                  <button type="button" className="hud-status-button" onClick={dismissSlow}>
+                    Dismiss
+                  </button>
+                </p>
               ) : (
                 // while a run has tasks the top bar says it all, so Live's generic line goes; the Lead waiting for your
                 // next message is your cue, and offline, ended and restarted are news: those stay (Dima, 20 Nov)
@@ -695,12 +738,15 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
               onView={showView}
               cutaway={cutaway}
               onCutaway={toggleCutaway}
-              clock={clock}
-              onClock={toggleClock}
+              light={light}
+              onLight={chooseLight}
               low={low}
               onLow={toggleLow}
               notices={demo ? null : notices}
               onNotices={() => void toggleNotices()}
+              simple={simple}
+              onSimple={toggleSimple}
+              onInstall={install}
             />
           </>
         ) : (
@@ -712,18 +758,27 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
 
         <div ref={stage.ref} className={!hud && stage.fit?.stacked ? 'stage stacked' : 'stage'}>
           <section aria-label="Forge Hall office" className="scene">
-            <WorldView
-              office={office}
-              run={run}
-              selected={selected}
-              onSelect={select}
-              live={live}
-              hushed={live && hall.hushed}
-              room={hud ? box : stage.fit}
-              skips={skips}
-              onWorld={setWorld}
-              onFallback={() => setFellBack(true)}
-            />
+            {hud && simple ? (
+              <SimpleView
+                office={office}
+                costs={live ? hall.costs : null}
+                selected={feedAgent}
+                onAgent={showActivity}
+              />
+            ) : (
+              <WorldView
+                office={office}
+                run={run}
+                selected={selected}
+                onSelect={select}
+                live={live}
+                hushed={live && hall.hushed}
+                room={hud ? box : stage.fit}
+                skips={skips}
+                onWorld={setWorld}
+                onFallback={() => setFellBack(true)}
+              />
+            )}
           </section>
           {!hud
             ? activity
@@ -742,7 +797,7 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
 
         {hud ? (
           <>
-            <AgentList office={office} card={card} onToggle={(id) => openCard(id, true)} />
+            {!simple && <AgentList office={office} card={card} onToggle={(id) => openCard(id, true)} />}
             {card && (
               <AgentCard
                 office={office}
