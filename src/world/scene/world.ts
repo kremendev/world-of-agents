@@ -16,7 +16,6 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
   CAMERA,
   NO_OFFSET,
@@ -38,7 +37,8 @@ import { lightNow, type Light } from '../daylight';
 import { idleTick, type IdleRuns, type Where } from '../idleRun';
 import { isHeld, landed, sendTo, showMeAim, standingAt, step, whereIs, type Walker } from '../walkers';
 import { createAreas } from './areas';
-import { bakeGroup, flattened, hold, materialKey, mergeable } from './bake';
+import { flameSheets } from './flames';
+import { asOne, bakeGroup, hold, mergedParts, solidParts, type Tints } from './bake';
 import { applyTownBloom } from './bloom';
 import { FIGURES, SEATED, createCast, fetchCast, groundAt, type AgentKey, type Mode } from './cast';
 import { createHouses, type HouseRec, type TaskStatus, type WallSide } from './houses';
@@ -74,14 +74,14 @@ export type FigureRooms = Record<AgentKey, RoomId>;
 /**
  * Lighter drawing (4.2; much lighter from v5.1, after Dima's laptop drew under 20 frames a second): the shares of the
  * page's pixels drawn each way (all of them first; the next only when that is still too slow, since a picture drawn small
- * and stretched shows ragged edges: Dima, 28 Dec), the shadow map's size, how often the shadows are drawn while someone
- * walks and while nobody does, and the most frames a second, so the page's own buttons keep some of the GPU.
+ * and stretched shows ragged edges: Dima, 28 Dec), the shadow map's size, that the shadows are drawn every second frame
+ * (at every twentieth while nobody walked, the airship's shadow stood and jumped, and each redrawing cost a frame; v5.1.2),
+ * and the most frames a second, so the page's own buttons keep some of the GPU.
  */
 const LOW = {
   scales: [1, 0.8, 0.65],
   shadowMap: 1024,
-  shadowMoving: 3,
-  shadowStill: 20,
+  shadowEvery: 2,
   fps: 30,
 } as const;
 
@@ -155,6 +155,7 @@ export async function createWorld(opts: WorldOptions) {
   const housePicks: THREE.Mesh[] = [];
   // what moves by itself: never baked into the still world, and never held still (below)
   const dyn = new Set<THREE.Object3D>();
+  const closed = new Map<HouseRec, ReturnType<typeof asOne>>();
   {
     for (const H of Object.values(HOUSES)) {
       // only the part of a wall that folds away moves; the stone band and everything low is baked
@@ -190,6 +191,7 @@ export async function createWorld(opts: WorldOptions) {
     [deskF.g, deskB.g, skyBoat, airship, cloudRing, skyDome].forEach((o) => dyn.add(o));
     // what moves as one is merged inside itself (v5.1): each roof, each upper floor, each wall that folds
     const apart = new Set(dyn);
+    const tints: Tints = new Map();
     const whole: [THREE.Object3D, Set<THREE.Material>?][] = [[skyBoat], [airship], [cloudRing]];
     for (const H of Object.values(HOUSES)) {
       whole.push([H.roof.R, new Set(H.roof.mats)]);
@@ -200,37 +202,45 @@ export async function createWorld(opts: WorldOptions) {
       if (H.upper) whole.push([H.upper.U]);
     }
     for (const s of SPINNERS) whole.push([s.o]);
+    // the two desks with a screen: only the keyboard moves on them
+    for (const d of [deskF, deskB]) {
+      whole.push([d.g]);
+      if (d.kb) {
+        apart.add(d.kb);
+        whole.push([d.kb]);
+      }
+    }
     for (const [root, fades] of whole) {
       dyn.add(root);
-      bakeGroup(root, apart, fades);
+      bakeGroup(root, apart, fades, tints);
     }
     scene.updateMatrixWorld(true);
-    const buckets = new Map<string, { m: THREE.Material; cast: boolean; geos: THREE.BufferGeometry[] }>();
-    const walk = (o: THREE.Object3D) => {
-      if (dyn.has(o)) return;
-      for (const ch of [...o.children]) walk(ch);
-      if (!mergeable(o)) return;
-      const m = o.material;
-      // a mirrored part keeps the side the town's bake left it with; the ones it never merged are turned right
-      const g = flattened(o, o.matrixWorld, !o.geometry.attributes.uv);
-      const key = materialKey(m) + (o.castShadow ? 's' : 'n');
-      const bucket = buckets.get(key);
-      if (bucket) bucket.geos.push(g);
-      else buckets.set(key, { m, cast: o.castShadow, geos: [g] });
-      o.parent?.remove(o);
-    };
-    walk(scene);
-    for (const { m, cast, geos } of buckets.values()) {
-      const merged = mergeGeometries(geos, false);
-      if (!merged) {
-        console.warn('could not merge', m.type);
-        continue;
-      }
-      const mm = new THREE.Mesh(merged, m);
-      mm.castShadow = cast;
-      mm.receiveShadow = true;
-      mm.matrixAutoUpdate = false;
-      scene.add(mm);
+    // a mirrored part of the town's keeps the side its own bake left it with; the ones it never merged are turned right
+    const still = solidParts(scene, dyn);
+    for (const o of still) o.receiveShadow = true;
+    const town = mergedParts(still, new THREE.Matrix4(), tints, {
+      rest: true,
+      turn: (o) => !o.geometry.attributes.uv,
+    });
+    for (const { mesh, from } of town) {
+      for (const o of from) o.removeFromParent();
+      mesh.matrixAutoUpdate = false;
+      scene.add(mesh);
+    }
+    // a closed house as one (v5.1.2): most of what was left to draw was its roof, upper floor and walls, one by one
+    for (const H of Object.values(HOUSES)) {
+      const fades = new Set([...H.roof.mats, ...(H.upper?.mats ?? [])]);
+      const moving = [H.roof.R, ...Object.values(H.sides).map((s) => s.up)];
+      if (H.upper) moving.push(H.upper.U, ...Object.values(H.upper.sides).map((s) => s.up));
+      closed.set(
+        H,
+        asOne(
+          moving.flatMap((root) => solidParts(root, dyn, fades)),
+          scene,
+          tints,
+          fades,
+        ),
+      );
     }
     const pickMat = new THREE.MeshBasicMaterial({ visible: false });
     for (const [id, H] of Object.entries(HOUSES)) {
@@ -466,6 +476,11 @@ export async function createWorld(opts: WorldOptions) {
         for (const m of U.mats) m.opacity = 1 - U.lift;
         for (const side of Object.values(U.sides)) fold(side, upperView && facing(side), kw);
       }
+      const stands = [...Object.values(H.sides), ...Object.values(H.upper?.sides ?? {})].every(
+        (x) => x.s === 1,
+      );
+      // the first frames draw the parts, so their shaders are ready before a house first opens
+      closed.get(H)?.show(frames > 1 && stands && H.lift === 0 && !H.upper?.lift);
     }
   }
 
@@ -624,6 +639,11 @@ export async function createWorld(opts: WorldOptions) {
   /* ---------------- effects: fire glow and embers from every brazier, dust in the sunlight, falling leaves.
      They live on their own layer, so the line pass never draws them. */
   const FX = 1;
+  const flames = flameSheets(FLAMES.map((x) => x.f));
+  for (const sheet of flames.sheets) {
+    sheet.layers.set(FX);
+    scene.add(sheet);
+  }
   scene.updateMatrixWorld(true);
   const EMBER_SRC: THREE.Vector3[] = [];
   for (const { f, s } of FLAMES) {
@@ -1299,10 +1319,10 @@ export async function createWorld(opts: WorldOptions) {
     if (!REDUCE && !low) updateFX(t, dt);
     skyDome.position.copy(camera.position);
     scene.updateMatrixWorld();
+    flames.update(camera);
     uni(gradeU, 'focus').value = camera.position.distanceTo(controls.target);
     if (low) {
-      const moving = actors.some((a) => walkingNow[a.id]);
-      if (frames % (moving ? LOW.shadowMoving : LOW.shadowStill) === 0) renderer.shadowMap.needsUpdate = true;
+      if (frames % LOW.shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
     } else renderNormals();
     composer.render();
     frames++;

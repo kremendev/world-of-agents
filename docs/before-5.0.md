@@ -40,6 +40,10 @@ Where they stand on `v5.1` (28 Dec):
   (steps down to 0.8 and 0.65 only under 24 frames a second), adds a last FXAA pass, eases the cel tones' edges and fades
   the rim light with distance. The rooms panel is behind Menu and the drawer starts closed (his words: not to be smothered
   by panels at first). His laptop has to show that the frames hold.
+- His third profile (5.1.1, 44 s): 28 frames a second and 29 ms of work a frame, near the limit again, about a frame in ten
+  late. And the airship's shadow stood and jumped: Low detail redrew the shadows every twentieth frame, and each redrawing
+  cost most of a frame. 5.1.2: 3,158 draw calls a frame become 787, with Low detail 1,268 become about 430, the shadows
+  redrawn every second frame (`asOne()`, `mergedParts()`, `flames.ts`; at most 0.16% of pixels differ). To measure again.
 - Next, his ask: an easier first launch. Fewer and shorter commands.
 - Not built: a review finding in the prompt box. It lives in the team pane, whose tests run only on Dima's PC, and it puts
   agent text there for the first time, so it isn't built blind.

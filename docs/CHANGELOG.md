@@ -4,6 +4,12 @@ What each version brought from v3 on, newest first. Every release since then als
 [release-notes](release-notes).
 The [README](../README.md) describes the current version only.
 
+## v5.1.2
+
+Not released yet. The keep takes **a quarter of the drawing work** it took in v5.1.1, and looks the same: a closed house is
+drawn as one, parts that differ in colour alone are merged, and all the flames are three drawings. In Low detail the airship's
+shadow no longer stands still and jumps. Nothing needs a new setup.
+
 ## v5.1.1
 
 Not released yet. **Smooth edges:** Low detail draws at the page's full size and gives up pixels only when that is still too
