@@ -2539,6 +2539,27 @@ button.tp-card:hover {
   overflow-y: auto;
 }
 
+.hud-rail:not(.open) {
+  display: none;
+}
+
+/* the menu closed (v5.1): what stands beside it starts at the edge, its width and one edge given back */
+.app.keep.menu-closed {
+  --hud-rail-w: calc(var(--hud-edge) * -1);
+}
+
+.hud-rail-note {
+  margin: 0.5rem 0 0;
+  color: var(--ui-muted);
+  font-size: 0.8125rem;
+}
+
+.hud-rooms-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .hud-rail-head {
   margin: 0 0 0.5rem;
   color: var(--ui-muted);
@@ -3150,23 +3171,9 @@ button.hud-needs-more {
  * the rail moves to the edge; under 48rem (a phone) the drawer and the card take the whole width. The top bar wraps as
  * it needs to, and what is under it starts where it ends (App measures it into --hud-top).
  */
-.hud-rooms-button {
-  display: none;
-}
-
 @media (max-width: 70rem) {
-  .hud-rooms-button {
-    display: inline-flex;
-    align-items: center;
-  }
-
   .hud-rail {
-    display: none;
     z-index: 2;
-  }
-
-  .hud-rail.open {
-    display: block;
   }
 
   .hud-under,

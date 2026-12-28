@@ -35,6 +35,12 @@ Where they stand on `v5.1` (28 Dec):
   5,900 draw calls a frame. `scene/bake.ts` now merges each roof, upper floor and folding wall inside itself and works the
   matrices out once a frame: about 3,150 calls, 1,270 with Low detail, the picture the same (at most 0.15% of pixels differ,
   a torch flame at a roof's edge). To measure again on his laptop.
+- His second profile (5.1.0, the same laptop, Firefox, Low detail): a steady 29.9 frames a second, the cap, 17 ms of work a
+  frame. But the picture was ragged: Low detail drew at 0.75 of the page's size and stretched it. 5.1.1 draws it whole
+  (steps down to 0.8 and 0.65 only under 24 frames a second), adds a last FXAA pass, eases the cel tones' edges and fades
+  the rim light with distance. The rooms panel is behind Menu and the drawer starts closed (his words: not to be smothered
+  by panels at first). His laptop has to show that the frames hold.
+- Next, his ask: an easier first launch. Fewer and shorter commands.
 - Not built: a review finding in the prompt box. It lives in the team pane, whose tests run only on Dima's PC, and it puts
   agent text there for the first time, so it isn't built blind.
 - To prove on Dima's PC before 5.1 is released: that a plugin's `SessionStart` context reaches the Lead as the main agent

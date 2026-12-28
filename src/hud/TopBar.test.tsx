@@ -245,9 +245,9 @@ describe("the HUD's top bar (4d.2)", () => {
       const { rerender } = render(top({ demo, rooms }));
       fireEvent.click(screen.getByRole('button', { name: 'Go live' }));
       rerender(top({ demo: null, rooms }));
-      focus(screen.getByRole('button', { name: 'Rooms' }));
+      focus(screen.getByRole('button', { name: 'Menu' }));
       rerender(top({ demo: null, rooms, onPlayDemo: vi.fn() }));
-      expect(screen.getByRole('button', { name: 'Rooms' })).toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus();
     });
 
     // Seen now and then in Chromium with the keep drawing (23 Dec): the press came after a render had committed and
@@ -335,11 +335,8 @@ describe("the HUD's top bar (4d.2)", () => {
       expect(screen.queryByRole('list', { name: 'Tasks' })).toBeNull();
       // the count first, so the line's cut never takes it
       const line = screen.getByText('Tasks done: 1 of 3 · Run: Create a dashboard');
-      before(screen.getByRole('heading', { level: 1 }), screen.getByRole('button', { name: 'Rooms' }));
-      before(
-        screen.getByRole('button', { name: 'Rooms' }),
-        screen.getByRole('button', { name: 'Play demo' }),
-      );
+      before(screen.getByRole('heading', { level: 1 }), screen.getByRole('button', { name: 'Menu' }));
+      before(screen.getByRole('button', { name: 'Menu' }), screen.getByRole('button', { name: 'Play demo' }));
       before(screen.getByRole('button', { name: 'Team' }), line);
     });
 
@@ -357,7 +354,7 @@ describe("the HUD's top bar (4d.2)", () => {
       const input = screen.getByRole('textbox', { name: 'Task for the Lead/PM' });
       expect(input).toHaveFocus();
       expect(screen.queryByRole('group', { name: 'Demo run' })).toBeNull();
-      expect(screen.queryByRole('button', { name: 'Rooms' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Menu' })).toBeNull();
       before(input, screen.getByRole('button', { name: 'Send' }));
       before(
         screen.getByRole('button', { name: 'Send' }),
@@ -480,9 +477,9 @@ describe("the HUD's top bar (4d.2)", () => {
       it('New task, not focused when the first task takes it away, moves no focus', () => {
         const rerender = writing();
         fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
-        screen.getByRole('button', { name: 'Rooms' }).focus();
+        screen.getByRole('button', { name: 'Menu' }).focus();
         rerender(top({ office: three }));
-        expect(screen.getByRole('button', { name: 'Rooms' })).toHaveFocus();
+        expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus();
       });
 
       it("goes with the demo, and doesn't come back with it", () => {
@@ -543,16 +540,16 @@ describe("the HUD's top bar (4d.2)", () => {
     it('has Rooms as an icon there, named, and in words in a wider window (4.0.1)', () => {
       undo = stubLayout(320, 480);
       const { unmount } = bar({ rooms });
-      const icon = screen.getByRole('button', { name: 'Rooms' });
+      const icon = screen.getByRole('button', { name: 'Menu' });
       expect(icon).toHaveTextContent(/^$/);
-      expect(icon).toHaveAttribute('title', 'Rooms');
+      expect(icon).toHaveAttribute('title', 'Menu');
       expect(icon).toHaveAttribute('aria-expanded', 'false');
       expect(icon.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
       unmount();
       undo();
       undo = stubLayout(800, 800);
       bar({ rooms });
-      expect(screen.getByRole('button', { name: 'Rooms' })).toHaveTextContent(/^Rooms$/);
+      expect(screen.getByRole('button', { name: 'Menu' })).toHaveTextContent(/^Menu$/);
     });
 
     it('keeps the tiles and the run before the controls in a wider window', () => {
@@ -579,7 +576,7 @@ describe("the HUD's top bar (4d.2)", () => {
         expect(button.querySelector('svg')).toBeNull();
         // in the title's row, so before Rooms on screen and for the focus
         before(screen.getByRole('heading', { level: 1 }), button);
-        before(button, screen.getByRole('button', { name: 'Rooms' }));
+        before(button, screen.getByRole('button', { name: 'Menu' }));
         fireEvent.click(button);
         expect(run).toHaveBeenCalledOnce();
       }
@@ -597,7 +594,7 @@ describe("the HUD's top bar (4d.2)", () => {
       expect(handle.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
       expect(handle.querySelector('.hud-badge')).toHaveAttribute('aria-hidden', 'true');
       expect(handle).toHaveAttribute('title', 'Activity, 2 for you');
-      before(screen.getByRole('button', { name: 'Rooms' }), handle);
+      before(screen.getByRole('button', { name: 'Menu' }), handle);
       before(handle, screen.getByRole('group', { name: 'Demo run' }));
       fireEvent.click(handle);
       expect(onToggle).toHaveBeenCalledOnce();
@@ -690,7 +687,7 @@ describe("the HUD's top bar (4d.2)", () => {
   it('in a narrow window, a Rooms button that shows and hides the rooms, where it is given one', () => {
     const onToggle = vi.fn();
     const { rerender } = bar();
-    expect(screen.queryByRole('button', { name: 'Rooms' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Menu' })).toBeNull();
     rerender(
       <TopBar
         version="4.0.0"
@@ -702,7 +699,7 @@ describe("the HUD's top bar (4d.2)", () => {
         rooms={{ open: true, controls: 'rail', onToggle }}
       />,
     );
-    const rooms = screen.getByRole('button', { name: 'Rooms' });
+    const rooms = screen.getByRole('button', { name: 'Menu' });
     expect(rooms).toHaveAttribute('aria-expanded', 'true');
     expect(rooms).toHaveAttribute('aria-controls', 'rail');
     fireEvent.click(rooms);

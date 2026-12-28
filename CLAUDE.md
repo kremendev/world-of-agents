@@ -321,7 +321,9 @@ to fly, whom to follow, whether to cut away, and the area its panels leave free 
 left of an open drawer, under the top bar and its line or banner, above the agent list; none under 70rem), whose
 middle the camera's view offset makes the view's, so Show me, Follow, a room and the whole keep land there (Dima, 20
 Nov); when that area changes the offset eases out to it over 250 ms, at once with reduced motion. Esc closes the review board, the rooms menu, the card, then the
-drawer, the focus going back each time.
+drawer, the focus going back each time. From v5.1.1 (Dima, 28 Dec) the rail is behind the top bar's Menu
+button at every width and starts closed, as the drawer does; in a wide window it stands beside the world, kept open or closed
+in this browser (`MENU_KEY`), and neither a room chosen nor Esc closes it.
 
 **What the keep shows (4c)**, beside where the agents are (4b): resting agents live on the keep's idle spots, never a
 work room or the Forge (`src/world/idle.ts`, a fixed seed), a work event pulling them away at once; idle agents standing

@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import type { AgentId, OfficeEvent } from './events/schema';
 import { FakeEventSource } from './test/fakeEventSource';
+import { DRAWER_KEY } from './hud/drawerChoice';
+import { MENU_KEY } from './hud/keepChoices';
 import { RETRY_MS } from './live/hall';
 import { CONTEXT_GRACE_MS } from './world/support';
 import { fakeWorld, stubLayout, type FakeWorld } from './test/fakeWorld';
@@ -26,6 +28,8 @@ beforeEach(() => {
   scene.create.mockReset().mockResolvedValue(world);
   undoLayout = stubLayout(1440, 900);
   localStorage.clear();
+  // most of these look at the page with its drawer open, as someone left it; it starts closed (v5.1.1)
+  localStorage.setItem(DRAWER_KEY, 'open');
 });
 afterEach(() => {
   undoLayout();
@@ -96,6 +100,19 @@ describe('Simple view and a slow PC (v5.1)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Light Evening' }));
     expect(world.setLight).toHaveBeenLastCalledWith('night');
     expect(screen.getByRole('button', { name: 'Light Night' })).toBeInTheDocument();
+  });
+
+  it('says where the page installs in a browser that cannot, and not in one that can', async () => {
+    const note = () => screen.queryByText(/open it in Edge or Chrome/);
+    const { unmount } = render(<App />);
+    await settle();
+    expect(note()).not.toBeNull();
+    unmount();
+    vi.stubGlobal('onbeforeinstallprompt', null);
+    render(<App />);
+    await settle();
+    expect(note()).toBeNull();
+    vi.unstubAllGlobals();
   });
 
   it('offers the install only when the browser does, and once', async () => {
@@ -387,7 +404,17 @@ describe('the HUD over the world (4d.1)', () => {
 describe('the drawer (4d.5)', () => {
   const drawer = () => screen.queryByRole('complementary', { name: 'Activity and tasks' });
 
-  it('starts open in a wide window, on Activity, with the task board a tab away', async () => {
+  it('starts closed in any window, like the menu, so the keep is what you see first (Dima, 28 Dec)', async () => {
+    localStorage.clear();
+    const { container } = render(<App />);
+    await settle();
+    expect(drawer()).toBeNull();
+    expect(main(container)).toHaveClass('drawer-closed', 'menu-closed');
+    expect(screen.getByRole('button', { name: 'Activity' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('is on Activity where it was left open, with the task board a tab away', async () => {
     render(<App />);
     await settle();
     expect(drawer()).not.toBeNull();
@@ -398,6 +425,7 @@ describe('the drawer (4d.5)', () => {
   });
 
   it('starts closed in a narrower window, its handle there instead', async () => {
+    localStorage.clear();
     undoLayout();
     undoLayout = stubLayout(1200, 800);
     render(<App />);
@@ -588,6 +616,7 @@ describe('the needs-you banner and Show me, in Live (4d.7)', () => {
   });
 
   it('on a phone, Show me closes the drawer, which would lie over the card (Dima, 21 Nov)', async () => {
+    localStorage.removeItem(DRAWER_KEY);
     undoLayout();
     undoLayout = stubLayout(320, 480);
     const { container } = await live(needs('backend'));
@@ -601,6 +630,7 @@ describe('the needs-you banner and Show me, in Live (4d.7)', () => {
   });
 
   it('on a phone, two rows, then "and N more" opens Activity, its For you strip listing everyone waiting (Dima, 25 Nov)', async () => {
+    localStorage.removeItem(DRAWER_KEY);
     undoLayout();
     undoLayout = stubLayout(320, 480);
     await live(needs('designer'), needs('frontend', 2), needs('backend', 3));
@@ -750,12 +780,14 @@ describe('the status line (4d.8, D20)', () => {
 });
 
 describe('narrow windows (4d.9, D15)', () => {
-  it('the top bar has a Rooms button that shows and hides the rooms, a disclosure', async () => {
+  beforeEach(() => localStorage.removeItem(DRAWER_KEY));
+
+  it('the top bar has a Menu button that shows and hides the rooms, a disclosure', async () => {
     undoLayout();
     undoLayout = stubLayout(1000, 700);
     render(<App />);
     await settle();
-    const button = screen.getByRole('button', { name: 'Rooms' });
+    const button = screen.getByRole('button', { name: 'Menu' });
     const rail = screen.getByRole('navigation', { name: 'Rooms' });
     expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(button).toHaveAttribute('aria-controls', rail.id);
@@ -832,7 +864,7 @@ describe('narrow windows (4d.9, D15)', () => {
       'the Rooms menu, closed by %s while the task input is open: the input',
       async (by) => {
         await opened();
-        fireEvent.click(button('Rooms'));
+        fireEvent.click(button('Menu'));
         fireEvent.click(button('New task'));
         const rail = screen.getByRole('navigation', { name: 'Rooms' });
         const room = button(/^Tavern/);
@@ -846,13 +878,13 @@ describe('narrow windows (4d.9, D15)', () => {
 
     it('the Rooms menu, closed by a room chosen: its button, as Esc gives it', async () => {
       await opened();
-      fireEvent.click(button('Rooms'));
+      fireEvent.click(button('Menu'));
       const room = button(/^Tavern/);
       room.focus();
       fireEvent.click(room);
       expect(world.flyToRoom).toHaveBeenLastCalledWith('tavern');
       expect(screen.getByRole('navigation', { name: 'Rooms' })).not.toHaveClass('open');
-      expect(button('Rooms')).toHaveFocus();
+      expect(button('Menu')).toHaveFocus();
     });
 
     it('a task sent: Pause, which keeps it when the first task arrives', async () => {
@@ -871,9 +903,41 @@ describe('narrow windows (4d.9, D15)', () => {
     });
   });
 
-  it('a room chosen in the rail of a wide window, no menu there, keeps the focus on it', async () => {
+  it('the menu of a wide window stays open through a room and Esc, and for the next visit (Dima, 28 Dec)', async () => {
+    const { container, unmount } = render(<App />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(main(container)).not.toHaveClass('menu-closed');
+    fireEvent.click(screen.getByRole('button', { name: /^Tavern/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Whole keep' }));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'true');
+    unmount();
+    const again = render(<App />);
+    await settle();
+    expect(main(again.container)).not.toHaveClass('menu-closed');
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(main(again.container)).toHaveClass('menu-closed');
+    expect(localStorage.getItem(MENU_KEY)).not.toBe('on');
+  });
+
+  it('a menu left open in a wide window does not cover a narrow one, nor does a narrow one change the choice', async () => {
+    localStorage.setItem(MENU_KEY, 'on');
+    undoLayout();
+    undoLayout = stubLayout(1000, 700);
     render(<App />);
     await settle();
+    const button = screen.getByRole('button', { name: 'Menu' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(localStorage.getItem(MENU_KEY)).toBe('on');
+  });
+
+  it('a room chosen in the menu of a wide window keeps the focus on it', async () => {
+    render(<App />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
     const room = screen.getByRole('button', { name: /^Tavern/ });
     room.focus();
     fireEvent.click(room);

@@ -2,18 +2,15 @@
 export const DRAWER_KEY = 'world-of-agents.drawer';
 
 /**
- * Whether the drawer starts open: the viewer's last choice where the browser kept it, else open in a window at least
- * 80rem wide (1280 px at 100%). Storage can be missing or refuse (a private window, blocked site data): then the width.
+ * Whether the drawer starts open: only where the viewer left it open. From v5.1 it starts closed at any width, like the
+ * menu, so the first look is the keep and not five panels (Dima, 28 Dec). Storage can be missing or refuse: then closed.
  */
 export function drawerStartsOpen(): boolean {
   try {
-    const saved = localStorage.getItem(DRAWER_KEY);
-    if (saved === 'open') return true;
-    if (saved === 'closed') return false;
+    return localStorage.getItem(DRAWER_KEY) === 'open';
   } catch {
-    // no storage: the width decides
+    return false;
   }
-  return window.matchMedia('(min-width: 80rem)').matches;
 }
 
 /** Keeps the viewer's choice; a browser that refuses keeps nothing, and the page works as before. */

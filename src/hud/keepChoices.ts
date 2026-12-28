@@ -6,6 +6,8 @@ export const LOW_KEY = 'world-of-agents.low-detail';
 
 /** v5.1: the light chosen, and the page without the 3D keep. CLOCK_KEY is only read, for a choice made before v5.1. */
 export const LIGHT_KEY = 'world-of-agents.light';
+/** v5.1: the menu (rooms, light, view) left open in a wide window. */
+export const MENU_KEY = 'world-of-agents.menu';
 export const SIMPLE_KEY = 'world-of-agents.simple-view';
 
 /** The last choice. Storage can be missing or refuse (a private window, blocked site data): then off. */

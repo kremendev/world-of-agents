@@ -42,14 +42,12 @@ type Props = {
   /** Live: "Play demo" and "Team", where the page offers them today. */
   onPlayDemo?: () => void;
   onTeam?: () => void;
-  /** In a narrow window (D15), the rooms as a menu: the disclosure button that shows and hides the rail. */
+  /** The menu (rooms, light, view): the disclosure button that shows and hides the rail, at every width from v5.1. */
   rooms?: {
     open: boolean;
     controls: string;
     onToggle: () => void;
     buttonRef?: Ref<HTMLButtonElement>;
-    /** Until the world is ready (its rooms have no camera to send yet). */
-    disabled?: boolean;
   };
   /** The drawer's handle, which on a phone lives here (Dima, 21 Nov): a disclosure, as Rooms is. */
   activity?: {
@@ -102,14 +100,14 @@ const ICONS = {
       strokeLinejoin="round"
     />
   ),
-  // a phone's own (4.0.1): the rooms as a floor plan, the activity as a list, a new task, and closing its input
-  rooms: (
+  // a phone's own (4.0.1): the menu, the activity as a list, a new task, and closing its input
+  menu: (
     <path
-      d="M2.5 2.5h11v11h-11zM2.5 8h5M7.5 2.5v8M10.5 8v5.5"
+      d="M2.5 4h11M2.5 8h11M2.5 12h11"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinejoin="round"
+      strokeWidth="1.6"
+      strokeLinecap="round"
     />
   ),
   activity: (
@@ -347,12 +345,12 @@ export function TopBar({
           className={phone ? 'hud-button hud-icon hud-rooms-button' : 'hud-button hud-rooms-button'}
           aria-expanded={rooms.open}
           aria-controls={rooms.controls}
-          aria-label={phone ? 'Rooms' : undefined}
-          title={phone ? 'Rooms' : undefined}
-          disabled={rooms.disabled}
+          aria-label={phone ? 'Menu' : undefined}
+          title={phone ? 'Menu' : undefined}
           onClick={rooms.onToggle}
         >
-          {phone ? <Icon>{ICONS.rooms}</Icon> : 'Rooms'}
+          <Icon>{ICONS.menu}</Icon>
+          {!phone && 'Menu'}
         </button>
       )}
       {phone && activity && !open && (

@@ -9,7 +9,16 @@ import { Drawer, type DrawerTab } from './hud/Drawer';
 import { HudStatus } from './hud/HudStatus';
 import { BANNER_ROWS, NeedsYou, PHONE_ROWS } from './hud/NeedsYou';
 import { drawerStartsOpen, saveDrawer } from './hud/drawerChoice';
-import { LOW_KEY, SIMPLE_KEY, saveLight, saveOn, savedLight, savedOn, wasChosen } from './hud/keepChoices';
+import {
+  LOW_KEY,
+  MENU_KEY,
+  SIMPLE_KEY,
+  saveLight,
+  saveOn,
+  savedLight,
+  savedOn,
+  wasChosen,
+} from './hud/keepChoices';
 import { SimpleView } from './hud/SimpleView';
 import { useInstall } from './hud/useInstall';
 import type { Light } from './world/daylight';
@@ -50,6 +59,8 @@ const REPO_URL = 'https://github.com/kremendev/world-of-agents';
 const LIVE_NOTE = 'Live · Type your task in Claude Code. The hall only watches.';
 
 /** The mode badge and what the status line says. No badge while the health check is out: a second at most. */
+const isNarrow = () => window.matchMedia('(max-width: 70rem)').matches;
+
 function modeOf(hall: LiveHall, demo: boolean, office: OfficeState, replay: boolean) {
   if (replay)
     return { kind: 'demo', label: 'Replay', status: 'Replay · a run you saved, its waits cut short' };
@@ -181,13 +192,18 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
   // a room or the whole keep stops Follow, as Show me does: else the camera went back to the figure after the flight
   const showView = (next: View) => {
     setView(next);
-    if (roomsOpen) closeRooms();
+    if (roomsOpen && isNarrow()) closeRooms();
     setFollowing(null);
     world?.follow(null);
     world?.flyToRoom(next);
   };
-  // In a narrow window (D15) the rail is a menu behind the top bar's "Rooms" button; a choice closes it.
-  const [roomsOpen, setRoomsOpen] = useState(false);
+  // The rail is a menu behind the top bar's Menu button, at every width from v5.1 (Dima, 28 Dec). In a narrow window
+  // (D15) it lies over the world: a choice or Esc closes it. In a wide one it stands beside it until you close it.
+  const [roomsOpen, setRoomsOpen] = useState(() => !isNarrow() && savedOn(MENU_KEY));
+  const toggleRooms = () => {
+    if (!isNarrow()) saveOn(MENU_KEY, !roomsOpen);
+    setRoomsOpen(!roomsOpen);
+  };
   const roomsButton = useRef<HTMLButtonElement>(null);
   const railId = useId();
   // On a phone the open task input hides Rooms and Activity: the focus that would go back to one goes to it (2 Dec).
@@ -216,7 +232,7 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
   useEffect(() => {
     const el = stage.ref.current;
     if (!world || !el) return;
-    if (window.matchMedia('(max-width: 70rem)').matches) {
+    if (isNarrow()) {
       world.setFreeArea(null);
       return;
     }
@@ -365,7 +381,7 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
     if (!hud || teamOpen || sideOpen || (card === null && !drawerOpen && !roomsOpen)) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (roomsOpen) {
+      if (roomsOpen && isNarrow()) {
         closeRooms();
         return;
       }
@@ -646,7 +662,9 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
       <main
         className={
           hud
-            ? ['app keep', !drawerOpen && 'drawer-closed', card && 'card-open'].filter(Boolean).join(' ')
+            ? ['app keep', !drawerOpen && 'drawer-closed', !roomsOpen && 'menu-closed', card && 'card-open']
+                .filter(Boolean)
+                .join(' ')
             : 'app'
         }
         hidden={teamOpen}
@@ -685,10 +703,9 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
                 onPlayDemo={live && hall.status !== 'checking' ? playDemo : undefined}
                 onTeam={live && hall.status !== 'checking' ? openTeam : undefined}
                 rooms={{
-                  disabled: !ready && !simple,
                   open: roomsOpen,
                   controls: railId,
-                  onToggle: () => setRoomsOpen(!roomsOpen),
+                  onToggle: toggleRooms,
                   buttonRef: roomsButton,
                 }}
                 activity={{
@@ -746,7 +763,8 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
               onNotices={() => void toggleNotices()}
               simple={simple}
               onSimple={toggleSimple}
-              onInstall={install}
+              onInstall={install.now}
+              installElsewhere={install.elsewhere}
             />
           </>
         ) : (

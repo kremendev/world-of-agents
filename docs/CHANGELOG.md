@@ -4,6 +4,13 @@ What each version brought from v3 on, newest first. Every release since then als
 [release-notes](release-notes).
 The [README](../README.md) describes the current version only.
 
+## v5.1.1
+
+Not released yet. **Smooth edges:** Low detail draws at the page's full size and gives up pixels only when that is still too
+slow, a last pass smooths every edge, and far trees, grass and walls lose their bright specks. The rooms, the light and the
+views are behind a **Menu** button, and Activity starts closed, so the keep is what you see first; what you leave open stays
+open next time. In a browser that can't install the page, the menu says which can. Nothing needs a new setup.
+
 ## v5.1.0
 
 Not released yet. The keep takes **about half the drawing work** and looks the same. **Simple view** shows the run without the 3D keep. **Low detail** draws the keep much lighter and turns

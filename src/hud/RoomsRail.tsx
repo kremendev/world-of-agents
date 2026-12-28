@@ -27,6 +27,8 @@ type Props = {
   onSimple: () => void;
   /** v5.1: installs the hall as an app; only while the browser offers it. */
   onInstall?: () => void;
+  /** This browser never can (Firefox, Safari): the menu says which can. */
+  installElsewhere?: boolean;
 };
 
 const LIGHT_WORDS: Record<Light, string> = { evening: 'Evening', night: 'Night', clock: 'By clock' };
@@ -56,6 +58,7 @@ export function RoomsRail({
   simple,
   onSimple,
   onInstall,
+  installElsewhere,
 }: Props) {
   return (
     <nav
@@ -148,6 +151,9 @@ export function RoomsRail({
         <button type="button" className="hud-room" onClick={onInstall}>
           Install as an app
         </button>
+      )}
+      {installElsewhere && (
+        <p className="hud-rail-note">To install this page as an app, open it in Edge or Chrome.</p>
       )}
     </nav>
   );

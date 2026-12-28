@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { FXAAPass } from 'three/examples/jsm/postprocessing/FXAAPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
@@ -71,11 +72,18 @@ export type Heads = Record<AgentKey, Head>;
 export type FigureRooms = Record<AgentKey, RoomId>;
 
 /**
- * Lighter drawing (4.2; much lighter from v5.1, after Dima's laptop drew under 20 frames a second): the share of the
- * screen's pixels drawn each way, multisampling, the shadow map's size, how often the shadows are drawn while someone
+ * Lighter drawing (4.2; much lighter from v5.1, after Dima's laptop drew under 20 frames a second): the shares of the
+ * page's pixels drawn each way (all of them first; the next only when that is still too slow, since a picture drawn small
+ * and stretched shows ragged edges: Dima, 28 Dec), the shadow map's size, how often the shadows are drawn while someone
  * walks and while nobody does, and the most frames a second, so the page's own buttons keep some of the GPU.
  */
-const LOW = { scale: 0.75, samples: 2, shadowMap: 1024, shadowMoving: 3, shadowStill: 20, fps: 30 } as const;
+const LOW = {
+  scales: [1, 0.8, 0.65],
+  shadowMap: 1024,
+  shadowMoving: 3,
+  shadowStill: 20,
+  fps: 30,
+} as const;
 
 /** Under this many frames a second, twice in a row over SLOW_MS, the world says it is slow (v5.1). */
 const SLOW_FPS = 24;
@@ -878,16 +886,19 @@ export async function createWorld(opts: WorldOptions) {
     }`,
   });
   composer.addPass(gradePass);
+  // the lines are drawn after the multisampling, so their edges were steps, and Low detail's bright specks stayed (v5.1)
+  composer.addPass(new FXAAPass());
   const lineU = linePass.uniforms as Record<string, THREE.IUniform>;
   const gradeU = gradePass.uniforms as Record<string, THREE.IUniform>;
   const uni = (u: Record<string, THREE.IUniform>, k: string) => u[k] as THREE.IUniform;
   // the real depth, which the town's r160 clone read through its shared source (see the top of this file)
   uni(lineU, 'tDepth').value = nTarget.depthTexture;
   uni(gradeU, 'tDepth').value = nTarget.depthTexture;
-  // Lighter drawing for weak graphics (4.2): fewer pixels, no effects after the colours, few lights, small shadows
-  // drawn now and then, at most LOW.fps frames; the browser stretches the picture to the same size. Off, everything is as made.
+  // Lighter drawing for weak graphics (4.2): no effects after the colours, few lights, small shadows
+  // drawn now and then, at most LOW.fps frames, and fewer pixels only if that isn't enough. Off, everything is as made.
   const fullRatio = renderer.getPixelRatio();
   let low = false;
+  let lowStep = 0;
   const shadowFull = land.sun.shadow.mapSize.x;
   // the furnace, the hearth and the Reviewer's lantern stay lit; the rest light a corner each and cost every pixel
   const spareLights: THREE.PointLight[] = [];
@@ -899,6 +910,7 @@ export async function createWorld(opts: WorldOptions) {
   function setLow(on: boolean) {
     if (on === low) return;
     low = on;
+    lowStep = 0;
     watchFrom = -1;
     // what is drawn after the colours, and the second drawing of the whole scene that only it needs
     linePass.enabled = bloom.enabled = gradePass.enabled = !on;
@@ -908,15 +920,14 @@ export async function createWorld(opts: WorldOptions) {
     shadow.mapSize.setScalar(on ? LOW.shadowMap : shadowFull);
     shadow.map?.dispose();
     shadow.map = null;
-    const ratio = on ? Math.min(fullRatio, 1) * LOW.scale : fullRatio;
-    renderer.setPixelRatio(ratio);
-    composer.setPixelRatio(ratio);
-    for (const target of [composer.renderTarget1, composer.renderTarget2]) {
-      target.samples = on ? LOW.samples : 4;
-      target.dispose();
-    }
     renderer.shadowMap.autoUpdate = !on;
     renderer.shadowMap.needsUpdate = true;
+    setRatio();
+  }
+  function setRatio() {
+    const ratio = low ? Math.min(fullRatio, 1.5) * (LOW.scales[lowStep] ?? 1) : fullRatio;
+    renderer.setPixelRatio(ratio);
+    composer.setPixelRatio(ratio);
     sizePost(W, H0);
   }
   function sizePost(w: number, h: number) {
@@ -988,7 +999,12 @@ export async function createWorld(opts: WorldOptions) {
     watched = 0;
     if (slowWindows < 2) return;
     slowWindows = 0;
-    slowTold?.();
+    // Low detail gives up pixels before it gives up
+    if (low && lowStep < LOW.scales.length - 1) {
+      lowStep++;
+      setRatio();
+      watchFrom = -1;
+    } else slowTold?.();
   }
   const followAt = new THREE.Vector3();
   const showAt = new THREE.Vector3();

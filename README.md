@@ -12,7 +12,7 @@ A minute later in the same run:
 
 ![Close in on the Library, where the Reviewer, a hooded skeleton, reads the Backend dev's server.js at its desk by a candle, the bookshelves behind it. The Reviewer's card is open: Skeleton, model Opus, reading, its task and its read-only tools, with Follow and Show in Activity.](docs/media/live-review.png)
 
-This README describes v5.1.0. What each version changed is in the [changelog](docs/CHANGELOG.md).
+This README describes v5.1.1. What each version changed is in the [changelog](docs/CHANGELOG.md).
 
 ## What you need
 
@@ -32,7 +32,7 @@ This sets up World of Agents in one project. Step 1 is once per PC, steps 2 to 7
 In a terminal (on Windows, Git Bash):
 
 ```bash
-claude plugin marketplace add kremendev/world-of-agents#v5.1.0
+claude plugin marketplace add kremendev/world-of-agents#v5.1.1
 ```
 
 This only tells Claude Code where to find World of Agents. It turns nothing on.
@@ -108,7 +108,7 @@ Beside the conversation: the five agents with their state and task, who is waiti
 
 ### What the hall shows
 
-- The Forge Keep fills the window, with the page's panels over it: the run and its tasks at the top, the rooms on the left (a button flies the camera there; Cutaway opens every house), the agents at the bottom, and Activity and the task board in a drawer on the right. A click on an agent, in the world or in the list, opens its card; Follow keeps it in view.
+- The Forge Keep fills the window, with the page's panels over it: the run and its tasks at the top, the rooms on the left behind **Menu** (a button flies the camera there; Cutaway opens every house), the agents at the bottom, and Activity and the task board in a drawer on the right, closed until you open it. A click on an agent, in the world or in the list, opens its card; Follow keeps it in view.
 - The Lead/PM plans in the War hall, and each task it hands out becomes a card on the task board. **Copy summary** there puts the run on your clipboard as Markdown, for a pull request or your notes: the tasks, each review's verdict and findings, and the Lead's last message to you. A finished card says how long it took, waiting for your approval included, and what its tokens would cost at API prices; the line under the cards has the whole session's cost and the Lead's part of it. The costs come after each of the Lead's answers.
 - Each dev fetches its scroll from the War hall's board, then goes to its desk.
 - Agents read and write at their desks, their screens lit while they work.
@@ -144,7 +144,7 @@ Off until you turn them on in a project with `/world-of-agents:setup-gates`, the
 
 ### In a window of its own
 
-**Install as an app**, in the rooms panel in Edge and Chrome, opens the hall in a window of its own (it is this page, so don't look for it in a store). **Simple view** shows the run without the 3D keep: the numbers, a card for each agent and the tasks. **Low detail** draws the keep much lighter, and turns itself on when the PC is slow. **Light** is Evening, Night or By clock. **Notify me**, in the rooms panel, shows a desktop notification when an agent needs you or the Lead has answered while another window is in front. It says who, never what an agent wrote, and pressing it only brings the hall forward: you approve in Claude Code. **Night by clock** lights the keep by your PC's time, and **Low detail** makes it lighter for a weak graphics chip. All three are off until you turn them on, and the browser remembers them.
+The switches below are behind **Menu**. **Install as an app**, in Edge and Chrome (Firefox can't), opens the hall in a window of its own (it is this page, so don't look for it in a store). **Simple view** shows the run without the 3D keep: the numbers, a card for each agent and the tasks. **Low detail** draws the keep much lighter, and turns itself on when the PC is slow. **Light** is Evening, Night or By clock. **Notify me**, in the rooms panel, shows a desktop notification when an agent needs you or the Lead has answered while another window is in front. It says who, never what an agent wrote, and pressing it only brings the hall forward: you approve in Claude Code. **Night by clock** lights the keep by your PC's time, and **Low detail** makes it lighter for a weak graphics chip. All three are off until you turn them on, and the browser remembers them.
 
 ### A task from Flint (optional)
 
@@ -164,7 +164,7 @@ When a new version comes out, in a terminal (Git Bash), with the new version's t
 
 ```bash
 claude plugin marketplace remove world-of-agents
-claude plugin marketplace add kremendev/world-of-agents#v5.1.0
+claude plugin marketplace add kremendev/world-of-agents#v5.1.1
 claude plugin install world-of-agents@world-of-agents --scope local   # in each project folder
 ```
 

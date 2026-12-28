@@ -117,14 +117,15 @@ export function createKit(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
   // A crisp cel ramp in three tones: lit, half-lit and a deep core. The dark tones take their colour from
   // the cool sky light, so they read blue-violet instead of grey (anime colour, not cartoon darkening).
   const GRAD = new THREE.DataTexture(new Uint8Array([70, 150, 255]), 3, 1, THREE.RedFormat);
-  GRAD.minFilter = GRAD.magFilter = THREE.NearestFilter;
+  // the light eases from step to step (v5.1): a hard edge between two tones made leaves and stones look torn (Dima)
+  GRAD.minFilter = GRAD.magFilter = THREE.LinearFilter;
   GRAD.generateMipmaps = false;
   GRAD.needsUpdate = true;
   const INK = new THREE.MeshBasicMaterial({ color: 0x2b1b1b, side: THREE.BackSide });
   const DEF_INK = 0;
   const INK_K = 1;
   const UP = new THREE.Vector3(0, 1, 0);
-  // a thin warm rim of light along every silhouette
+  // a thin warm rim of light along every silhouette; far off it goes (v5.1): on a part a pixel wide it was a bright speck
   const RIM = { uRimColor: { value: new THREE.Color('#ffd2a6') }, uRimAmt: { value: 0.45 } };
   function rimify<T extends THREE.Material>(m: T): T {
     m.onBeforeCompile = (sh) => {
@@ -134,10 +135,10 @@ export function createKit(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
         'uniform vec3 uRimColor;\nuniform float uRimAmt;\n' +
         sh.fragmentShader.replace(
           '#include <opaque_fragment>',
-          'float rimF = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);\noutgoingLight += uRimColor * smoothstep(0.62, 0.9, rimF) * uRimAmt * (0.35 + 0.65 * diffuseColor.rgb);\n#include <opaque_fragment>',
+          'float rimF = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);\noutgoingLight += uRimColor * smoothstep(0.62, 0.9, rimF) * uRimAmt * (1.0 - 0.9 * smoothstep(22.0, 55.0, length(vViewPosition))) * (0.35 + 0.65 * diffuseColor.rgb);\n#include <opaque_fragment>',
         );
     };
-    m.customProgramCacheKey = () => 'rim1';
+    m.customProgramCacheKey = () => 'rim2';
     return m;
   }
   const matCache = new Map<string, THREE.MeshToonMaterial>();
