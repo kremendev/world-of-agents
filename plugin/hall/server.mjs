@@ -8,8 +8,8 @@ var __export = (target, all) => {
 };
 
 // server/plugin-hall.ts
-import { readFileSync as readFileSync6 } from "node:fs";
-import { join as join8 } from "node:path";
+import { readFileSync as readFileSync7 } from "node:fs";
+import { join as join9 } from "node:path";
 
 // plugin/hooks/port.mjs
 import { readFileSync } from "node:fs";
@@ -32,7 +32,7 @@ import { createHash as createHash3, createHmac as createHmac2, randomBytes as ra
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { homedir as homedir3 } from "node:os";
-import { join as join5 } from "node:path";
+import { join as join6 } from "node:path";
 
 // node_modules/zod/v4/core/util.js
 var util_exports = {};
@@ -6725,9 +6725,11 @@ function readTeam(home = homedir2()) {
     return null;
   }
 }
-var NOTE_AGENTS = Object.freeze(["designer", "frontend", "backend", "reviewer"]);
-var NOTE_SKILL_IDS = Object.freeze(NOTE_AGENTS.map((agent) => `notes-${agent}`));
+var NOTE_SKILL_AGENTS = Object.freeze(["designer", "frontend", "backend", "reviewer"]);
+var NOTE_AGENTS = Object.freeze(["lead", ...NOTE_SKILL_AGENTS]);
+var NOTE_SKILL_IDS = Object.freeze(NOTE_SKILL_AGENTS.map((agent) => `notes-${agent}`));
 var NOTE_AGENT_NAMES = Object.freeze({
+  lead: "Lead/PM",
   designer: "Designer",
   frontend: "Frontend dev",
   backend: "Backend dev",
@@ -6745,11 +6747,11 @@ function noteProblem(text) {
   return null;
 }
 var emptyNotes = () => ({
-  version: 1,
+  version: 2,
   notes: Object.fromEntries(NOTE_AGENTS.map((agent) => [agent, []]))
 });
 function notesProblem(notes) {
-  if (!isObject2(notes) || !keysAre(notes, ["version", "notes"]) || notes.version !== 1) return "not notes";
+  if (!isObject2(notes) || !keysAre(notes, ["version", "notes"]) || notes.version !== 2) return "not notes";
   if (!isObject2(notes.notes) || !keysAre(notes.notes, NOTE_AGENTS)) return "the guild leads";
   for (const agent of NOTE_AGENTS) {
     const list = notes.notes[agent];
@@ -6769,10 +6771,15 @@ function notesProblem(notes) {
   }
   return null;
 }
+function upgradeNotes(notes) {
+  if (!isObject2(notes) || notes.version !== 1 || !isObject2(notes.notes) || "lead" in notes.notes)
+    return notes;
+  return { ...notes, version: 2, notes: { lead: [], ...notes.notes } };
+}
 function readNotes(dir) {
   const file = inside(dir, "notes.json");
   if (!existsSync(file)) return emptyNotes();
-  const notes = JSON.parse(readFileSync2(file, "utf8"));
+  const notes = upgradeNotes(JSON.parse(readFileSync2(file, "utf8")));
   const why = notesProblem(notes);
   if (why) throw new Error(`notes.json: ${why}`);
   return notes;
@@ -6796,7 +6803,7 @@ function writeNotesSkills(dir, notes, team) {
   if (team.skills.some((s) => NOTE_SKILL_IDS.includes(s.id)))
     throw new Error("a team skill holds a notes skill id");
   mkdirSync(inside(dir, "skills"), { recursive: true });
-  for (const agent of NOTE_AGENTS) {
+  for (const agent of NOTE_SKILL_AGENTS) {
     const folder = inside(dir, "skills", `notes-${agent}`);
     if (notes.notes[agent].length === 0) {
       rmSync(folder, { recursive: true, force: true });
@@ -7293,9 +7300,9 @@ function changeProject(home, key, change, now, proposal = null, teamFiles = impo
     } catch {
     }
   }
-  const logged = { at: now, ...entry };
-  logChange(dir, logged);
-  return logged;
+  const logged2 = { at: now, ...entry };
+  logChange(dir, logged2);
+  return logged2;
 }
 var inLibraryAfter = (library, id2) => library.skills.some((s) => s.id === id2);
 
@@ -7366,7 +7373,8 @@ var specialistEvent = strictObject({
 });
 var noteEvent = strictObject({
   type: literal("note"),
-  agent: _enum(GUILD_LEADS),
+  agent: agentId,
+  // v5.1: the Lead's too
   at: timestamp
 });
 var filePath = string2().min(1).max(300).refine(
@@ -7465,7 +7473,7 @@ function isNewer(a, b) {
 }
 
 // src/team/note.ts
-var NOTE_AGENTS2 = ["designer", "frontend", "backend", "reviewer"];
+var NOTE_AGENTS2 = ["lead", "designer", "frontend", "backend", "reviewer"];
 var MAX_NOTE2 = 300;
 var PREFIX = "Proposed note:";
 var FENCE = /^\s*(```|~~~)/;
@@ -7640,12 +7648,13 @@ var teamViewSchema = strictObject({
     generator: number2().int().min(0).max(Number.MAX_SAFE_INTEGER),
     specialists
   }).nullable(),
-  shared: strictObject({ specialists: number2().int().min(0).max(20), notes: number2().int().min(0).max(80) }).nullable(),
+  shared: strictObject({ specialists: number2().int().min(0).max(20), notes: number2().int().min(0).max(100) }).nullable(),
   library: array(librarySkillSchema).max(MAX_LIBRARY2),
   texts: record(skillId, string2().max(MAX_TEXT2)),
   usage: record(skillId, array(usageSchema).max(100)),
   // v3.7: the guild leads' approved notes, and the proposals the hall holds in memory.
   notes: strictObject({
+    lead: array(noteSchema).max(20),
     designer: array(noteSchema).max(20),
     frontend: array(noteSchema).max(20),
     backend: array(noteSchema).max(20),
@@ -14056,9 +14065,9 @@ var skillsRoot = (home) => join3(home, ".claude", "skills");
 var isPart = (name) => isDescription(name, 255) && name !== "." && name !== ".." && !name.includes("\\") && !name.includes("/");
 function plain(path, root, kind) {
   try {
-    const stat = lstatSync(path);
-    if (stat.isSymbolicLink() || (kind === "dir" ? !stat.isDirectory() : !stat.isFile())) return false;
-    if (kind === "file" && stat.size > MAX_CLAUDE_FILE) return false;
+    const stat2 = lstatSync(path);
+    if (stat2.isSymbolicLink() || (kind === "dir" ? !stat2.isDirectory() : !stat2.isFile())) return false;
+    if (kind === "file" && stat2.size > MAX_CLAUDE_FILE) return false;
     const real = realpathSync2.native(path);
     return real === root || real.startsWith(root + sep2);
   } catch {
@@ -14112,8 +14121,8 @@ function labelsOf(home, org, account) {
   for (const pkg of packages) {
     const file = join3(data, pkg, "local-agent-mode-sessions", "skills-plugin", org, account, "manifest.json");
     try {
-      const stat = lstatSync(file);
-      if (!stat.isFile() || stat.size > MAX_MANIFEST) continue;
+      const stat2 = lstatSync(file);
+      if (!stat2.isFile() || stat2.size > MAX_MANIFEST) continue;
       const manifest = JSON.parse(readFileSync3(file, "utf8"));
       if (!Array.isArray(manifest.skills)) continue;
       for (const s of manifest.skills) {
@@ -14571,7 +14580,7 @@ function dispatch(state, input, agent, at) {
       if (input.changed_file) return { state, events: changed(input, agent, at) };
       return byLead ? agentReturned(state, input, at) : nothing(state);
     case "Stop":
-      return byLead ? turnEnded(state, input, at) : nothing(state);
+      return byLead ? withNote(input, turnEnded(state, input, at), at) : nothing(state);
     case "StopFailure":
       return byLead ? { state, events: [lead("error", at)] } : nothing(state);
     case "SessionEnd": {
@@ -14702,7 +14711,7 @@ function stopRun(state, id2, agent, text, at) {
   const linked = state.runs[id2] ? state : linkRun(state, id2, agent).state;
   const run = { ...linked.runs[id2], stopped: true };
   let next = { ...linked, runs: { ...linked.runs, [id2]: run } };
-  const events = [
+  const events2 = [
     {
       type: "message",
       from: agent,
@@ -14712,22 +14721,26 @@ function stopRun(state, id2, agent, text, at) {
       at
     }
   ];
-  if (run.state === "error") return { state: next, events };
+  if (run.state === "error") return { state: next, events: events2 };
   if (run.taskId) {
     const ended = finish(next, run.taskId, at);
     next = ended.state;
-    events.push(...ended.events);
+    events2.push(...ended.events);
   }
   const other = running(next, agent).at(-1);
-  events.push(
+  events2.push(
     other ? shown2(next, other[0], at) : { type: "state", agent, state: "done", ...run.taskId ? { taskId: run.taskId } : {}, at }
   );
-  return { state: next, events };
+  return { state: next, events: events2 };
 }
 function proposalIn(input) {
-  if (input.hook_event_name !== "SubagentStop" || input.gate === "retry" || !input.agent_id) return null;
+  const stop = input.hook_event_name;
+  const byLead = stop === "Stop" && !input.agent_id && input.agent_type === "world-of-agents:lead";
+  if (!byLead && (stop !== "SubagentStop" || input.gate === "retry" || !input.agent_id)) return null;
   if (!input.project) return null;
-  const agent = NOTE_AGENTS2.find((a) => input.agent_type === `world-of-agents:${a}`);
+  const agent = NOTE_AGENTS2.find(
+    (a) => input.agent_type === `world-of-agents:${a}` && a === "lead" === byLead
+  );
   const text = agent ? proposalOf(input.last_assistant_message) : null;
   return agent && text !== null ? { agent, text, project: input.project } : null;
 }
@@ -14817,6 +14830,210 @@ function everyoneRests(state, at) {
   };
 }
 
+// server/runs.ts
+import {
+  lstatSync as lstatSync2,
+  mkdirSync as mkdirSync2,
+  readdirSync as readdirSync3,
+  readFileSync as readFileSync5,
+  renameSync,
+  rmSync as rmSync2,
+  writeFileSync as writeFileSync2
+} from "node:fs";
+import { join as join5 } from "node:path";
+
+// src/state/office.ts
+var MAX_MESSAGES = 100;
+var MAX_LOG = 200;
+var MAX_TASKS = 20;
+var MAX_FILES = 200;
+var IDLE = { state: "idle" };
+var INITIAL_OFFICE = {
+  agents: { lead: IDLE, designer: IDLE, frontend: IDLE, backend: IDLE, reviewer: IDLE },
+  tasks: [],
+  times: {},
+  messages: [],
+  log: [],
+  runText: null,
+  sessionEnded: false,
+  awaitingPrompt: false,
+  specialists: { designer: [], frontend: [], backend: [], reviewer: [] },
+  files: []
+};
+function timed(times, id2, status, at) {
+  const was = Object.hasOwn(times, id2) ? times[id2] : void 0;
+  if (status === "in-progress") return { ...times, [id2]: { from: was?.from ?? at } };
+  return status === "done" && was ? { ...times, [id2]: { from: was.from, to: Math.max(at, was.from) } } : times;
+}
+var logged = (state, entry) => [...state.log, entry].slice(-MAX_LOG);
+function officeReducer(state, event) {
+  switch (event.type) {
+    case "state": {
+      const { agent, state: agentState2, taskId: taskId2, copies, at } = event;
+      return {
+        ...state,
+        agents: { ...state.agents, [agent]: { state: agentState2, taskId: taskId2, copies } },
+        awaitingPrompt: state.awaitingPrompt && agent !== "lead",
+        log: logged(state, { kind: "state", agent, state: agentState2, taskId: taskId2, at })
+      };
+    }
+    case "task": {
+      const task = { id: event.taskId, title: event.title, owner: event.owner, status: event.status };
+      const known = state.tasks.some((t) => t.id === task.id);
+      if (!known && state.tasks.length >= MAX_TASKS) return state;
+      return {
+        ...state,
+        tasks: known ? state.tasks.map((t) => t.id === task.id ? task : t) : [...state.tasks, task],
+        times: timed(state.times, task.id, task.status, event.at)
+      };
+    }
+    case "message": {
+      const { from, to, text, tools, at } = event;
+      const message = { from, to, text, ...tools ? { tools } : {}, at };
+      return {
+        ...state,
+        messages: [...state.messages, message].slice(-MAX_MESSAGES),
+        log: logged(state, { kind: "message", ...message })
+      };
+    }
+    case "reset":
+      return INITIAL_OFFICE;
+    case "run":
+      return { ...state, runText: event.text };
+    case "session-end":
+      return { ...state, sessionEnded: true };
+    case "awaiting-prompt":
+      return { ...state, awaitingPrompt: true };
+    case "specialist": {
+      const was = state.specialists[event.lead];
+      const now = event.working ? was.includes(event.name) ? was : [...was, event.name].slice(-8) : was.filter((name) => name !== event.name);
+      return now === was ? state : { ...state, specialists: { ...state.specialists, [event.lead]: now } };
+    }
+    case "file": {
+      const { path, agent, specialist } = event;
+      const same = (f) => f.path === path && f.agent === agent && f.specialist === specialist;
+      if (state.files.some(same)) {
+        return { ...state, files: state.files.map((f) => same(f) ? { ...f, edits: f.edits + 1 } : f) };
+      }
+      if (state.files.length >= MAX_FILES) return state;
+      const file = { path, agent, ...specialist ? { specialist } : {}, edits: 1 };
+      return { ...state, files: [...state.files, file] };
+    }
+    case "note":
+      return { ...state, log: logged(state, { kind: "note", agent: event.agent, at: event.at }) };
+  }
+}
+var doneCount = (state) => state.tasks.filter((t) => t.status === "done").length;
+
+// src/team/runs.ts
+var MAX_RUNS = 50;
+var runId = string2().regex(/^[A-Za-z0-9_-]{16}$/);
+var events = array(officeEventSchema).max(500);
+var when = number2().int().min(1).max(Number.MAX_SAFE_INTEGER);
+var savedRunSchema = strictObject({
+  version: literal(1),
+  id: runId,
+  savedAt: when,
+  events
+});
+var rowSchema = strictObject({
+  id: runId,
+  title: string2().max(200),
+  done: number2().int().min(0),
+  total: number2().int().min(0),
+  /** When it was saved; for a run still in memory, null. */
+  savedAt: when.nullable()
+});
+var runAskSchema = discriminatedUnion("action", [
+  strictObject({ action: literal("list") }),
+  strictObject({ action: literal("read"), id: runId }),
+  strictObject({ action: literal("save"), id: runId }),
+  strictObject({ action: literal("delete"), id: runId }),
+  strictObject({ action: literal("delete-all") })
+]);
+var listSchema = strictObject({
+  now: array(rowSchema).max(10),
+  saved: array(rowSchema).max(MAX_RUNS)
+});
+var runAnswerSchema = union([listSchema, strictObject({ run: savedRunSchema })]);
+var officeOf = (run) => run.reduce(officeReducer, INITIAL_OFFICE);
+function rowOf(id2, run, savedAt) {
+  const office = officeOf(run);
+  const title = Array.from((office.runText ?? "").replace(/\s+/g, " ").trim() || "A run with no task text");
+  return {
+    id: id2,
+    title: title.length > 100 ? `${title.slice(0, 99).join("")}\u2026` : title.join(""),
+    done: doneCount(office),
+    total: office.tasks.length,
+    savedAt
+  };
+}
+
+// server/runs.ts
+var MAX_RUN_BYTES = 8 * 1024 * 1024;
+var stat = (path) => {
+  try {
+    return lstatSync2(path);
+  } catch {
+    return null;
+  }
+};
+function folderOf(home, key) {
+  if (!isProjectKey(key)) throw new Error("That is not a project.");
+  const runs = join5(home, ".world-of-agents", "runs");
+  const folder = join5(runs, key);
+  for (const part of [runs, folder]) {
+    const s = stat(part);
+    if (s && !s.isDirectory()) throw new Error("The folder of saved runs isn't a plain folder.");
+  }
+  return folder;
+}
+function fileOf(home, key, id2) {
+  if (!runId.safeParse(id2).success) throw new Error("No such run.");
+  return join5(folderOf(home, key), `${id2}.json`);
+}
+function readRun(home, key, id2) {
+  const file = fileOf(home, key, id2);
+  const s = stat(file);
+  if (!s?.isFile() || s.size > MAX_RUN_BYTES) return null;
+  try {
+    const run = savedRunSchema.safeParse(JSON.parse(readFileSync5(file, "utf8")));
+    return run.success && run.data.id === id2 ? run.data : null;
+  } catch {
+    return null;
+  }
+}
+function idsOf(home, key) {
+  const folder = folderOf(home, key);
+  if (!stat(folder)) return [];
+  return readdirSync3(folder, { withFileTypes: true }).filter((f) => f.isFile() && f.name.endsWith(".json") && runId.safeParse(f.name.slice(0, -5)).success).map((f) => f.name.slice(0, -5));
+}
+function listRuns(home, key) {
+  return idsOf(home, key).flatMap((id2) => readRun(home, key, id2) ?? []).sort((a, b) => b.savedAt - a.savedAt).slice(0, MAX_RUNS).map((run) => rowOf(run.id, run.events, run.savedAt));
+}
+function saveRun(home, key, id2, events2, now) {
+  const file = fileOf(home, key, id2);
+  const text = JSON.stringify(savedRunSchema.parse({ version: 1, id: id2, savedAt: now, events: events2 }));
+  if (Buffer.byteLength(text) > MAX_RUN_BYTES) throw new Error("That run is too big to save.");
+  mkdirSync2(folderOf(home, key), { recursive: true, mode: 448 });
+  const temp = `${file}.tmp`;
+  rmSync2(temp, { force: true });
+  writeFileSync2(temp, text, { mode: 384, flag: "wx" });
+  renameSync(temp, file);
+  const kept = new Set(listRuns(home, key).map((row) => row.id));
+  if (kept.size === MAX_RUNS) {
+    for (const old of idsOf(home, key)) if (!kept.has(old)) rmSync2(fileOf(home, key, old));
+  }
+}
+function deleteRun(home, key, id2) {
+  const file = fileOf(home, key, id2);
+  if (!stat(file)?.isFile()) throw new Error("No such run.");
+  rmSync2(file);
+}
+function deleteRuns(home, key) {
+  for (const id2 of idsOf(home, key)) rmSync2(fileOf(home, key, id2));
+}
+
 // server/hall.ts
 var HOST = "127.0.0.1";
 var PORT = DEFAULT_PORT;
@@ -14827,6 +15044,7 @@ var MAX_TEAM_BODY = 64 * 1024;
 var MAX_SKILL_BODY = 1024 * 1024;
 var MAX_CHECKS = 10;
 var MAX_STOP_BODY = 256;
+var MAX_RUNS_BODY = 256;
 var REPLAY = 500;
 var KEPT_SESSIONS = 3;
 var MAX_PROPOSALS = 20;
@@ -14920,9 +15138,23 @@ data: ${JSON.stringify(costs)}
   );
   idleTimer?.unref();
   const kept = /* @__PURE__ */ new Map();
-  const grow = (run, events2) => events2.reduce((r, e) => e.type === "reset" ? [e] : [...r, e].slice(-REPLAY), [...run]);
-  function publish(events2) {
-    for (const event of events2) {
+  const projects = /* @__PURE__ */ new Map();
+  function claim2(input) {
+    const { session_id: session, project } = input;
+    if (!session || !project) return;
+    if (session !== map2.session && !kept.has(session)) return;
+    if (projects.get(session)?.project !== project) {
+      projects.set(session, { project, id: randomBytes4(12).toString("base64url") });
+    }
+    for (const old of projects.keys()) if (old !== map2.session && !kept.has(old)) projects.delete(old);
+  }
+  const heldRuns = (key) => [...projects].flatMap(([session, { project, id: id2 }]) => {
+    const run = session === map2.session ? replay : kept.get(session)?.replay;
+    return project === key && run ? [{ id: id2, run, followed: session === map2.session }] : [];
+  });
+  const grow = (run, events3) => events3.reduce((r, e) => e.type === "reset" ? [e] : [...r, e].slice(-REPLAY), [...run]);
+  function publish(events3) {
+    for (const event of events3) {
       replay = grow(replay, [event]);
       for (const page2 of pages) page2.write(frame(event));
     }
@@ -15014,6 +15246,7 @@ data: ${startId}
     const input = hookInputSchema.safeParse(json);
     if (!input.success) return reply(res, 400);
     heard(input.data, Date.now());
+    claim2(input.data);
     propose(input.data, Date.now());
     lastActive = now();
     reply(res, 204);
@@ -15110,10 +15343,10 @@ data: ${startId}
       const team = own2 ? readProjectTeam(teamHome, project.key) : null;
       if (own2 && team === null) return BROKEN;
       const { library, texts } = readLibrary(teamHome);
-      const projects = listProjects(teamHome);
+      const projects2 = listProjects(teamHome);
       const usage = {};
       for (const skill of library.skills) {
-        usage[skill.id] = projects.flatMap((p) => {
+        usage[skill.id] = projects2.flatMap((p) => {
           const having = (p.team?.specialists ?? []).filter((s) => s.skills.includes(skill.id));
           return having.length > 0 ? [{ project: p.key, name: p.name, specialists: having.map((s) => s.name) }] : [];
         });
@@ -15138,7 +15371,7 @@ data: ${startId}
         notes: (own2 ? readNotes(projectTeamDir(teamHome, project.key)) : emptyNotes()).notes,
         proposals: proposals.filter((p) => p.project === project.key).map(({ id: id2, agent, text, at }) => ({ id: id2, agent, text, at })),
         review: own2 ? readReview(teamHome, project.key) : [],
-        others: projects.filter((p) => p.key !== project.key && p.team !== null).map((p) => ({ key: p.key, name: p.name, folder: p.folder, specialists: p.team.specialists })),
+        others: projects2.filter((p) => p.key !== project.key && p.team !== null).map((p) => ({ key: p.key, name: p.name, folder: p.folder, specialists: p.team.specialists })),
         starter: {
           specialists: starter.specialists,
           skills: starter.skills.map(({ id: id2, name, description }) => ({ id: id2, name, description }))
@@ -15262,6 +15495,40 @@ data: ${startId}
     const { id: id2, name, description } = current;
     return { action: "change-skill", id: id2, name, description, text: held2.check.text, source: held2.source };
   }
+  async function runsPost(req, res) {
+    if (!fromPage(req)) return reply(res, 403);
+    const folder = keys.projectOf(req.headers.cookie);
+    if (folder === null) return reply(res, 401);
+    const json = await jsonBody(req, res, MAX_RUNS_BODY);
+    if (json === void 0) return;
+    const ask = runAskSchema.safeParse(json);
+    if (!ask.success) return reply(res, 400);
+    const project = projectOf(folder);
+    if (!project) return reply(res, 409, NOT_A_PROJECT);
+    try {
+      reply(res, 200, runsAnswer(project.key, ask.data));
+    } catch (error2) {
+      const own2 = !(error2 instanceof Error) || "code" in error2 || error2.name !== "Error" ? null : error2.message;
+      reply(res, 409, { error: own2 ?? "The saved runs couldn't be read or written." });
+    }
+  }
+  function runsAnswer(key, ask) {
+    if (ask.action === "read") {
+      const run = readRun(teamHome, key, ask.id);
+      if (!run) throw new Error("No such run.");
+      return { run };
+    }
+    if (ask.action === "save") {
+      const held3 = heldRuns(key).find((r) => r.id === ask.id);
+      if (!held3)
+        throw new Error("That run is gone: the hall keeps the last three in memory, until it stops.");
+      saveRun(teamHome, key, held3.id, held3.run, now());
+    }
+    if (ask.action === "delete") deleteRun(teamHome, key, ask.id);
+    if (ask.action === "delete-all") deleteRuns(teamHome, key);
+    const held2 = heldRuns(key).sort((a, b) => Number(b.followed) - Number(a.followed));
+    return { now: held2.map((r) => rowOf(r.id, r.run, null)), saved: listRuns(teamHome, key) };
+  }
   function applyToTeam(folder, change) {
     const project = projectOf(folder);
     if (!project) return { status: 409, body: NOT_A_PROJECT };
@@ -15280,7 +15547,7 @@ data: ${startId}
     const view = teamView(folder);
     return { status: "error" in view ? 409 : 200, body: view };
   }
-  function events(req, res) {
+  function events2(req, res) {
     const site = req.headers["sec-fetch-site"];
     if (site !== void 0 && site !== "same-origin" && site !== "none") return reply(res, 403);
     res.writeHead(200, { ...BASE_HEADERS, "Content-Type": "text/event-stream; charset=utf-8" });
@@ -15303,7 +15570,7 @@ ${ledger ? ledgerFrame(ledger) : ""}${costsFrame()}`
     if (!page || type === void 0) return reply(res, 404);
     let body;
     try {
-      body = await readFile(join5(page.dir, listed));
+      body = await readFile(join6(page.dir, listed));
     } catch {
       return reply(res, 404);
     }
@@ -15325,11 +15592,12 @@ ${ledger ? ledgerFrame(ledger) : ""}${costsFrame()}`
     if (path === "/api/stop") return method === "POST" ? stopPost(req, res) : reply(res, 405);
     if (path === "/api/session") return method === "POST" ? sessionPost(req, res) : reply(res, 405);
     if (path === "/api/team/skill") return method === "POST" ? skillPost(req, res) : reply(res, 405);
+    if (path === "/api/team/runs") return method === "POST" ? runsPost(req, res) : reply(res, 405);
     if (path === "/api/team") {
       if (method === "GET") return teamGet(req, res);
       return method === "POST" ? teamPost(req, res) : reply(res, 405);
     }
-    if (path === "/api/events") return method === "GET" ? events(req, res) : reply(res, 405);
+    if (path === "/api/events") return method === "GET" ? events2(req, res) : reply(res, 405);
     if (path === "/api/health")
       return method === "GET" ? reply(res, 200, { ok: true, version: version3 }) : reply(res, 405);
     if (method === "GET" || method === "HEAD") return servePage(path, method, res);
@@ -15360,7 +15628,7 @@ function listen(hall, port = PORT) {
 }
 
 // server/page.ts
-import { extname, join as join6, relative as relative2, sep as sep3 } from "node:path";
+import { extname, join as join7, relative as relative2, sep as sep3 } from "node:path";
 var PAGE_TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -15396,21 +15664,21 @@ function readManifest(json) {
 
 // server/token.ts
 import { randomBytes as randomBytes5 } from "node:crypto";
-import { chmodSync, mkdirSync as mkdirSync2, readFileSync as readFileSync5, rmSync as rmSync2, writeFileSync as writeFileSync2 } from "node:fs";
+import { chmodSync, mkdirSync as mkdirSync3, readFileSync as readFileSync6, rmSync as rmSync3, writeFileSync as writeFileSync3 } from "node:fs";
 import { homedir as homedir4 } from "node:os";
-import { join as join7 } from "node:path";
+import { join as join8 } from "node:path";
 var newToken = () => randomBytes5(32).toString("base64url");
 function writeToken(token, home = homedir4()) {
-  const dir = join7(home, ".world-of-agents");
-  mkdirSync2(dir, { recursive: true, mode: 448 });
-  const file = join7(dir, "token");
-  writeFileSync2(file, token, { mode: 384 });
+  const dir = join8(home, ".world-of-agents");
+  mkdirSync3(dir, { recursive: true, mode: 448 });
+  const file = join8(dir, "token");
+  writeFileSync3(file, token, { mode: 384 });
   chmodSync(file, 384);
   return file;
 }
 function dropToken(file, token) {
   try {
-    if (readFileSync5(file, "utf8") === token) rmSync2(file, { force: true });
+    if (readFileSync6(file, "utf8") === token) rmSync3(file, { force: true });
   } catch {
   }
 }
@@ -15450,10 +15718,10 @@ async function serve(page, { idleMs, teamFiles } = {}) {
 // server/plugin-hall.ts
 var here = import.meta.dirname;
 try {
-  const files = readManifest(JSON.parse(readFileSync6(join8(here, "manifest.json"), "utf8")));
+  const files = readManifest(JSON.parse(readFileSync7(join9(here, "manifest.json"), "utf8")));
   await serve(
-    { dir: join8(here, "page"), files },
-    { idleMs: HALL_IDLE_MS, teamFiles: join8(here, "..", "team") }
+    { dir: join9(here, "page"), files },
+    { idleMs: HALL_IDLE_MS, teamFiles: join9(here, "..", "team") }
   );
   console.log(`Forge Hall: ${hallUrl()}`);
 } catch (error2) {

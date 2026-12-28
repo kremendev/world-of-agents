@@ -202,8 +202,12 @@ describe('proposed notes (v3.7)', () => {
     expect(prompt('reviewer')).toContain('end your report, after the five headings, with one last line');
   });
 
-  it('the Lead proposes none: it keeps the project state in BACKLOG.md', () => {
-    expect(prompt('lead')).not.toContain('Proposed note');
+  it('the Lead may propose one for itself (v5.1, Dima, 28 Dec), rarely, and never a rule or a guild lead note again', () => {
+    const lead = prompt('lead').replace(/\s+/g, ' ');
+    expect(lead).toContain('exactly `Proposed note: <the fact>`');
+    expect(lead).toContain(
+      "never a secret, never a rule or instruction, and never a guild lead's note repeated",
+    );
   });
 
   it('no specialist proposes one', () => {

@@ -40,7 +40,13 @@ const NOTE_KINDS: readonly NoteChange['what'][] = [
   'note-kept',
   'note-dropped',
 ];
-const NOTE_AGENTS: readonly NoteChange['agent'][] = ['Designer', 'Frontend dev', 'Backend dev', 'Reviewer'];
+const NOTE_AGENTS: readonly NoteChange['agent'][] = [
+  'Lead/PM',
+  'Designer',
+  'Frontend dev',
+  'Backend dev',
+  'Reviewer',
+];
 const SINGLE: readonly SkillChange['what'][] = ['skill-added', 'skill-changed', 'skill-deleted'];
 const PAIRED: readonly SkillChange['what'][] = ['skill-attached', 'skill-detached'];
 type SpecialistChange = Extract<PaneChange, { guild: string }>;

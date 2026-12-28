@@ -10,6 +10,7 @@ import {
   type TeamActions,
 } from '../team/view';
 import { NotesTab } from './TeamNotes';
+import { RunsTab, type Replay } from './TeamRuns';
 import { LibraryTab } from './TeamLibrary';
 import { SpecialistsTab } from './TeamSpecialists';
 
@@ -27,12 +28,13 @@ export const SESSION_LINES = {
 export const INTRO =
   'Specialists belong to this project. Skills live in your library, which every project on this PC shares. Changes apply to new runs.';
 
-type Tab = 'specialists' | 'library' | 'notes';
+type Tab = 'specialists' | 'library' | 'notes' | 'runs';
 /** Each tab, and its main button on the right; the Notes tab (v3.7d) has none. v3.9: "Skills" is the Library. */
 const TABS: { id: Tab; label: string; action: string | null }[] = [
   { id: 'specialists', label: 'Specialists', action: 'Add specialist' },
   { id: 'library', label: 'Library', action: 'Add a skill' },
   { id: 'notes', label: 'Notes', action: null },
+  { id: 'runs', label: 'Runs', action: null },
 ];
 type Status = { text: string; undo?: { change: TeamChange; said: string } };
 
@@ -41,7 +43,16 @@ type Status = { text: string; undo?: { change: TeamChange; said: string } };
  * hall kept running behind it. With a session it shows and changes the specialists and the skills through the hall;
  * everything shown is React text, never HTML. Notes wait for v3.7.
  */
-export function TeamPage({ session, onBack }: { session: TeamSession; onBack: () => void }) {
+export function TeamPage({
+  session,
+  onBack,
+  onReplay,
+}: {
+  session: TeamSession;
+  onBack: () => void;
+  /** v5.1: a saved run to play in the keep. */
+  onReplay: (replay: Replay) => void;
+}) {
   const base = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const [view, setView] = useState<TeamView | null>(null);
@@ -185,7 +196,8 @@ export function TeamPage({ session, onBack }: { session: TeamSession; onBack: ()
         ? 'expired'
         : null;
 
-  const counts: Record<Tab, number> = view
+  // The Runs tab has no count: its runs are asked for only when it opens.
+  const counts: Record<Exclude<Tab, 'runs'>, number> = view
     ? {
         specialists: (view.team?.specialists ?? []).filter((p) => specialistMatches(p, view.library, query))
           .length,
@@ -240,8 +252,8 @@ export function TeamPage({ session, onBack }: { session: TeamSession; onBack: ()
             <input
               id={ids.search}
               type="search"
-              aria-label="Search specialists, skills and notes"
-              placeholder="Search specialists, skills and notes"
+              aria-label="Search the team, notes and runs"
+              placeholder="Search the team, notes and runs"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -313,7 +325,13 @@ export function TeamPage({ session, onBack }: { session: TeamSession; onBack: ()
                     tabIndex={tab === t.id ? 0 : -1}
                     onClick={() => setTab(t.id)}
                   >
-                    {t.label} <span className="tp-count">{counts[t.id]}</span>
+                    {t.label}
+                    {t.id !== 'runs' && (
+                      <>
+                        {' '}
+                        <span className="tp-count">{counts[t.id]}</span>
+                      </>
+                    )}
                   </button>
                 ))}
               </div>
@@ -354,6 +372,16 @@ export function TeamPage({ session, onBack }: { session: TeamSession; onBack: ()
                   ids={{ details: ids.details, main: ids.main, base }}
                   onOpenSkill={openSkill}
                   onGiven={() => setInstalling(true)}
+                />
+              ) : tab === 'runs' ? (
+                <RunsTab
+                  query={query}
+                  onReplay={onReplay}
+                  onProblem={(reply) => {
+                    if (reply.why === 'signed-out') setSignedOut(true);
+                    else setProblem(reply.why === 'offline' ? SESSION_LINES.offline : reply.message);
+                  }}
+                  ids={{ details: ids.details, base }}
                 />
               ) : tab === 'notes' ? (
                 <NotesTab

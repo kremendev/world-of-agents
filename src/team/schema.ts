@@ -248,13 +248,14 @@ export const teamViewSchema = z.strictObject({
     })
     .nullable(),
   shared: z
-    .strictObject({ specialists: z.number().int().min(0).max(20), notes: z.number().int().min(0).max(80) })
+    .strictObject({ specialists: z.number().int().min(0).max(20), notes: z.number().int().min(0).max(100) })
     .nullable(),
   library: z.array(librarySkillSchema).max(MAX_LIBRARY),
   texts: z.record(skillId, z.string().max(MAX_TEXT)),
   usage: z.record(skillId, z.array(usageSchema).max(100)),
   // v3.7: the guild leads' approved notes, and the proposals the hall holds in memory.
   notes: z.strictObject({
+    lead: z.array(noteSchema).max(20),
     designer: z.array(noteSchema).max(20),
     frontend: z.array(noteSchema).max(20),
     backend: z.array(noteSchema).max(20),

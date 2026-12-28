@@ -536,6 +536,7 @@ export const takeRefusals = (check: SkillCheckView, name: string, description: s
 
 /** Each guild lead by its role's name, as the hall says it. */
 export const NOTE_NAME: Record<NoteAgent, string> = {
+  lead: 'Lead/PM',
   designer: LEAD_NAME.design,
   frontend: LEAD_NAME.frontend,
   backend: LEAD_NAME.backend,

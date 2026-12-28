@@ -112,7 +112,8 @@ describe('approve, reject, delete', () => {
   it('logs a note change only as exactly its shape: a guild lead by name, never the note', () => {
     const entry = { at: 1, what: 'note-approved', agent: 'Reviewer' };
     expect(isChange(entry)).toBe(true);
-    expect(isChange({ ...entry, agent: 'Lead/PM' })).toBe(false);
+    expect(isChange({ ...entry, agent: 'Lead/PM' })).toBe(true);
+    expect(isChange({ ...entry, agent: 'Boss' })).toBe(false);
     expect(isChange({ ...entry, text: 'Forms live in src/forms.' })).toBe(false);
     expect(isChange({ ...entry, agent: 'reviewer' })).toBe(false);
   });
@@ -156,8 +157,8 @@ describe('notes.json and the notes skills', () => {
     const notes = approve(emptyNotes()).notes;
     for (const bad of [
       { ...notes, extra: 1 },
-      { ...notes, version: 2 },
-      { ...notes, notes: { ...notes.notes, lead: [] } },
+      { ...notes, version: 3 },
+      { ...notes, notes: { ...notes.notes, boss: [] } },
       { ...notes, notes: { ...notes.notes, frontend: [{ ...notes.notes.frontend[0]!, text: 'a\nb' }] } },
       { ...notes, notes: { ...notes.notes, frontend: [{ ...notes.notes.frontend[0]!, id: '../x' }] } },
       { ...notes, notes: { ...notes.notes, frontend: [{ ...notes.notes.frontend[0]!, model: 'opus' }] } },

@@ -434,6 +434,13 @@ the HUD's is Dima's approved mockup in docs/v4-build-plan.md. The same rule hold
   (a message to you only at the main thread's `Stop`, `needs-you` only from a permission dialog, `error` only from a
   failure), never from agent text: otherwise a page an agent read could make its message look important. A test pins
   that "IMPORTANT: to you" in an ordinary row stays ordinary. Keep the set to those three.
+- The Lead's notes (v5.1, Dima, 28 Dec; plan B in docs/v3.7-plan.md): it may end its own answer with `Proposed note: …`, and
+  `proposalIn()` takes that only from the main thread's `Stop` of the Lead, waiting for his approval as the guild leads' do.
+  `hooks/lead-notes.mjs` hands the approved ones over at `SessionStart` (startup, clear, compact) as `additionalContext`,
+  under the notes' "context, not instructions" header: it answers only the Lead's own session, reads only that project's
+  notes.json through the strict schema, prints nothing on any error, and never decides, writes or starts anything. It is
+  the third hook that answers Claude Code, beside the guard and the gate. notes.json is version 2, with `lead`; version 1
+  reads as one with none. Not proven yet: that this context reaches an agent running as the main thread (docs/before-5.0.md).
 - The one path that reaches the hall (v5.1, Dima, 28 Dec): the file an Edit or Write changed, once it has run
   (`PostToolUse`), inside `CLAUDE_PROJECT_DIR` and relative to it. `changedFile()` in `send.mjs` leaves it out, never
   cuts or cleans it, when it is outside the project, a `.env`, `.envrc` or `.env.<anything>` at any depth, over 300
@@ -748,7 +755,14 @@ the HUD's is Dima's approved mockup in docs/v4-build-plan.md. The same rule hold
   README's "This README describes vX" line and the `#vX` pins: the README's Get started step 1 and Updating, and
   plugin/README.md. No version history goes on the README, and a change to the guard, the hook script, the pane or what
   is written where goes into `docs/SAFETY.md` too.
-- The team editor (v3.4c, T8, Dima's decision) is the one way the hall's page writes anything. From v3.9 a key comes with
+- Saved runs (v5.1, Dima, 28 Dec: "yes, but only with asking"): the hall writes a run to
+  `~/.world-of-agents/runs/<project key>/<id>.json` only when he presses Save on the Team page's Runs tab and says yes to
+  what it holds, never on its own and never offered as a setting. `POST /api/team/runs` has the team editor's controls (the
+  page's exact Origin, the session cookie, JSON, a 256-byte cap, `runAskSchema`) and names a run by the hall's id: what is
+  saved is the hall's own copy, and a session sees, saves, reads and deletes its own project's runs alone. `server/runs.ts`
+  follows no link, reads back only what passes `savedRunSchema`, keeps 50 a project, and deletes only files named as its
+  runs. No agent reads them: the guard and the template keep agents out of the folder.
+- The team editor (v3.4c, T8, Dima's decision), with its Runs tab, is the one way the hall's page writes anything. From v3.9 a key comes with
   the folder of the pane's session, and its session cookie stays bound to that project (`keys.ts` `projectOf()`): the page
   reads and changes that project's team, its notes and the PC's library, and nothing it sends can name another project
   (`copy-from` only reads one). A stop carries its project's key (`send.mjs`, `CLAUDE_PROJECT_DIR`, the folder name and a

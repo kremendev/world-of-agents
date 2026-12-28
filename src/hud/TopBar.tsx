@@ -24,7 +24,8 @@ export type DemoControls = {
   onPause: () => void;
   onNext: () => void;
   onRestart: () => void;
-  onSend: (task: string) => void;
+  /** Absent while a saved run replays (v5.1): it takes no task. */
+  onSend?: (task: string) => void;
   onBackToLive?: () => void;
   onGoLive?: () => void;
 };
@@ -218,7 +219,7 @@ export function TopBar({
   const playing = demo?.status === 'playing';
   // On a phone the demo's task input waits behind "New task" and opens in place of the controls (4.0.1, Dima's brief:
   // the bar at 7.5rem or less). Its button, Esc and sending close it, never the run's first task arriving (Dima, 2 Dec).
-  const canWrite = phone && demo !== null;
+  const canWrite = phone && demo?.onSend !== undefined;
   const asking = canWrite && tasks.length === 0;
   const [writing, setWriting] = useState(false);
   // it goes with the phone's layout or the demo, and doesn't come back with them
@@ -227,7 +228,7 @@ export function TopBar({
   // Wider than a phone the input is in the bar until the run has its tasks, and then as long as it holds text or the
   // focus (Dima, 2 Dec; v4.1): a draft never goes because a task arrived. Esc lets it go, and so does sending.
   const [holding, setHolding] = useState(false);
-  const inBar = demo !== null && !phone && (tasks.length === 0 || holding);
+  const inBar = demo?.onSend !== undefined && !phone && (tasks.length === 0 || holding);
   // Where the focus goes when what had it goes (Dima, 2 Dec), never nowhere: closing the input gives it to "New task" if
   // it is there, else to the run: Play or Pause, or Restart once the run has ended (Play is disabled then and can't take
   // it). Sending gives it to the run at once, and so does "New task" when the run's first task takes it away.
@@ -277,7 +278,7 @@ export function TopBar({
       {inBar ? (
         <TaskBar
           onSend={(task) => {
-            demo.onSend(task);
+            demo.onSend?.(task);
             setHolding(false);
             focusNext.current = 'run';
           }}
@@ -441,7 +442,7 @@ export function TopBar({
         <div className="hud-run hud-writing">
           <TaskBar
             onSend={(task) => {
-              demo.onSend(task);
+              demo.onSend?.(task);
               setWriting(false);
               focusNext.current = 'run';
             }}

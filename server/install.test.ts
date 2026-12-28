@@ -46,13 +46,14 @@ describe('the plugin once installed', () => {
   const SEND = '${CLAUDE_PLUGIN_ROOT}/hooks/send.mjs';
   const GUARD = '${CLAUDE_PLUGIN_ROOT}/hooks/guard.mjs';
   const GATE = '${CLAUDE_PLUGIN_ROOT}/hooks/gate.mjs';
+  const NOTES = '${CLAUDE_PLUGIN_ROOT}/hooks/lead-notes.mjs';
 
   // An install from GitHub is a copy in Claude Code's cache: nothing outside plugin/ comes with it.
-  it('runs its hooks from wherever it was copied to, and only its three scripts', () => {
+  it('runs its hooks from wherever it was copied to, and only its four scripts', () => {
     expect(all.length).toBeGreaterThan(0);
     for (const { hook } of all) {
       expect(hook.command).toBe('node');
-      expect([[SEND], [GUARD], [GATE]]).toContainEqual(hook.args);
+      expect([[SEND], [GUARD], [GATE], [NOTES]]).toContainEqual(hook.args);
     }
   });
 
@@ -60,6 +61,17 @@ describe('the plugin once installed', () => {
     const send = all.filter(({ hook }) => hook.args[0] === SEND);
     expect(send.length).toBeGreaterThan(0);
     for (const { hook } of send) expect(hook.async).toBe(true);
+  });
+
+  it("hands the Lead its notes when a session starts afresh, never on a resume, and can't hold one up (v5.1)", () => {
+    const notes = all.filter(({ hook }) => hook.args[0] === NOTES);
+    expect(notes).toEqual([
+      {
+        event: 'SessionStart',
+        matcher: 'startup|clear|compact',
+        hook: { type: 'command', command: 'node', args: [NOTES], timeout: 5 },
+      },
+    ]);
   });
 
   it('runs the quality gate once, at SubagentStop, where it can send an agent back, and never traps one (v3.3)', () => {

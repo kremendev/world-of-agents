@@ -61,7 +61,7 @@ function teamView(): TeamView {
       notes: 'Notes.',
     },
     usage: {},
-    notes: { designer: [], frontend: [], backend: [], reviewer: [] },
+    notes: { lead: [], designer: [], frontend: [], backend: [], reviewer: [] },
     proposals: [],
     review: [],
     others: [],
@@ -139,7 +139,7 @@ const click = (el: HTMLElement) => act(async () => void fireEvent.click(el));
 const type = (label: string | RegExp, value: string) =>
   act(() => void fireEvent.change(screen.getByLabelText(label), { target: { value } }));
 async function openAdding() {
-  render(<TeamPage session="ok" onBack={() => {}} />);
+  render(<TeamPage session="ok" onBack={() => {}} onReplay={() => {}} />);
   await act(async () => {});
   await click(screen.getByRole('tab', { name: /Library/ }));
   await click(screen.getByRole('button', { name: '+ Add a skill' }));
@@ -412,7 +412,7 @@ describe("a library skill's facts box (the mockup's rows)", () => {
     [/^Notes/, { From: 'Pasted', License: 'None given' }],
   ])('%s', async (name, facts) => {
     hall();
-    render(<TeamPage session="ok" onBack={() => {}} />);
+    render(<TeamPage session="ok" onBack={() => {}} onReplay={() => {}} />);
     await act(async () => {});
     await click(screen.getByRole('tab', { name: /Library/ }));
     await click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('button', { name }));

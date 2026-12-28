@@ -31,7 +31,9 @@ import { ReviewBoard } from './page/ReviewBoard';
 import { TaskBar } from './page/TaskBar';
 import { TaskBoard } from './page/TaskBoard';
 import { TeamPage, type TeamSession } from './page/TeamPage';
+import type { Replay } from './page/TeamRuns';
 import type { Exchange } from './team/api';
+import { replayScript } from './team/runs';
 import { DEMO_TASK, KEEP_STEP_MS, STEP_MS, demoRun } from './script/demoRun';
 import { createPlayer, type Player } from './script/player';
 import { INITIAL_OFFICE, doneCount, officeReducer, type OfficeState } from './state/office';
@@ -45,7 +47,9 @@ const REPO_URL = 'https://github.com/kremendev/world-of-agents';
 const LIVE_NOTE = 'Live · Type your task in Claude Code. The hall only watches.';
 
 /** The mode badge and what the status line says. No badge while the health check is out: a second at most. */
-function modeOf(hall: LiveHall, demo: boolean, office: OfficeState) {
+function modeOf(hall: LiveHall, demo: boolean, office: OfficeState, replay: boolean) {
+  if (replay)
+    return { kind: 'demo', label: 'Replay', status: 'Replay · a run you saved, its waits cut short' };
   if (demo) {
     const status = !liveEnabled()
       ? `${HOSTED_STATUS} README`
@@ -79,6 +83,8 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
   // The scripted run: the whole page when no hall answered, or on request while one does.
   const demo = hall.status === 'no-hall' || watchingDemo;
 
+  // v5.1: a saved run played in the demo's place, with its controls; null for the scripted run.
+  const [replay, setReplay] = useState<Replay | null>(null);
   const [demoOffice, setDemoOffice] = useState(INITIAL_OFFICE);
   const [runStatus, setRunStatus] = useState<RunStatus>('playing');
   // Goes up on every restart; the hall puts everyone back at their rest spots when it changes.
@@ -345,7 +351,7 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
 
   useEffect(() => {
     if (!demo) return;
-    const p = createPlayer(demoRun(DEMO_TASK, stepMs), {
+    const p = createPlayer(replay ? replayScript(replay.events) : demoRun(DEMO_TASK, stepMs), {
       // A script's `at` is when it plays. In the office it is the time of day, as in a real run.
       onEvent: (event) => setDemoOffice((state) => officeReducer(state, { ...event, at: Date.now() })),
       onRestart: () => {
@@ -361,7 +367,7 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
       p.pause();
       player.current = null;
     };
-  }, [demo, stepMs]);
+  }, [demo, stepMs, replay]);
 
   // Status first: play() and restart() can end the run straight away, and that must win.
   const control = (next: RunStatus, action: (p: Player) => void) => () => {
@@ -381,18 +387,29 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
     control('playing', (p) => p.restart(demoRun(text, stepMs)))();
   };
 
+  const playReplay = (saved: Replay) => {
+    setReplay(saved);
+    setTask(saved.title);
+    setRunStatus('playing');
+    setWatchingDemo(true);
+    closeTeam();
+  };
+
   const playDemo = () => {
+    setReplay(null);
     setTask(DEMO_TASK);
     setRunStatus('playing');
     setWatchingDemo(true);
   };
 
   const backToLive = () => {
+    setReplay(null);
     setWatchingDemo(false);
     setRun((n) => n + 1);
   };
 
   const goLive = () => {
+    setReplay(null);
     hall.goLive();
     setRun((n) => n + 1);
   };
@@ -423,6 +440,9 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
     teamFocusBack.current = false;
     const back = teamOpener.current;
     (back?.isConnected ? back : activityHeading.current)?.focus();
+    // the Activity heading can't take it while the drawer is closed, as on a phone: the top bar's first button does (v5.1)
+    if (document.activeElement === document.body)
+      document.querySelector<HTMLElement>('.hud-top button:not(:disabled)')?.focus();
   }, [teamOpen]);
 
   useEffect(() => {
@@ -472,7 +492,7 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
   const reviews = reviewsOf(office.messages);
   const live = !demo;
   const hosted = !liveEnabled();
-  const mode = modeOf(hall, demo, office);
+  const mode = modeOf(hall, demo, office, demo && replay !== null);
   // From the real run even during a demo: Claude Code is still waiting for you.
   const waiting = hall.status === 'no-hall' ? [] : whoIsWaiting(hall.office);
   const waitingIds = hall.status === 'no-hall' ? [] : waitingAgents(hall.office);
@@ -571,7 +591,7 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
   const activity = (
     <div className="side">
       <div className="side-content" inert={sideOpen}>
-        {demo && !hud && <TaskBar onSend={send} />}
+        {demo && !replay && !hud && <TaskBar onSend={send} />}
         <ActivityFeed
           office={office}
           agent={feedAgent}
@@ -623,7 +643,7 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
                         onPause: control('paused', (p) => p.pause()),
                         onNext: nextStep,
                         onRestart: restart,
-                        onSend: send,
+                        onSend: replay ? undefined : send,
                         onBackToLive: hall.status !== 'no-hall' ? backToLive : undefined,
                         onGoLive: hall.hallFound ? goLive : undefined,
                       }
@@ -744,7 +764,12 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
               unread={unread}
               activity={activity}
               tasks={
-                <TaskBoard office={office} runText={runText} demo={demo} costs={live ? hall.costs : null} />
+                <TaskBoard
+                  office={office}
+                  runText={runText}
+                  demo={demo && !replay}
+                  costs={live ? hall.costs : null}
+                />
               }
               handleRef={handleRef}
               drawerId={drawerId}
@@ -753,13 +778,18 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
           </>
         ) : (
           <div className="lower">
-            <TaskBoard office={office} runText={runText} demo={demo} costs={live ? hall.costs : null} />
+            <TaskBoard
+              office={office}
+              runText={runText}
+              demo={demo && !replay}
+              costs={live ? hall.costs : null}
+            />
             <AgentPanel office={office} agent={selected} />
           </div>
         )}
       </main>
 
-      {teamOpen && <TeamPage session={teamState} onBack={closeTeam} />}
+      {teamOpen && <TeamPage session={teamState} onBack={closeTeam} onReplay={playReplay} />}
 
       {/* The bubbles are hidden from screen readers; this reads out what they must not miss, the Team page open or not. */}
       <div className="sr-only" aria-live="polite">

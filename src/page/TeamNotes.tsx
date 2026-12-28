@@ -184,6 +184,11 @@ function NoteDetails({
         </>
       ) : item.kind === 'waiting' ? (
         <>
+          {item.agent === 'lead' && (
+            <p className="tp-muted">
+              The Lead starts everyone else, so a wrong note here reaches the furthest. Read it twice.
+            </p>
+          )}
           <p className="tp-muted">
             Nothing is written until you approve. If you approve, the {name} reads this at the start of its
             next runs.

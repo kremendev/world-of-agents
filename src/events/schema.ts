@@ -108,7 +108,7 @@ const specialistEvent = z.strictObject({
  */
 const noteEvent = z.strictObject({
   type: z.literal('note'),
-  agent: z.enum(GUILD_LEADS),
+  agent: agentId, // v5.1: the Lead's too
   at: timestamp,
 });
 

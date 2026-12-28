@@ -24,6 +24,15 @@ Each one loosens a security rule you set, or adds a dependency, so none is built
 Dima's answers, 28 Dec: yes to the first four (saved runs only after asking him). They are 5.1's, on the branch `v5.1`,
 so 5.0.0 stays as he tests it.
 
+Where they stand on `v5.1` (28 Dec):
+
+- Built: the files each agent changed; saved runs with replay (the Team page's Runs tab); notes for the Lead.
+- Not built: a review finding in the prompt box. It lives in the team pane, whose tests run only on Dima's PC, and it puts
+  agent text there for the first time, so it isn't built blind.
+- To prove on Dima's PC before 5.1 is released: that a plugin's `SessionStart` context reaches the Lead as the main agent
+  (approve a note with a made-up code word, open a new session, ask the Lead for it); and the pane's kit tests, since the
+  pane's change log now names Lead/PM too.
+
 - [x] **File paths reach the hall** ("files changed, per agent"). Today `send.mjs` forwards no path. Proposal: relative
       paths inside the project only, never `.env` files, never contents.
 - [x] **Runs saved on disk** ("past runs" and "replay"). Today activity is in memory only. Proposal: off by default, in

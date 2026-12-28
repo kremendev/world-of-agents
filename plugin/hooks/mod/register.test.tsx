@@ -1429,9 +1429,7 @@ describe('the team editor (v3.4c, T8)', () => {
       '15 Nov 21:52 Note deleted for the Reviewer',
     ]);
     expect(changesOf(JSON.stringify({ changes }))).toBeNull();
-    expect(
-      changesOf(JSON.stringify({ changes: [{ at, what: 'note-approved', agent: 'Lead/PM' }] })),
-    ).toBeNull();
+    expect(changesOf(JSON.stringify({ changes: [{ at, what: 'note-approved', agent: 'Boss' }] }))).toBeNull();
     await ui.unmount();
   });
 

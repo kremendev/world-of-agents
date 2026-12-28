@@ -164,7 +164,7 @@ describe('team-log.mjs and the notes (v3.7c)', () => {
     const good = { at: 5, what: 'note-approved', agent: 'Frontend dev' };
     const bad = [
       { ...good, text: 'Forms live in src/forms.' },
-      { ...good, agent: 'Lead/PM' },
+      { ...good, agent: 'Boss' },
     ];
     writeFileSync(join(dir, 'changes.json'), JSON.stringify([good, ...bad]));
     expect(JSON.parse(printed(home, folder))).toEqual({ changes: [good] });

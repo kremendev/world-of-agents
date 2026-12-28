@@ -209,7 +209,7 @@ function dispatch(state: MapState, input: HookInput, agent: AgentId, at: number)
       if (input.changed_file) return { state, events: changed(input, agent, at) };
       return byLead ? agentReturned(state, input, at) : nothing(state);
     case 'Stop':
-      return byLead ? turnEnded(state, input, at) : nothing(state);
+      return byLead ? withNote(input, turnEnded(state, input, at), at) : nothing(state);
     case 'StopFailure':
       return byLead ? { state, events: [lead('error', at)] } : nothing(state);
     case 'SessionEnd': {
@@ -450,13 +450,18 @@ function stopRun(state: MapState, id: string, agent: AgentId, text: string | und
 /**
  * v3.7 (option A, Dima): a guild lead's note, proposed in the last line of its own final report, or null. Only a
  * `SubagentStop` of one of the four guild leads, by the agent type Claude Code set, and never one the quality gate sent
- * back to work: never the Lead, a specialist, a frame or a text that only claims to be one. The hall keeps the text.
+ * back to work, or from v5.1 the Lead's own answer: never a specialist, a frame or a text that only claims to be one. The hall keeps the text.
  */
 export function proposalIn(input: HookInput): { agent: NoteAgent; text: string; project: string } | null {
-  if (input.hook_event_name !== 'SubagentStop' || input.gate === 'retry' || !input.agent_id) return null;
+  // v5.1: the Lead's own answer, the main thread's Stop, which has no agent id; a guild lead's always has one.
+  const stop = input.hook_event_name;
+  const byLead = stop === 'Stop' && !input.agent_id && input.agent_type === 'world-of-agents:lead';
+  if (!byLead && (stop !== 'SubagentStop' || input.gate === 'retry' || !input.agent_id)) return null;
   // v3.9: a note belongs to its project, so a stop that names none proposes nothing.
   if (!input.project) return null;
-  const agent = NOTE_AGENTS.find((a) => input.agent_type === `world-of-agents:${a}`);
+  const agent = NOTE_AGENTS.find(
+    (a) => input.agent_type === `world-of-agents:${a}` && (a === 'lead') === byLead,
+  );
   const text = agent ? proposalOf(input.last_assistant_message) : null;
   return agent && text !== null ? { agent, text, project: input.project } : null;
 }

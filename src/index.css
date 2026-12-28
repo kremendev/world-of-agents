@@ -638,6 +638,36 @@ p {
   gap: 10px;
 }
 
+/* v5.1: the Team page's Runs tab */
+.tp-runs-head {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.tp-run {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.tp-messages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 1rem;
+}
+
+.tp-messages p {
+  margin: 0 0 0.25rem;
+}
+
+.tp-message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* v5.1: the files the team changed, closed until you open it */
 .board-files {
   margin-top: 12px;
@@ -1335,6 +1365,7 @@ p {
 
 .tp-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
 

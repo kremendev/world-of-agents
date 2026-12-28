@@ -162,7 +162,8 @@ export function allowlist(p, home = homedir(), project = process.env.CLAUDE_PROJ
     }));
   }
   out.changed_file = changedFile(p, project);
-  if (p.hook_event_name === 'SubagentStop') out.project = projectOf(project)?.key;
+  if (p.hook_event_name === 'SubagentStop' || p.hook_event_name === 'Stop')
+    out.project = projectOf(project)?.key;
   return withoutUndefined(out);
 }
 

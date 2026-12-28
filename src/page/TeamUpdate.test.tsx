@@ -48,7 +48,7 @@ function teamView(): TeamView {
       'top-ten': BEFORE,
     },
     usage: { 'top-ten': [{ project: PROJECT.key, name: PROJECT.name, specialists: [specialists[0]!.name] }] },
-    notes: { designer: [], frontend: [], backend: [], reviewer: [] },
+    notes: { lead: [], designer: [], frontend: [], backend: [], reviewer: [] },
     proposals: [],
     review: [],
     others: [],
@@ -102,7 +102,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 const click = (el: HTMLElement) => act(async () => void fireEvent.click(el));
 async function openSkill(name: RegExp) {
-  render(<TeamPage session="ok" onBack={() => {}} />);
+  render(<TeamPage session="ok" onBack={() => {}} onReplay={() => {}} />);
   await act(async () => {});
   await click(screen.getByRole('tab', { name: /Library/ }));
   await click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('button', { name }));

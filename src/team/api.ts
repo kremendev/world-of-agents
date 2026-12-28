@@ -1,5 +1,7 @@
 // The team editor's calls to the hall (v3.4c): the key for a session, the team, one change. Same origin only: the session
 // cookie is HttpOnly and SameSite=Strict, so the browser sends it and no script ever sees it. Every answer is checked.
+import type * as z from 'zod';
+import { runAnswerSchema, type RunAsk } from './runs';
 import {
   skillAnswerSchema,
   teamErrorSchema,
@@ -86,6 +88,32 @@ export async function askSkill(ask: SkillAsk): Promise<SkillReply> {
       why: 'refused',
       message: error.success ? error.data.error : `The hall answered ${res.status}.`,
     };
+  } catch {
+    return { ok: false, why: 'offline' };
+  }
+}
+
+/** v5.1: what POST /api/team/runs said: the lists, one run, or why not. */
+export type RunsReply =
+  { ok: true; answer: z.infer<typeof runAnswerSchema> } | Exclude<TeamAnswer, { ok: true }>;
+
+export async function askRuns(ask: RunAsk): Promise<RunsReply> {
+  try {
+    const res = await fetch('/api/team/runs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(ask),
+      credentials: 'same-origin',
+    });
+    if (res.status === 401) return { ok: false, why: 'signed-out' };
+    const json: unknown = await res.json().catch(() => null);
+    if (res.status === 200) {
+      const answer = runAnswerSchema.safeParse(json);
+      if (answer.success) return { ok: true, answer: answer.data };
+    }
+    const error = teamErrorSchema.safeParse(json);
+    const message = error.success ? error.data.error : `The hall answered ${res.status}.`;
+    return { ok: false, why: 'refused', message };
   } catch {
     return { ok: false, why: 'offline' };
   }

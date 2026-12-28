@@ -649,6 +649,53 @@ describe('status line', () => {
     expect(app.status()).toBe('Demo · the hall keeps watching Claude Code');
   });
 
+  it('replays a saved run in the demo place (v5.1): its own label, no task input, then back to live', async () => {
+    const run = { version: 1, id: 'aaaaaaaaaaaaaaaa', savedAt: 5, events: [...start, say('All done')] };
+    const row = { id: run.id, title: RUN_TEXT, done: 0, total: 1, savedAt: 5 };
+    const team = {
+      project: { key: 'shop-0123456789', name: 'shop', folder: '/shop' },
+      team: null,
+      shared: null,
+      library: [],
+      texts: {},
+      usage: {},
+      notes: { lead: [], designer: [], frontend: [], backend: [], reviewer: [] },
+      proposals: [],
+      review: [],
+      others: [],
+      starter: { specialists: [], skills: [] },
+      install: ['a', 'b', 'c'],
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: { body?: string }) => {
+        if (url === '/api/health') return Response.json({ ok: true, version: HALL_VERSION });
+        if (url === '/api/team') return Response.json(team);
+        return Response.json(init?.body?.includes('read') ? { run } : { now: [], saved: [row] });
+      }),
+    );
+    const { container } = render(<App teamSession={Promise.resolve('ok')} />);
+    for (let i = 0; i < 5; i += 1) await settle();
+    act(() => FakeEventSource.latest.replayed());
+    fireEvent.click(screen.getByRole('tab', { name: 'Runs' }));
+    for (let i = 0; i < 5; i += 1) await settle();
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${RUN_TEXT}`) }));
+    for (let i = 0; i < 5; i += 1) await settle();
+    fireEvent.click(button('Replay in the keep'));
+    await settle();
+    act(() => vi.advanceTimersByTime(50));
+    const line = () => container.querySelector('.status-line')?.textContent;
+    expect(line()).toBe('Replay · a run you saved, its waits cut short');
+    expect(container.querySelector('.run-task')).toHaveTextContent(`Run: ${RUN_TEXT}`);
+    expect(container.querySelector('.board-title')).toHaveTextContent('Server');
+    expect(screen.queryByRole('textbox')).toBeNull();
+    fireEvent.click(button('Back to live'));
+    expect(line()).toBe(LIVE_NOTE);
+    fireEvent.click(button('Play demo'));
+    await settle();
+    expect(line()).toBe('Demo · the hall keeps watching Claude Code');
+  });
+
   it('in the hosted demo says it calls no AI, and links to the README', () => {
     vi.stubEnv('VITE_LIVE', 'false');
     vi.stubGlobal('fetch', vi.fn());

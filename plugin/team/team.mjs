@@ -649,10 +649,13 @@ export function readTeam(home = homedir()) {
  * for Dima's approval, and one generated skill per guild lead with notes, `notes-<agent>`, which that guild lead's agent
  * file preloads (`skills: "woa-team:notes-<agent>"`). A note is a fact one line long; its text is checked again here.
  */
-export const NOTE_AGENTS = Object.freeze(['designer', 'frontend', 'backend', 'reviewer']);
-export const NOTE_SKILL_IDS = Object.freeze(NOTE_AGENTS.map((agent) => `notes-${agent}`));
+const NOTE_SKILL_AGENTS = Object.freeze(['designer', 'frontend', 'backend', 'reviewer']);
+/** v5.1: the Lead has notes too. As the main thread it preloads no skill, so hooks/lead-notes.mjs hands it its own. */
+export const NOTE_AGENTS = Object.freeze(['lead', ...NOTE_SKILL_AGENTS]);
+export const NOTE_SKILL_IDS = Object.freeze(NOTE_SKILL_AGENTS.map((agent) => `notes-${agent}`));
 /** Each guild lead's name, as the pane and the notes skill say it. */
 export const NOTE_AGENT_NAMES = Object.freeze({
+  lead: 'Lead/PM',
   designer: 'Designer',
   frontend: 'Frontend dev',
   backend: 'Backend dev',
@@ -675,13 +678,13 @@ export function noteProblem(text) {
 
 /** No notes yet: each guild lead's list, empty. */
 export const emptyNotes = () => ({
-  version: 1,
+  version: 2,
   notes: Object.fromEntries(NOTE_AGENTS.map((agent) => [agent, []])),
 });
 
 /** Why `notes` isn't notes.json as this module writes it, or null. Strict, like problem(). */
 export function notesProblem(notes) {
-  if (!isObject(notes) || !keysAre(notes, ['version', 'notes']) || notes.version !== 1) return 'not notes';
+  if (!isObject(notes) || !keysAre(notes, ['version', 'notes']) || notes.version !== 2) return 'not notes';
   if (!isObject(notes.notes) || !keysAre(notes.notes, NOTE_AGENTS)) return 'the guild leads';
   for (const agent of NOTE_AGENTS) {
     const list = notes.notes[agent];
@@ -702,11 +705,18 @@ export function notesProblem(notes) {
   return null;
 }
 
+/** Version 1 (v3.7 to v5.0) had no Lead: read as version 2 with none for it. Anything else goes through as it is. */
+function upgradeNotes(notes) {
+  if (!isObject(notes) || notes.version !== 1 || !isObject(notes.notes) || 'lead' in notes.notes)
+    return notes;
+  return { ...notes, version: 2, notes: { lead: [], ...notes.notes } };
+}
+
 /** The notes in `dir`: none yet when the file is missing; a throw when it is there but isn't as this module wrote it. */
 export function readNotes(dir) {
   const file = inside(dir, 'notes.json');
   if (!existsSync(file)) return emptyNotes();
-  const notes = JSON.parse(readFileSync(file, 'utf8'));
+  const notes = upgradeNotes(JSON.parse(readFileSync(file, 'utf8')));
   const why = notesProblem(notes);
   if (why) throw new Error(`notes.json: ${why}`);
   return notes;
@@ -727,6 +737,12 @@ export function buildNotesSkill(agent, list) {
   ].join('\n');
 }
 
+/** v5.1: the Lead's notes as hooks/lead-notes.mjs hands them over, or null for none: the same header and lines. */
+export function leadNotes(notes) {
+  const list = notes.notes.lead;
+  return list.length === 0 ? null : [NOTE_HEADER, '', ...list.map((n) => `- ${n.text}`)].join('\n');
+}
+
 /**
  * Writes notes.json into `dir`, and each guild lead's notes skill: written when it has notes, removed when it has none.
  * Throws, writing nothing, when the notes don't pass, or when a team skill holds one of the notes skills' ids.
@@ -743,7 +759,7 @@ export function writeNotesSkills(dir, notes, team) {
   if (team.skills.some((s) => NOTE_SKILL_IDS.includes(s.id)))
     throw new Error('a team skill holds a notes skill id');
   mkdirSync(inside(dir, 'skills'), { recursive: true });
-  for (const agent of NOTE_AGENTS) {
+  for (const agent of NOTE_SKILL_AGENTS) {
     const folder = inside(dir, 'skills', `notes-${agent}`);
     if (notes.notes[agent].length === 0) {
       rmSync(folder, { recursive: true, force: true });

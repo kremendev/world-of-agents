@@ -47,6 +47,8 @@ import { DEFAULT_PORT } from '../plugin/hooks/port.mjs';
 import { createKeys, sessionCookie } from './keys';
 import { INITIAL_MAP, mapHook, proposalIn, type MapState } from './map';
 import type { Page } from './page';
+import { deleteRun, deleteRuns, listRuns, readRun, saveRun } from './runs';
+import { rowOf, runAskSchema, type RunAsk } from '../src/team/runs';
 import { checkSkillFile, type SkillCheck } from './skill-check';
 
 /** A change as the hall applies it (v3.10): team.mjs's, or the one-time gift of a project's own team. */
@@ -76,6 +78,8 @@ export const MAX_SKILL_BODY = 1024 * 1024;
 export const MAX_CHECKS = 10;
 /** `POST /api/stop`'s body, `{"version": "3.5.1"}`: a few dozen bytes (v3.5b). */
 export const MAX_STOP_BODY = 256;
+/** v5.1: POST /api/team/runs: an action and an id. */
+export const MAX_RUNS_BODY = 256;
 /** How many past events a page gets when it connects. */
 export const REPLAY = 500;
 /**
@@ -236,6 +240,25 @@ export function createHall({
   // KEPT_SESSIONS - 1 of them, beside the one it follows. In memory only, gone when the hall stops.
   const kept = new Map<string, { map: MapState; replay: OfficeEvent[] }>();
 
+  // v5.1: which project each run held in memory belongs to, and its id for the Team page. A run's project is known from
+  // its first agent's stop, the one hook that names it (send.mjs), so a run can be saved from then on.
+  const projects = new Map<string, { project: string; id: string }>();
+  function claim(input: HookInput): void {
+    const { session_id: session, project } = input;
+    if (!session || !project) return;
+    if (session !== map.session && !kept.has(session)) return;
+    if (projects.get(session)?.project !== project) {
+      projects.set(session, { project, id: randomBytes(12).toString('base64url') });
+    }
+    for (const old of projects.keys()) if (old !== map.session && !kept.has(old)) projects.delete(old);
+  }
+  /** The runs in memory that are this project's, the one the hall follows first. */
+  const heldRuns = (key: string) =>
+    [...projects].flatMap(([session, { project, id }]) => {
+      const run = session === map.session ? replay : kept.get(session)?.replay;
+      return project === key && run ? [{ id, run, followed: session === map.session }] : [];
+    });
+
   /** `events` added to a run as a page sees them: a reset starts it again, and it keeps the newest REPLAY. */
   const grow = (run: readonly OfficeEvent[], events: readonly OfficeEvent[]): OfficeEvent[] =>
     events.reduce<OfficeEvent[]>((r, e) => (e.type === 'reset' ? [e] : [...r, e].slice(-REPLAY)), [...run]);
@@ -357,6 +380,7 @@ export function createHall({
     const input = hookInputSchema.safeParse(json);
     if (!input.success) return reply(res, 400);
     heard(input.data, Date.now());
+    claim(input.data);
     propose(input.data, Date.now());
     lastActive = now();
     reply(res, 204); // no body: send.mjs throws any reply away, and there must be nothing to steer Claude Code
@@ -674,6 +698,48 @@ export function createHall({
     return { action: 'change-skill', id, name, description, text: held.check.text, source: held.source };
   }
 
+  /**
+   * Saved runs (v5.1): list, read, save, delete, from the page with a live session, with the team editor's controls. The
+   * project is the session's. What is saved is the hall's own copy of a run it holds, by id, only on Dima's press.
+   */
+  async function runsPost(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    if (!fromPage(req)) return reply(res, 403);
+    const folder = keys.projectOf(req.headers.cookie);
+    if (folder === null) return reply(res, 401);
+    const json = await jsonBody(req, res, MAX_RUNS_BODY);
+    if (json === undefined) return;
+    const ask = runAskSchema.safeParse(json);
+    if (!ask.success) return reply(res, 400);
+    const project = projectOf(folder);
+    if (!project) return reply(res, 409, NOT_A_PROJECT);
+    try {
+      reply(res, 200, runsAnswer(project.key, ask.data));
+    } catch (error) {
+      // runs.ts's own words; a file system's error can hold a path, so it gets ours.
+      const own =
+        !(error instanceof Error) || 'code' in error || error.name !== 'Error' ? null : error.message;
+      reply(res, 409, { error: own ?? "The saved runs couldn't be read or written." });
+    }
+  }
+
+  function runsAnswer(key: string, ask: RunAsk): unknown {
+    if (ask.action === 'read') {
+      const run = readRun(teamHome, key, ask.id);
+      if (!run) throw new Error('No such run.');
+      return { run };
+    }
+    if (ask.action === 'save') {
+      const held = heldRuns(key).find((r) => r.id === ask.id);
+      if (!held)
+        throw new Error('That run is gone: the hall keeps the last three in memory, until it stops.');
+      saveRun(teamHome, key, held.id, held.run, now());
+    }
+    if (ask.action === 'delete') deleteRun(teamHome, key, ask.id);
+    if (ask.action === 'delete-all') deleteRuns(teamHome, key);
+    const held = heldRuns(key).sort((a, b) => Number(b.followed) - Number(a.followed));
+    return { now: held.map((r) => rowOf(r.id, r.run, null)), saved: listRuns(teamHome, key) };
+  }
+
   function applyToTeam(folder: string, change: TeamChange): { status: number; body: unknown } {
     const project = projectOf(folder);
     if (!project) return { status: 409, body: NOT_A_PROJECT };
@@ -753,6 +819,7 @@ export function createHall({
     if (path === '/api/stop') return method === 'POST' ? stopPost(req, res) : reply(res, 405);
     if (path === '/api/session') return method === 'POST' ? sessionPost(req, res) : reply(res, 405);
     if (path === '/api/team/skill') return method === 'POST' ? skillPost(req, res) : reply(res, 405);
+    if (path === '/api/team/runs') return method === 'POST' ? runsPost(req, res) : reply(res, 405);
     if (path === '/api/team') {
       if (method === 'GET') return teamGet(req, res);
       return method === 'POST' ? teamPost(req, res) : reply(res, 405);

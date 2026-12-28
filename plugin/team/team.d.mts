@@ -76,16 +76,16 @@ export function readChanges(dir: string): LogEntry[];
 export function logChange(dir: string, entry: LogEntry): void;
 
 // v3.7: the guild leads' notes.
-export type NoteAgent = 'designer' | 'frontend' | 'backend' | 'reviewer';
+export type NoteAgent = 'lead' | 'designer' | 'frontend' | 'backend' | 'reviewer';
 export type Note = { id: string; text: string; proposedAt: number; approvedAt: number };
-export type Notes = { version: 1; notes: Record<NoteAgent, Note[]> };
+export type Notes = { version: 2; notes: Record<NoteAgent, Note[]> };
 export type NoteChange =
   | { action: 'note-approve' | 'note-reject'; id: string }
   | { action: 'note-delete'; agent: NoteAgent; id: string };
 export type NoteEntry = {
   at: number;
   what: 'note-approved' | 'note-rejected' | 'note-deleted' | 'note-kept' | 'note-dropped';
-  agent: 'Designer' | 'Frontend dev' | 'Backend dev' | 'Reviewer';
+  agent: 'Lead/PM' | 'Designer' | 'Frontend dev' | 'Backend dev' | 'Reviewer';
 };
 export const NOTE_AGENTS: readonly NoteAgent[];
 export const NOTE_SKILL_IDS: readonly string[];
@@ -94,11 +94,12 @@ export const MAX_NOTES: number;
 export const MAX_NOTE: number;
 export function noteProblem(text: unknown): string | null;
 export function emptyNotes(): Notes;
+export function leadNotes(notes: Notes): string | null;
 export function notesProblem(notes: unknown): string | null;
 export function readNotes(dir: string): Notes;
 export function buildNotesSkill(agent: NoteAgent, list: readonly Note[]): string;
-export function writeNotes(dir: string, notes: Notes, team: Team): void;
-export function writeNotesSkills(dir: string, notes: Notes, team: Team): void;
+export function writeNotes(dir: string, notes: Notes, team: Pick<Team, 'skills'>): void;
+export function writeNotesSkills(dir: string, notes: Notes, team: Pick<Team, 'skills'>): void;
 export function applyNoteChange(
   notes: Notes,
   change: NoteChange,

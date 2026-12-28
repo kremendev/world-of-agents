@@ -406,14 +406,15 @@ describe('a stop the quality gate covers (v3.3)', () => {
 
 // v3.9: a stop names its project by key, so a note a guild lead proposes can be kept in that project's notes.
 describe("a stop's project (v3.9)", () => {
-  it('only on a stop, as the key: the folder name and a hash, never the path', () => {
+  it('only on a stop (v5.1: the Lead one too), as the key: the folder name and a hash, never the path', () => {
     const folder = mkdtempSync(join(tmpdir(), 'woa-send-project-'));
     try {
       const stop = allowlist({ hook_event_name: 'SubagentStop', agent_id: 'a1' }, HOME, folder);
       expect(stop.project).toMatch(/^woa-send-project-[a-z0-9]+-[0-9a-f]{10}$/);
       expect(JSON.stringify(stop)).not.toContain(folder.slice(3));
-      for (const event of ['SessionStart', 'PreToolUse', 'Stop', 'UserPromptSubmit'])
+      for (const event of ['SessionStart', 'PreToolUse', 'PostToolUse', 'UserPromptSubmit'])
         expect(allowlist({ hook_event_name: event }, HOME, folder).project, event).toBeUndefined();
+      expect(allowlist({ hook_event_name: 'Stop' }, HOME, folder).project).toBe(stop.project);
       // No project, or not a folder: nothing.
       expect(allowlist({ hook_event_name: 'SubagentStop' }, HOME, undefined).project).toBeUndefined();
       expect(

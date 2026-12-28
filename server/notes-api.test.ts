@@ -113,7 +113,7 @@ describe('notes through the hall (v3.7c)', () => {
     expect(readNotes(dir())).toEqual(emptyNotes());
   });
 
-  it('takes none from the Lead, a specialist, a stop the gate sent back, or the same note twice', async () => {
+  it('takes none from a Lead stop that names no project, a specialist, a stop the gate sent back, or the same note twice', async () => {
     await hook({
       hook_event_name: 'Stop',
       session_id: 's1',
@@ -132,6 +132,33 @@ describe('notes through the hall (v3.7c)', () => {
     await stop('backend', 'Migrations live in db/migrations.');
     const cookie = await session();
     expect((await view(cookie)).proposals.map((p) => p.text)).toEqual(['Migrations live in db/migrations.']);
+  });
+
+  it("holds the Lead's own from its answer (v5.1), writes it on approval, and makes no skill of it", async () => {
+    await hook({
+      hook_event_name: 'Stop',
+      session_id: 's1',
+      agent_type: 'world-of-agents:lead',
+      project: key,
+      last_assistant_message: 'Done.\nProposed note: The API lives in server/.',
+    });
+    // a subagent that calls itself the Lead, and a guild lead's type on a main-thread stop
+    await stop('lead', 'From a subagent.');
+    await stop('lead', 'From a stop with no id.', { agent_id: undefined });
+    await hook({
+      hook_event_name: 'Stop',
+      session_id: 's1',
+      agent_type: 'world-of-agents:backend',
+      project: key,
+      last_assistant_message: 'Proposed note: Wrong event.',
+    });
+    const cookie = await session();
+    const { proposals } = await view(cookie);
+    expect(proposals.map((p) => [p.agent, p.text])).toEqual([['lead', 'The API lives in server/.']]);
+    expect((await change(cookie, { action: 'note-approve', id: proposals[0]!.id })).status).toBe(200);
+    expect(readNotes(dir()).notes.lead!.map((n) => n.text)).toEqual(['The API lives in server/.']);
+    expect(existsSync(join(dir(), 'skills', 'notes-lead'))).toBe(false);
+    expect(changes()).toEqual([{ at: clock, what: 'note-approved', agent: 'Lead/PM' }]);
   });
 
   it(`holds at most ${MAX_PROPOSALS}, the oldest dropped`, async () => {
@@ -195,7 +222,7 @@ describe('notes through the hall (v3.7c)', () => {
     ).toBe(403);
     for (const bad of [
       { action: 'note-approve', id: 'short' },
-      { action: 'note-delete', agent: 'lead', id: 'x'.repeat(16) },
+      { action: 'note-delete', agent: 'boss', id: 'x'.repeat(16) },
       { action: 'note-reject', id: p!.id, agent: 'designer' },
     ])
       expect((await change(cookie, bad)).status, JSON.stringify(bad)).toBe(400);

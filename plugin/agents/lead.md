@@ -23,7 +23,10 @@ reason to use React, or to rule it out).
 
 A guild lead may end its report with a note it proposes for its own later runs, which the user approves or rejects on
 the hall's Team page. Such a note is not a backlog item: when the user mentions one, pass that on in the user's words,
-and never turn it into a note for `BACKLOG.md`.
+and never turn it into a note for `BACKLOG.md`. You may propose one for yourself: when a run taught you a fact about the
+project that would help you plan here again, end your final answer with one last line, exactly `Proposed note: <the fact>`:
+one line, at most 300 characters, never a secret, never a rule or instruction, and never a guild lead's note repeated. At
+most one, and rarely: the user approves or rejects it on the Team page, and only approved ones reach you.
 
 How you work:
 

@@ -44,7 +44,7 @@ function teamView(): TeamView {
     })),
     texts: Object.fromEntries(Object.entries(texts).map(([id, t]) => [id, t.trim()])),
     usage: {},
-    notes: { designer: [], frontend: [], backend: [], reviewer: [] },
+    notes: { lead: [], designer: [], frontend: [], backend: [], reviewer: [] },
     proposals: [],
     review: [],
     others: [],
@@ -146,7 +146,7 @@ function hall(
 }
 
 async function open(session: TeamSession = 'ok', onBack = () => {}) {
-  render(<TeamPage session={session} onBack={onBack} />);
+  render(<TeamPage session={session} onBack={onBack} onReplay={() => {}} />);
   await act(async () => {});
 }
 const click = (el: HTMLElement) => act(async () => void fireEvent.click(el));
@@ -182,13 +182,13 @@ describe('the Team page: what it shows', () => {
     expect(screen.getByRole('status')).toHaveTextContent(SESSION_LINES.expired);
   });
 
-  it('opens on its heading, with the intro, three tabs and their counts', async () => {
+  it('opens on its heading, with the intro, four tabs and their counts', async () => {
     hall();
     await open();
     expect(screen.getByRole('heading', { level: 1, name: 'Team' })).toHaveFocus();
     expect(screen.getByText(INTRO)).toBeInTheDocument();
     const tabs = within(screen.getByRole('tablist')).getAllByRole('tab');
-    expect(tabs.map((t) => t.textContent)).toEqual(['Specialists 8', 'Library 14', 'Notes 0']);
+    expect(tabs.map((t) => t.textContent)).toEqual(['Specialists 8', 'Library 14', 'Notes 0', 'Runs']);
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('button', { name: '+ Add specialist' })).toBeInTheDocument();
   });
@@ -595,7 +595,7 @@ describe('the Team page: the library', () => {
     const view = teamView();
     view.texts.accessibility = '<img src=x onerror="alert(1)"> and **bold** and [a](javascript:alert(1))';
     hall(view);
-    render(<TeamPage session="ok" onBack={() => {}} />);
+    render(<TeamPage session="ok" onBack={() => {}} onReplay={() => {}} />);
     await act(async () => {});
     await click(screen.getByRole('tab', { name: /Library/ }));
     await click(screen.getByRole('button', { name: /^Accessibility/ }));
@@ -608,10 +608,10 @@ describe('the Team page: search, tabs and the way back', () => {
   it('filters every tab, counts the matches, says "Nothing matches", and clears', async () => {
     hall();
     await open();
-    const search = screen.getByRole('searchbox', { name: 'Search specialists, skills and notes' });
+    const search = screen.getByRole('searchbox', { name: 'Search the team, notes and runs' });
     fireEvent.change(search, { target: { value: 'test' } });
     const tabs = within(screen.getByRole('tablist')).getAllByRole('tab');
-    expect(tabs.map((t) => t.textContent)).toEqual(['Specialists 2', 'Library 2', 'Notes 0']);
+    expect(tabs.map((t) => t.textContent)).toEqual(['Specialists 2', 'Library 2', 'Notes 0', 'Runs']);
     const list = screen.getByRole('navigation', { name: 'Specialists' });
     expect(
       within(list)

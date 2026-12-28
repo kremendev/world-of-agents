@@ -49,6 +49,18 @@ describe("the HUD's top bar (4d.2)", () => {
     expect(screen.getByText('Demo')).toBeInTheDocument();
   });
 
+  it('takes no task while a saved run replays (v5.1), wide or on a phone', () => {
+    const replaying = { ...controls(), onSend: undefined };
+    const { unmount } = bar({ office: INITIAL_OFFICE, demo: replaying });
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeEnabled();
+    unmount();
+    const undo = stubLayout(390, 800);
+    bar({ office: INITIAL_OFFICE, demo: replaying });
+    expect(screen.queryByRole('button', { name: 'New task' })).toBeNull();
+    undo();
+  });
+
   it('says the run on one line: its task and how many tasks are done, the whole line in its title', () => {
     bar();
     const line = screen.getByText('Run: Create a dashboard · Tasks done: 1 of 3');

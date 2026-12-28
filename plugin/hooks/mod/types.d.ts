@@ -88,7 +88,7 @@ export type PaneChange =
       at: number;
       /** v3.7: a guild lead's note, named by its guild lead only, never its text. v3.9: a shared note kept or dropped. */
       what: 'note-approved' | 'note-rejected' | 'note-deleted' | 'note-kept' | 'note-dropped';
-      agent: 'Designer' | 'Frontend dev' | 'Backend dev' | 'Reviewer';
+      agent: 'Lead/PM' | 'Designer' | 'Frontend dev' | 'Backend dev' | 'Reviewer';
     }
   /** v3.9: the project given its own team, or an empty team filled from the starter team or another project. */
   | { at: number; what: 'team-given'; from: 'shared' | 'empty' }

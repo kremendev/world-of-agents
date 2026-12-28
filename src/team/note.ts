@@ -2,8 +2,8 @@
 // exactly `Proposed note: <text>`. The hall keeps the text in memory until Dima approves or rejects it; nothing of it is
 // written before. It is agent text: untrusted, capped, and shown only as text.
 
-/** The four guild leads: the only agents whose reports can propose a note (A, Dima, 15 Nov). */
-export const NOTE_AGENTS = ['designer', 'frontend', 'backend', 'reviewer'] as const;
+/** The guild leads (A, Dima, 15 Nov) and from v5.1 the Lead: the only agents whose reports can propose a note. */
+export const NOTE_AGENTS = ['lead', 'designer', 'frontend', 'backend', 'reviewer'] as const;
 export type NoteAgent = (typeof NOTE_AGENTS)[number];
 
 /** A note's text: one line, at most this many characters. */

@@ -12,6 +12,17 @@
             "async": true
           }
         ]
+      },
+      {
+        "matcher": "startup|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/lead-notes.mjs"],
+            "timeout": 5
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
