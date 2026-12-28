@@ -100,6 +100,11 @@ function specialistHook(
 ): Step {
   const id = input.agent_id;
   if (!id || !state.session || input.session_id !== state.session) return nothing(state);
+  const file = changed(input, who.lead, at, who.name);
+  if (file.length > 0) {
+    // the hooks of one run can land in any order: a change counts, whether its start or its stop has been seen or not
+    return { state, events: file };
+  }
   const seen = state.specialists[id];
   if (seen?.stopped) return nothing(state);
   const stopping = input.hook_event_name === 'SubagentStop';
@@ -111,6 +116,12 @@ function specialistHook(
     state: { ...state, specialists },
     events: [{ type: 'specialist', lead: who.lead, name: who.name, working: !stopping, at }],
   };
+}
+
+/** v5.1: the file an Edit or Write that has run changed, as an event; none for any other hook. */
+function changed(input: HookInput, agent: AgentId, at: number, specialist?: string): OfficeEvent[] {
+  if (input.hook_event_name !== 'PostToolUse' || !input.changed_file) return [];
+  return [{ type: 'file', agent, ...(specialist ? { specialist } : {}), path: input.changed_file, at }];
 }
 
 /** `world-of-agents:<name>` to one of our five ids. Anything else (built-in agents, other plugins) is not ours. */
@@ -195,6 +206,7 @@ function dispatch(state: MapState, input: HookInput, agent: AgentId, at: number)
         at,
       );
     case 'PostToolUse':
+      if (input.changed_file) return { state, events: changed(input, agent, at) };
       return byLead ? agentReturned(state, input, at) : nothing(state);
     case 'Stop':
       return byLead ? turnEnded(state, input, at) : nothing(state);

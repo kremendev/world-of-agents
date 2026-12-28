@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { filePath } from '../src/events/schema';
 import { PROJECT_KEY } from '../src/team/schema';
 
 /**
@@ -44,6 +45,8 @@ export const hookInputSchema = z.object({
     )
     .max(20)
     .optional(),
+  /** v5.1: the project file an Edit or Write changed, as its path inside the project (send.mjs's changedFile()). */
+  changed_file: filePath.optional(),
   /** v3.9: a stop's project, by key (team.mjs's projectOf()): where a note it proposes belongs. */
   project: z.string().max(40).regex(PROJECT_KEY).optional(),
   /** v3.3: the quality gate's verdict on a SubagentStop that gate.mjs forwards; send.mjs never sends it. */

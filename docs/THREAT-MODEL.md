@@ -25,20 +25,21 @@ who might attack it, what stops them, and what doesn't.
 
 ## The doors
 
-| Door                                 | What stops the attack                                                                                       | What is left                                                                |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Agent to your files and shell        | Claude Code's prompts; least-privilege tools; the guard, which only denies and fails closed                 | `npm test` and `npm run check` run what the project holds, unasked          |
-| Agent to the team's folder           | The guard on Edit, Write and shell commands that name it, by path and by where it lands; the setup's denies | A shell command that builds the path without naming it, once you approve it |
-| Agent text to the page and pane      | Plain text only, no HTML, no links, flags from event types and never from words, a strict page policy       | An agent can still write something false in plain words                     |
-| `/api/hook`, `ledger`, `key`, `stop` | A random token per hall, no Origin, the Host check, strict schemas and size caps                            | Anything that can read the token file is you                                |
-| The hall's port                      | A handshake proves the hall before anything is posted to it                                                 | A program that takes the port first keeps the hall from starting            |
-| `/api/events`                        | No CORS header, the Host check, and from 5.0 no other site's page at all                                    | Any program on the PC can read the events, as it could always               |
-| The Team page                        | A one-time key for 60 seconds, an HttpOnly SameSite cookie bound to one project, the exact Origin           | The link is briefly visible in the browser's command line                   |
-| A skill from GitHub                  | One fixed host, no redirect, a size cap, the whole text shown with its flags, saved exactly as shown        | You approve instructions someone else wrote. Read them                      |
-| A cloned repository                  | Teams live outside the project; the setup never overwrites settings of its own accord                       | Its npm scripts, once you let them run                                      |
-| Flint                                | Off by default, its own key, never sent; one visible line; you press a button, then Enter                   | A misheard task. Read it                                                    |
-| Notifications                        | Our words and the roster's names only, never agent text                                                     | None known                                                                  |
-| `~/.world-of-agents/port`            | Digits from 1024 to 65535 only, always 127.0.0.1; the guard keeps agents out of the folder                  | None known                                                                  |
+| Door                                 | What stops the attack                                                                                           | What is left                                                                |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Agent to your files and shell        | Claude Code's prompts; least-privilege tools; the guard, which only denies and fails closed                     | `npm test` and `npm run check` run what the project holds, unasked          |
+| Agent to the team's folder           | The guard on Edit, Write and shell commands that name it, by path and by where it lands; the setup's denies     | A shell command that builds the path without naming it, once you approve it |
+| Agent text to the page and pane      | Plain text only, no HTML, no links, flags from event types and never from words, a strict page policy           | An agent can still write something false in plain words                     |
+| `/api/hook`, `ledger`, `key`, `stop` | A random token per hall, no Origin, the Host check, strict schemas and size caps                                | Anything that can read the token file is you                                |
+| The hall's port                      | A handshake proves the hall before anything is posted to it                                                     | A program that takes the port first keeps the hall from starting            |
+| `/api/events`                        | No CORS header, the Host check, and from 5.0 no other site's page at all                                        | Any program on the PC can read the events, as it could always               |
+| The Team page                        | A one-time key for 60 seconds, an HttpOnly SameSite cookie bound to one project, the exact Origin               | The link is briefly visible in the browser's command line                   |
+| A skill from GitHub                  | One fixed host, no redirect, a size cap, the whole text shown with its flags, saved exactly as shown            | You approve instructions someone else wrote. Read them                      |
+| A cloned repository                  | Teams live outside the project; the setup never overwrites settings of its own accord                           | Its npm scripts, once you let them run                                      |
+| Flint                                | Off by default, its own key, never sent; one visible line; you press a button, then Enter                       | A misheard task. Read it                                                    |
+| The files an agent changed (5.1)     | A path inside the project only, checked in the hook, the hall and the page; no `.env` file, no hidden character | What a shell command changed isn't listed: read the diff                    |
+| Notifications                        | Our words and the roster's names only, never agent text                                                         | None known                                                                  |
+| `~/.world-of-agents/port`            | Digits from 1024 to 65535 only, always 127.0.0.1; the guard keeps agents out of the folder                      | None known                                                                  |
 
 ## The attack, 24 Dec 2026
 

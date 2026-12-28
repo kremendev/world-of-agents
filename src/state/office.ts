@@ -15,6 +15,9 @@ export type LogEntry =
   /** v3.7: a guild lead proposed a note. */
   | { kind: 'note'; agent: AgentId; at: number };
 
+/** v5.1: a file one agent, or a specialist for its guild lead, changed, and how many edits it took. */
+export type ChangedFile = { path: string; agent: AgentId; specialist?: string; edits: number };
+
 export type OfficeState = {
   agents: Readonly<Record<AgentId, AgentStatus>>;
   /** In the order they were first announced, which is the order the dashboard shows them in. */
@@ -33,6 +36,8 @@ export type OfficeState = {
   awaitingPrompt: boolean;
   /** v3.4: each guild lead's specialists at work now, by their slug, in the order they started. */
   specialists: Readonly<Record<GuildLead, readonly string[]>>;
+  /** v5.1: the files changed, in the order they were first, at most MAX_FILES entries. */
+  files: readonly ChangedFile[];
 };
 
 /** Keeps a long run from growing the message list without limit. The oldest messages go first. */
@@ -43,6 +48,9 @@ export const MAX_LOG = 200;
 
 /** A run can announce at most this many tasks; later new ones are ignored. Updates to known tasks still apply. */
 export const MAX_TASKS = 20;
+
+/** v5.1: past this many a new file is not listed; the board says so. */
+export const MAX_FILES = 200;
 
 const IDLE: AgentStatus = { state: 'idle' };
 
@@ -56,6 +64,7 @@ export const INITIAL_OFFICE: OfficeState = {
   sessionEnded: false,
   awaitingPrompt: false,
   specialists: { designer: [], frontend: [], backend: [], reviewer: [] },
+  files: [],
 };
 
 /** The task's times after one more status: work that starts again (a failed run) keeps its first start. */
@@ -121,6 +130,16 @@ export function officeReducer(state: OfficeState, event: OfficeEvent): OfficeSta
           : [...was, event.name].slice(-8)
         : was.filter((name) => name !== event.name);
       return now === was ? state : { ...state, specialists: { ...state.specialists, [event.lead]: now } };
+    }
+    case 'file': {
+      const { path, agent, specialist } = event;
+      const same = (f: ChangedFile) => f.path === path && f.agent === agent && f.specialist === specialist;
+      if (state.files.some(same)) {
+        return { ...state, files: state.files.map((f) => (same(f) ? { ...f, edits: f.edits + 1 } : f)) };
+      }
+      if (state.files.length >= MAX_FILES) return state;
+      const file: ChangedFile = { path, agent, ...(specialist ? { specialist } : {}), edits: 1 };
+      return { ...state, files: [...state.files, file] };
     }
     case 'note':
       return { ...state, log: logged(state, { kind: 'note', agent: event.agent, at: event.at }) };

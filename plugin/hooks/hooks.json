@@ -112,7 +112,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Agent",
+        "matcher": "Agent|Edit|Write",
         "hooks": [
           {
             "type": "command",

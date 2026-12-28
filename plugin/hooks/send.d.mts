@@ -3,6 +3,8 @@
 export type Forwarded = {
   /** v3.9: a stop's project, by key. */
   project?: string;
+  /** v5.1: the project file an Edit or Write changed, as its path inside the project. */
+  changed_file?: string;
   hook_event_name?: string;
   session_id?: string;
   agent_id?: string;
@@ -24,6 +26,8 @@ export type Forwarded = {
 };
 
 export const MAX_REPORT: number;
+export const MAX_PATH: number;
+export function changedFile(p: Record<string, unknown>, project?: string): string | undefined;
 export const GATED: ReadonlySet<string>;
 export function gated(payload: Record<string, unknown>, env: Record<string, string | undefined>): boolean;
 export function homePattern(home: string): RegExp;

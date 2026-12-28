@@ -434,6 +434,11 @@ the HUD's is Dima's approved mockup in docs/v4-build-plan.md. The same rule hold
   (a message to you only at the main thread's `Stop`, `needs-you` only from a permission dialog, `error` only from a
   failure), never from agent text: otherwise a page an agent read could make its message look important. A test pins
   that "IMPORTANT: to you" in an ordinary row stays ordinary. Keep the set to those three.
+- The one path that reaches the hall (v5.1, Dima, 28 Dec): the file an Edit or Write changed, once it has run
+  (`PostToolUse`), inside `CLAUDE_PROJECT_DIR` and relative to it. `changedFile()` in `send.mjs` leaves it out, never
+  cuts or cleans it, when it is outside the project, a `.env`, `.envrc` or `.env.<anything>` at any depth, over 300
+  characters, or holds a hidden character or something key-shaped; `filePath` in `schema.ts` checks it again. Never file
+  contents, never a path from `PreToolUse` or `PermissionRequest`. The page says each time that it isn't the diff.
 - An agent's last message reaches the hall whole up to 20,000 characters (`MAX_REPORT` in `send.mjs`), scrubbed like
   all free text. `hook-input.ts` and the page's schema take exactly that much, and the hall's `MAX_BODY` (256 KB) holds
   the largest post `send.mjs` can make, with every field full of characters JSON escapes to 6 bytes (a test builds it):

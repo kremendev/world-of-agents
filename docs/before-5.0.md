@@ -21,13 +21,16 @@ pane and the badge must say 5.0.0. No agent has to run for most of this.
 
 Each one loosens a security rule you set, or adds a dependency, so none is built. "No" is a fine answer to all of them.
 
-- [ ] **File paths reach the hall** ("files changed, per agent"). Today `send.mjs` forwards no path. Proposal: relative
+Dima's answers, 28 Dec: yes to the first four (saved runs only after asking him). They are 5.1's, on the branch `v5.1`,
+so 5.0.0 stays as he tests it.
+
+- [x] **File paths reach the hall** ("files changed, per agent"). Today `send.mjs` forwards no path. Proposal: relative
       paths inside the project only, never `.env` files, never contents.
-- [ ] **Runs saved on disk** ("past runs" and "replay"). Today activity is in memory only. Proposal: off by default, in
+- [x] **Runs saved on disk** ("past runs" and "replay"). Today activity is in memory only. Proposal: off by default, in
       `~/.world-of-agents`, the last 50, with a delete button. Replay needs the run's events saved, not only its summary.
-- [ ] **A review finding goes in the prompt box.** It would be the first agent text the pane puts there. Proposal: the
+- [x] **A review finding goes in the prompt box.** It would be the first agent text the pane puts there. Proposal: the
       whole text shown first, refused if anything in it is hidden, and you press Enter, as with Flint.
-- [ ] **Approved notes for the Lead**, through a `SessionStart` hook (plan B in [v3.7-plan.md](v3.7-plan.md)). Today only
+- [x] **Approved notes for the Lead**, through a `SessionStart` hook (plan B in [v3.7-plan.md](v3.7-plan.md)). Today only
       the guild leads get notes. The Lead starts everyone, so a planted note there reaches furthest.
 - [ ] **A tray icon.** A browser's app window can't have one: it needs Electron or Tauri, a program of its own to build,
       sign and update. I would skip it: Notify me does the useful part.

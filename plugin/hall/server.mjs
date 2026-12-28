@@ -7356,16 +7356,28 @@ var messageEvent = strictObject({
   at: timestamp
 });
 var GUILD_LEADS = ["designer", "frontend", "backend", "reviewer"];
+var specialistName = string2().max(40).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 var specialistEvent = strictObject({
   type: literal("specialist"),
   lead: _enum(GUILD_LEADS),
-  name: string2().max(40).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  name: specialistName,
   working: boolean2(),
   at: timestamp
 });
 var noteEvent = strictObject({
   type: literal("note"),
   agent: _enum(GUILD_LEADS),
+  at: timestamp
+});
+var filePath = string2().min(1).max(300).refine(
+  (path) => !/[\\\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(path) && !/^[A-Za-z]:/.test(path) && path.split("/").every((part) => part !== "" && !/^\.{1,2}$|^\.env(?:rc)?(?:\.|$)/i.test(part)),
+  "a path inside the project"
+);
+var fileEvent = strictObject({
+  type: literal("file"),
+  agent: agentId,
+  specialist: specialistName.optional(),
+  path: filePath,
   at: timestamp
 });
 var resetEvent = strictObject({
@@ -7394,7 +7406,8 @@ var officeEventSchema = discriminatedUnion("type", [
   sessionEndEvent,
   awaitingPromptEvent,
   specialistEvent,
-  noteEvent
+  noteEvent,
+  fileEvent
 ]);
 var tokenCount = number2().int().min(0).max(Number.MAX_SAFE_INTEGER);
 var ledgerSchema = strictObject({
@@ -14397,6 +14410,8 @@ var hookInputSchema = object({
       agent_type: id.optional()
     })
   ).max(20).optional(),
+  /** v5.1: the project file an Edit or Write changed, as its path inside the project (send.mjs's changedFile()). */
+  changed_file: filePath.optional(),
   /** v3.9: a stop's project, by key (team.mjs's projectOf()): where a note it proposes belongs. */
   project: string2().max(40).regex(PROJECT_KEY2).optional(),
   /** v3.3: the quality gate's verdict on a SubagentStop that gate.mjs forwards; send.mjs never sends it. */
@@ -14475,6 +14490,10 @@ function specialistOf(type) {
 function specialistHook(state, input, who, at) {
   const id2 = input.agent_id;
   if (!id2 || !state.session || input.session_id !== state.session) return nothing(state);
+  const file = changed(input, who.lead, at, who.name);
+  if (file.length > 0) {
+    return { state, events: file };
+  }
   const seen = state.specialists[id2];
   if (seen?.stopped) return nothing(state);
   const stopping = input.hook_event_name === "SubagentStop";
@@ -14485,6 +14504,10 @@ function specialistHook(state, input, who, at) {
     state: { ...state, specialists: specialists2 },
     events: [{ type: "specialist", lead: who.lead, name: who.name, working: !stopping, at }]
   };
+}
+function changed(input, agent, at, specialist) {
+  if (input.hook_event_name !== "PostToolUse" || !input.changed_file) return [];
+  return [{ type: "file", agent, ...specialist ? { specialist } : {}, path: input.changed_file, at }];
 }
 function agentOf(type) {
   const name = type?.startsWith(PREFIX2) ? type.slice(PREFIX2.length) : void 0;
@@ -14545,6 +14568,7 @@ function dispatch(state, input, agent, at) {
         at
       );
     case "PostToolUse":
+      if (input.changed_file) return { state, events: changed(input, agent, at) };
       return byLead ? agentReturned(state, input, at) : nothing(state);
     case "Stop":
       return byLead ? turnEnded(state, input, at) : nothing(state);

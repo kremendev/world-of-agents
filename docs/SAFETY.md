@@ -5,7 +5,7 @@ what the guard denies, what the team pane may do, and the one debug switch.
 
 ## What the hook script sends
 
-The hook script sends the hall a short list of fields: event name, ids, agent type, tool name, task titles, the start of your prompt (120 characters), the agents' last messages (up to 20,000 characters each) and, when an agent stops, the project's key: its folder's name and a short hash, never the path. Those messages are the agents' own words, so they can quote code or a command an agent wrote. Of a tool's input it sends only an agent start's task title and agent type, and it never sends a tool's result, file contents or transcripts. It replaces your home folder and anything shaped like a key before sending. It drops any reply, so the hall can't steer Claude Code.
+The hook script sends the hall a short list of fields: event name, ids, agent type, tool name, task titles, the start of your prompt (120 characters), the agents' last messages (up to 20,000 characters each) and, when an agent stops, the project's key: its folder's name and a short hash, never the path. Those messages are the agents' own words, so they can quote code or a command an agent wrote. Of a tool's input it sends only an agent start's task title and agent type and, from v5.1, which file an Edit or Write changed once it has run: its path inside the project, never a file outside it, never a `.env` or `.envrc` file, never a name with hidden characters or something key-shaped in it, and never what was written. It never sends a tool's result, file contents or transcripts. It replaces your home folder and anything shaped like a key before sending. It drops any reply, so the hall can't steer Claude Code.
 
 ## What it adds to your project and your PC
 

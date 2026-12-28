@@ -15,7 +15,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { projectOf } from '../team/team.mjs';
 import { hallUrl } from './port.mjs';
@@ -113,7 +113,8 @@ function agentMessage(prompt) {
 }
 
 /**
- * The fields the hall needs, and nothing else: never a tool's input or result, file contents, paths or transcripts.
+ * The fields the hall needs, and nothing else: never a tool's input or result, file contents or transcripts, and
+ * from v5.1 one path, the project file an Edit or Write changed (changedFile()).
  * The free text is your prompt's start and the agents' own words, and an agent's last message can quote code or a
  * command it wrote. v3.9: a stop names its project by key, the folder's name and a hash of its path (never the path),
  * so a note a guild lead proposes can be kept in that project's notes. `project` is Claude Code's CLAUDE_PROJECT_DIR.
@@ -160,8 +161,35 @@ export function allowlist(p, home = homedir(), project = process.env.CLAUDE_PROJ
       agent_type: str(obj(t).agent_type, 100),
     }));
   }
+  out.changed_file = changedFile(p, project);
   if (p.hook_event_name === 'SubagentStop') out.project = projectOf(project)?.key;
   return withoutUndefined(out);
+}
+
+/** Longer than any path worth showing. A longer one is left out, never cut: a cut path would name another file. */
+export const MAX_PATH = 300;
+/** Control and format characters (bidi marks, zero-width): a name that holds one could show as another name. */
+const HIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+
+/**
+ * v5.1 (Dima, 28 Dec): the file an Edit or Write that has run changed, as its path inside the project with `/` between
+ * the parts, or undefined, which means nothing goes on. Never a path outside the project, never `.env`, `.envrc` or
+ * `.env.<anything>` at any depth, never one that holds a hidden character or something key-shaped. The path only: never
+ * what was written. It is by name: a junction inside the project that leads out still shows its name inside.
+ */
+export function changedFile(p, project) {
+  if (p.hook_event_name !== 'PostToolUse' || (p.tool_name !== 'Edit' && p.tool_name !== 'Write'))
+    return undefined;
+  const file = obj(p.tool_input).file_path;
+  if (typeof file !== 'string' || !file || typeof project !== 'string' || !isAbsolute(project))
+    return undefined;
+  const inside = relative(resolve(project), resolve(project, file));
+  if (!inside || isAbsolute(inside)) return undefined;
+  const parts = inside.split(sep);
+  if (parts[0] === '..' || parts.some((part) => /^\.env(?:rc)?(?:\.|$)/i.test(part))) return undefined;
+  const path = parts.join('/');
+  if (path.length > MAX_PATH || path.includes('\\') || HIDDEN.test(path)) return undefined;
+  return text(path, MAX_PATH) === path ? path : undefined;
 }
 
 async function readStdin() {

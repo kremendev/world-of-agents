@@ -85,6 +85,11 @@ const messageEvent = z.strictObject({
 /** The guild leads, who start specialists (v3.4). */
 export const GUILD_LEADS = ['designer', 'frontend', 'backend', 'reviewer'] as const;
 
+const specialistName = z
+  .string()
+  .max(40)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+
 /**
  * v3.4: one of the team's specialists (`woa-team:<guild>-<name>`) is at work for its guild lead, or done. `name` is the
  * slug after the guild, from the agent type Claude Code set, never from text; the hall shows it as words.
@@ -92,10 +97,7 @@ export const GUILD_LEADS = ['designer', 'frontend', 'backend', 'reviewer'] as co
 const specialistEvent = z.strictObject({
   type: z.literal('specialist'),
   lead: z.enum(GUILD_LEADS),
-  name: z
-    .string()
-    .max(40)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  name: specialistName,
   working: z.boolean(),
   at: timestamp,
 });
@@ -107,6 +109,31 @@ const specialistEvent = z.strictObject({
 const noteEvent = z.strictObject({
   type: z.literal('note'),
   agent: z.enum(GUILD_LEADS),
+  at: timestamp,
+});
+
+/**
+ * v5.1: a file's path inside the project, `/` between its parts. send.mjs makes it (changedFile()); this holds whatever
+ * comes to the same rules: no root, drive, backslash, `.` or `..` part, `.env` file or hidden character.
+ */
+export const filePath = z
+  .string()
+  .min(1)
+  .max(300)
+  .refine(
+    (path) =>
+      !/[\\\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(path) &&
+      !/^[A-Za-z]:/.test(path) &&
+      path.split('/').every((part) => part !== '' && !/^\.{1,2}$|^\.env(?:rc)?(?:\.|$)/i.test(part)),
+    'a path inside the project',
+  );
+
+/** v5.1: an agent changed a file with Edit or Write, once the call had run. `specialist` did it for its guild lead. */
+const fileEvent = z.strictObject({
+  type: z.literal('file'),
+  agent: agentId,
+  specialist: specialistName.optional(),
+  path: filePath,
   at: timestamp,
 });
 
@@ -145,6 +172,7 @@ export const officeEventSchema = z.discriminatedUnion('type', [
   awaitingPromptEvent,
   specialistEvent,
   noteEvent,
+  fileEvent,
 ]);
 
 const tokenCount = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);

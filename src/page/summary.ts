@@ -4,6 +4,7 @@ import { STATUS_CHIP } from '../office/tasks';
 import { doneCount, type OfficeState } from '../state/office';
 import { howLong, sessionText } from './costText';
 import { clock } from './feed';
+import { fileLines, FILES_NOTE } from './files';
 import { reviewLine, reviewsOf } from './review';
 
 /** One line, whatever line breaks or runs of spaces the text holds: it can't start a heading or a list of its own. */
@@ -59,6 +60,10 @@ export function runSummary(
         ]),
       ].join('\n'),
     );
+  }
+  if (office.files.length > 0) {
+    const lines = fileLines(office.files).map((f) => `- \`${f.path.replaceAll('`', "'")}\` (${f.who})`);
+    parts.push(`## Files changed\n\n${lines.join('\n')}\n\n${FILES_NOTE}`);
   }
   if (costs && !demo) parts.push(`## Cost\n\n${sessionText(costs)}`);
   const last = [...office.messages].reverse().find((m) => m.from === 'lead' && m.to === 'you');

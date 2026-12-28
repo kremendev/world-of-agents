@@ -638,6 +638,27 @@ p {
   gap: 10px;
 }
 
+/* v5.1: the files the team changed, closed until you open it */
+.board-files {
+  margin-top: 12px;
+}
+
+.board-files summary {
+  cursor: pointer;
+}
+
+.board-files ul {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.board-files code {
+  overflow-wrap: anywhere;
+}
+
 /* v4.3: how long a task took and what it cost, under its title */
 .board-facts {
   grid-column: 2 / -1;

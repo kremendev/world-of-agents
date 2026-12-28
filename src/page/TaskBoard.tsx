@@ -5,6 +5,7 @@ import { agentById } from '../office/roster';
 import { STATUS_CHIP } from '../office/tasks';
 import { CopyButton } from './CopyButton';
 import { costText, howLong, sessionText } from './costText';
+import { fileLines, filesFull, FILES_NOTE } from './files';
 import { commitMessage, runSummary, shortNote } from './summary';
 
 /**
@@ -24,6 +25,7 @@ export function TaskBoard({
   costs?: RunCosts | null;
 }) {
   const { tasks, times } = office;
+  const files = fileLines(office.files);
   const shownCosts = demo ? null : costs;
   const headingId = useId();
 
@@ -66,6 +68,22 @@ export function TaskBoard({
             );
           })}
         </ul>
+      )}
+      {files.length > 0 && (
+        <details className="board-files">
+          <summary>
+            Files changed: {files.length}
+            {filesFull(office.files) && ' or more'}
+          </summary>
+          <ul>
+            {files.map((f) => (
+              <li key={f.path}>
+                <code>{f.path}</code> <span className="muted">{f.who}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="muted">{FILES_NOTE}</p>
+        </details>
       )}
       {tasks.length > 0 && (
         <p className="board-copies">
