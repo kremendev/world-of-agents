@@ -286,6 +286,13 @@ docs/             HISTORY.md (how each version was built and why), THREAT-MODEL.
                   rights reserved, not under the MIT licence, which covers the code only; never relicense them)
 ```
 
+## How the keep stays fast (v5.1)
+
+Draw calls, not pixels, are what a slow PC runs out of (docs/before-5.0.md has Dima's profile). A solid part added to a
+house, a roof or a ship is merged by `scene/bake.ts` on its own. What moves by itself must be in world.ts's `dyn` set, or
+it is baked in or held still (`hold()`), and never moves again. `scene.matrixWorldAutoUpdate` is off: the loop updates the
+matrices once a frame, just before drawing.
+
 ## How the hall is drawn
 
 This is the 2D hall. From v4.0.0 (4a) the stage shows the 3D Forge Keep (`src/world/`, docs/v4.0-plan.md) wherever

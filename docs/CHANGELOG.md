@@ -6,7 +6,7 @@ The [README](../README.md) describes the current version only.
 
 ## v5.1.0
 
-Not released yet. **Simple view** shows the run without the 3D keep. **Low detail** draws the keep much lighter and turns
+Not released yet. The keep takes **about half the drawing work** and looks the same. **Simple view** shows the run without the 3D keep. **Low detail** draws the keep much lighter and turns
 itself on when the PC is slow. The flames are slower, the moving grain and the colour fringe are gone, and the lines are
 softer. **Light** is Evening, Night or By clock, and the clock follows a northern winter. **Install as an app** is a button.
 The task board lists **the files each agent changed**. A run can be **saved and replayed**, only when you say so, from the

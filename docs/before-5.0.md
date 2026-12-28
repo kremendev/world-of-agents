@@ -31,7 +31,10 @@ Where they stand on `v5.1` (28 Dec):
   drops the second drawing of the scene, the effects, most lights and most of the shadows, turned on by itself on a slow
   PC; slower flames, no moving grain, no colour fringe, softer lines; the light as Evening, Night or By clock, the clock
   following a northern winter; "Install as an app" as a button; `/world-of-agents:setup-project-ru` and `-ru-write`.
-- Not measured: how many frames a second his laptop draws now. In software drawing Low detail is about 2.3 times faster.
+- His Firefox profile of 5.0.0 (28 Dec, i5-10210U): 10.2 frames a second, 95 ms a frame, the page's main thread full, about
+  5,900 draw calls a frame. `scene/bake.ts` now merges each roof, upper floor and folding wall inside itself and works the
+  matrices out once a frame: about 3,150 calls, 1,270 with Low detail, the picture the same (at most 0.15% of pixels differ,
+  a torch flame at a roof's edge). To measure again on his laptop.
 - Not built: a review finding in the prompt box. It lives in the team pane, whose tests run only on Dima's PC, and it puts
   agent text there for the first time, so it isn't built blind.
 - To prove on Dima's PC before 5.1 is released: that a plugin's `SessionStart` context reaches the Lead as the main agent

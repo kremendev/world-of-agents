@@ -37,6 +37,7 @@ import { lightNow, type Light } from '../daylight';
 import { idleTick, type IdleRuns, type Where } from '../idleRun';
 import { isHeld, landed, sendTo, showMeAim, standingAt, step, whereIs, type Walker } from '../walkers';
 import { createAreas } from './areas';
+import { bakeGroup, flattened, hold, materialKey, mergeable } from './bake';
 import { applyTownBloom } from './bloom';
 import { FIGURES, SEATED, createCast, fetchCast, groundAt, type AgentKey, type Mode } from './cast';
 import { createHouses, type HouseRec, type TaskStatus, type WallSide } from './houses';
@@ -144,8 +145,9 @@ export async function createWorld(opts: WorldOptions) {
   /* ---------------- bake: everything that never moves is merged by material,
      so the town draws in a few hundred calls instead of thousands */
   const housePicks: THREE.Mesh[] = [];
+  // what moves by itself: never baked into the still world, and never held still (below)
+  const dyn = new Set<THREE.Object3D>();
   {
-    const dyn = new Set<THREE.Object3D>();
     for (const H of Object.values(HOUSES)) {
       // only the part of a wall that folds away moves; the stone band and everything low is baked
       for (const sd of Object.values(H.sides)) dyn.add(sd.up);
@@ -178,37 +180,32 @@ export async function createWorld(opts: WorldOptions) {
     for (const f of FLAGS) dyn.add(f);
     for (const c of CROWS) dyn.add(c);
     [deskF.g, deskB.g, skyBoat, airship, cloudRing, skyDome].forEach((o) => dyn.add(o));
+    // what moves as one is merged inside itself (v5.1): each roof, each upper floor, each wall that folds
+    const apart = new Set(dyn);
+    const whole: [THREE.Object3D, Set<THREE.Material>?][] = [[skyBoat], [airship], [cloudRing]];
+    for (const H of Object.values(HOUSES)) {
+      whole.push([H.roof.R, new Set(H.roof.mats)]);
+      for (const sd of [...Object.values(H.sides), ...Object.values(H.upper?.sides ?? {})]) {
+        apart.add(sd.up);
+        whole.push([sd.up]);
+      }
+      if (H.upper) whole.push([H.upper.U]);
+    }
+    for (const s of SPINNERS) whole.push([s.o]);
+    for (const [root, fades] of whole) {
+      dyn.add(root);
+      bakeGroup(root, apart, fades);
+    }
     scene.updateMatrixWorld(true);
     const buckets = new Map<string, { m: THREE.Material; cast: boolean; geos: THREE.BufferGeometry[] }>();
-    const KEEP = ['position', 'normal', 'uv'];
     const walk = (o: THREE.Object3D) => {
       if (dyn.has(o)) return;
       for (const ch of [...o.children]) walk(ch);
-      if (
-        !(o instanceof THREE.Mesh) ||
-        o instanceof THREE.InstancedMesh ||
-        o.children.length ||
-        Array.isArray(o.material)
-      )
-        return;
-      const m = o.material as THREE.MeshToonMaterial;
-      const g0 = o.geometry as THREE.BufferGeometry;
-      if (
-        m.transparent ||
-        m.vertexColors ||
-        (m as unknown as THREE.ShaderMaterial).isShaderMaterial ||
-        m.depthWrite === false ||
-        !g0.attributes.uv ||
-        !g0.attributes.normal ||
-        g0.attributes.color
-      )
-        return;
-      const g = g0.index ? g0.toNonIndexed() : g0.clone();
-      for (const k of Object.keys(g.attributes)) if (!KEEP.includes(k)) g.deleteAttribute(k);
-      g.morphAttributes = {};
-      g.clearGroups();
-      g.applyMatrix4(o.matrixWorld);
-      const key = m.uuid + (o.castShadow ? 's' : 'n');
+      if (!mergeable(o)) return;
+      const m = o.material;
+      // a mirrored part keeps the side the town's bake left it with; the ones it never merged are turned right
+      const g = flattened(o, o.matrixWorld, !o.geometry.attributes.uv);
+      const key = materialKey(m) + (o.castShadow ? 's' : 'n');
       const bucket = buckets.get(key);
       if (bucket) bucket.geos.push(g);
       else buckets.set(key, { m, cast: o.castShadow, geos: [g] });
@@ -599,6 +596,15 @@ export async function createWorld(opts: WorldOptions) {
       if (anc.length) PARKED.push({ l, anc, base: l.intensity });
     }
   }
+  // Everything but what moves keeps its matrix, and the scene's are worked out once a frame, not once a drawing (v5.1)
+  for (const { sprites } of YARD_SPARKS) for (const s of sprites) dyn.add(s);
+  hold(scene, dyn);
+  for (const H of Object.values(HOUSES)) {
+    for (const root of [H.roof.R, H.upper?.U, ...Object.values(H.sides).map((s) => s.up)])
+      if (root) hold(root, dyn);
+    for (const s of Object.values(H.upper?.sides ?? {})) hold(s.up, dyn);
+  }
+  scene.matrixWorldAutoUpdate = false;
   function updateParked() {
     for (const p of PARKED) {
       const on = p.anc.every((g) => g.visible);
@@ -1276,6 +1282,7 @@ export async function createWorld(opts: WorldOptions) {
     tellRooms();
     if (!REDUCE && !low) updateFX(t, dt);
     skyDome.position.copy(camera.position);
+    scene.updateMatrixWorld();
     uni(gradeU, 'focus').value = camera.position.distanceTo(controls.target);
     if (low) {
       const moving = actors.some((a) => walkingNow[a.id]);
