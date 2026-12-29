@@ -17,6 +17,7 @@ npm test         # vitest run
 npm run test:mod # the mod's kit tests: claude plugin test plugin (check needs Claude Code on PATH for this and mod:surface)
 npm run types:update  # copies the installed Claude Code's mods API types into tools/claude-code-types (on purpose only)
 npm run build:plugin-hall  # the prebuilt hall in plugin/hall/ (tracked): run after any change to server/ or the page
+npm run build:woa     # writes plugin-woa/lib/ from plugin/ (tracked): run after any change to setup.mjs, team-setup.mjs, gates.mjs or plugin/team
 npm run dev:refresh   # mirrors plugin/ into the desktop dev install, D:\Dev\sandboxes\woa-dev\plugin
 npm run check:hall    # builds it again in a temp folder and fails on any difference (not in check: a build takes seconds)
 npm run release:check # check:hall, then check: before every release tag
@@ -137,7 +138,12 @@ server/           the v2 hall server, run with tsx: hall.ts (node:http: Host, Or
                   OfficeEvents, following the run table in docs/v2-brief.md), token.ts, main.ts (npm run hall).
                   csp.ts: the Content-Security-Policy, for the hall's header and the Pages build's meta tag.
                   quiet-logger.ts: hides the dev proxy's "no hall" error. fixtures/: the recorded runs' hooks, redacted
-.claude-plugin/   marketplace.json: the repo is its own marketplace, listing the plugin from ./plugin
+.claude-plugin/   marketplace.json: the repo is its own marketplace, listing the plugin from ./plugin and, from v5.2, `woa` from ./plugin-woa
+plugin-woa/       the `woa` plugin (v5.2, Dima, 29 Dec): short commands, no hooks; it depends on world-of-agents, so one install
+                  brings both. start.mjs (/woa:start shows, /woa:start-write does: settings, team, then the three fixed
+                  `claude plugin` commands of installCommands(), no shell, on a claude by its full path, never one inside the
+                  project), skills/ (start, gates, team), lib/ (written by build:woa: plugin/'s setup scripts and team files,
+                  long command names made short). Its version is plugin.json's. Tested in tests/plugin/woa.test.ts
 plugin/team/      v3.4: the team as data. team.mjs (the only writer of ~/.world-of-agents/team, a local plugin `woa-team`
                   loaded in place: its strict schema, the generator of agents/*.md and skills/*/SKILL.md, the refusal of a
                   skill line starting with !` and of invisible characters, init() and readTeam(); from v3.6 team.json is version 2,

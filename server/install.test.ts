@@ -13,11 +13,12 @@ const marketplace = json<{ name: string; plugins: { name: string; source: string
 const manifest = json<{ name: string }>('plugin/.claude-plugin/plugin.json');
 
 describe('the repo is its own marketplace', () => {
-  it('lists the one plugin from ./plugin, under the id the README and CLAUDE.md give', () => {
+  it('lists the plugin from ./plugin and its short commands from ./plugin-woa, under the ids the README gives', () => {
     expect(marketplace.plugins.map((p) => `${p.name}@${marketplace.name}`)).toEqual([
       'world-of-agents@world-of-agents',
+      'woa@world-of-agents',
     ]);
-    expect(marketplace.plugins[0]?.source).toBe('./plugin');
+    expect(marketplace.plugins.map((p) => p.source)).toEqual(['./plugin', './plugin-woa']);
   });
 
   it('uses the same name as the manifest: an install by the other name would not be found', () => {

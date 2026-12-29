@@ -313,7 +313,7 @@ describe("GET /api/team: the session's project, for a page with a session", () =
     rmSync(join(dirA(), 'team.json'));
     const res = await view(broken);
     expect(res.status).toBe(409);
-    expect(res.body.error).toContain('/world-of-agents:setup-team');
+    expect(res.body.error).toContain('/woa:start');
   });
 });
 

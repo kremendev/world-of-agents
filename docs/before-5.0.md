@@ -48,7 +48,8 @@ Where they stand on `v5.1` (28 Dec):
   its shadow smooth. Full detail is too much for this laptop, so Low detail stays its mode. One stop of 473 ms after a
   click: the first house to open asked for five new shaders. 5.1.3 makes them all beforehand (`warmShaders()`), and a run
   through opened houses and six rooms asks for none.
-- Next, his ask: an easier first launch. Fewer and shorter commands.
+- His ask, an easier first launch with short names (29 Dec): 5.2.0, the `woa` plugin. Proven here with the real
+  `claude plugin` commands in a throwaway home; `/woa:start-write` typed in the desktop app is his to check.
 - Not built: a review finding in the prompt box. It lives in the team pane, whose tests run only on Dima's PC, and it puts
   agent text there for the first time, so it isn't built blind.
 - To prove on Dima's PC before 5.1 is released: that a plugin's `SessionStart` context reaches the Lead as the main agent

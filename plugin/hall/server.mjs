@@ -7457,7 +7457,7 @@ function parseEvent(input) {
 }
 
 // plugin/.claude-plugin/plugin.json
-var version2 = "5.1.3";
+var version2 = "5.2.0";
 
 // src/version.ts
 var VERSION = version2;
@@ -15386,7 +15386,7 @@ data: ${startId}
     error: "This session's folder can't be read as a project. Open the Team page again from the pane."
   };
   const BROKEN = {
-    error: "A team file in ~/.world-of-agents isn't as World of Agents wrote it. Type /world-of-agents:setup-team in Claude Code."
+    error: "A team file in ~/.world-of-agents isn't as World of Agents wrote it. Type /woa:start in Claude Code."
   };
   function teamGet(req, res) {
     const folder = keys.projectOf(req.headers.cookie);

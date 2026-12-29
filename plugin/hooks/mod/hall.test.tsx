@@ -151,13 +151,13 @@ const rootOf = (runs: Run[]) => runs[0]?.init?.cwd ?? '';
 // v3.6d (E6, E9): the pane says when the team's generated files come from an older plugin, from an exit code alone.
 describe("the team's generated files", () => {
   const OLDER =
-    "This project's specialist files are from an older plugin. Type /world-of-agents:setup-team-write to refresh them.";
+    "This project's specialist files are from an older plugin. Type /woa:start-write to refresh them.";
   // v3.9: 4 is a project with no team of its own yet, and the Team section's button offers to give it one.
   const NONE =
     "This project has no team of its own yet, so its specialists can't start. Its guild leads still work.";
   // v4.1: 5 is a PC with no team at all, where the guard lets no agent start, a guild lead included.
   const FIRST =
-    "This PC has no World of Agents team yet, so no agent can start. Type /world-of-agents:setup-team-write to make this project's.";
+    "This PC has no World of Agents team yet, so no agent can start. Type /woa:start-write to make this project's.";
   for (const [code, shown] of [
     [6, OLDER],
     [5, FIRST],
@@ -229,7 +229,7 @@ describe("the team's generated files", () => {
 
   // v4.4: the project has specialists and Claude Code offered none of them: the team plugin isn't in this session.
   const MISSING =
-    "This project's team didn't load, so its specialists can't start. Type /world-of-agents:setup-team for the commands that install it.";
+    "This project's team didn't load, so its specialists can't start. Type /woa:start for the commands that install it.";
   const OURS_FOUR = ['designer', 'frontend', 'backend', 'reviewer'].map((id) => `world-of-agents:${id}`);
   for (const [name, code, offered, shown] of [
     ['no specialist offered', 0, OURS_FOUR, true],

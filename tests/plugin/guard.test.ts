@@ -83,7 +83,7 @@ describe('who may start whom', () => {
       JSON.stringify({ tool_name: 'Agent', agent_type, tool_input: { subagent_type: TEAM[0] } });
     expect(check(main(undefined))).toBe(denial(REASONS.main));
     expect(check(main('probe'))).toBe(denial(REASONS.main));
-    expect(REASONS.main).toContain('/world-of-agents:setup-project');
+    expect(REASONS.main).toContain('/woa:start');
     // No team at all is still the first thing to fix.
     expect(decide(main(undefined), null)).toBe(denial(REASONS.team));
   });
@@ -356,7 +356,7 @@ describe('the team table (v3.4)', () => {
       guildLead('frontend', 'woa-team:frontend-react-dev'),
     ])
       expect(decide(call, null)).toBe(denial(REASONS.team));
-    expect(REASONS.team).toContain('/world-of-agents:setup-team');
+    expect(REASONS.team).toContain('/woa:start');
   });
 
   it("leaves the editing specialists' edits to their own prompts, and denies the Security warden's", () => {
@@ -736,7 +736,7 @@ describe("the project's team (v3.9)", () => {
   it('a project with no team of its own yet: the Lead starts its guild leads, and their specialist starts name the step', () => {
     for (const type of TEAM) expect(decide(start(LEAD, type), NO_TEAM_HERE), type).toBeNull();
     expect(decide(start(frontend, 'woa-team:frontend-react-dev'), NO_TEAM_HERE)).toBe(denial(REASONS.noTeam));
-    expect(REASONS.noTeam).toContain('/world-of-agents:setup-team-write');
+    expect(REASONS.noTeam).toContain('/woa:start-write');
     expect(REASONS.noTeam).toContain('Give this project its own team');
     // Anything else keeps its own reason, and no specialist type gets a shell or an edit.
     expect(decide(start(frontend, 'Explore'), NO_TEAM_HERE)).toBe(denial(REASONS.agent));

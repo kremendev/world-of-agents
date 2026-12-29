@@ -12,7 +12,7 @@ A minute later in the same run:
 
 ![Close in on the Library, where the Reviewer, a hooded skeleton, reads the Backend dev's server.js at its desk by a candle, the bookshelves behind it. The Reviewer's card is open: Skeleton, model Opus, reading, its task and its read-only tools, with Follow and Show in Activity.](docs/media/live-review.png)
 
-This README describes v5.1.3. What each version changed is in the [changelog](docs/CHANGELOG.md).
+This README describes v5.2.0. What each version changed is in the [changelog](docs/CHANGELOG.md).
 
 ## What you need
 
@@ -25,74 +25,50 @@ Tested on Windows 11 only. The voice speaks on Windows only.
 
 ## Get started
 
-This sets up World of Agents in one project. Step 1 is once per PC, steps 2 to 7 once per project, and step 8 is every time.
+One line in a terminal, two short commands in Claude Code, once per project.
 
-### 1. Add World of Agents to Claude Code
+### 1. Install it in your project
 
-In a terminal (on Windows, Git Bash):
-
-```bash
-claude plugin marketplace add kremendev/world-of-agents#v5.1.3
-```
-
-This only tells Claude Code where to find World of Agents. It turns nothing on.
-
-### 2. Make a project folder with git
-
-Use an existing project, or make a new folder and run `git init` in it. In our tests the desktop app applied the project's Manual mode only in a git repository (step 7).
-
-### 3. Install it for this project only
-
-In a terminal, in the project folder:
+In a terminal (on Windows, Git Bash), in the project's folder. Use an existing project, or a new folder with `git init` run in it: in our tests the desktop app applied the project's Manual mode only in a git repository.
 
 ```bash
-claude plugin install world-of-agents@world-of-agents --scope local
-claude plugin list
+claude plugin marketplace add kremendev/world-of-agents#v5.2.0 && claude plugin install woa@world-of-agents --scope local
 ```
 
-No `world-of-agents` entry in the list may say `Scope: user`. The list shows every project's install, each with its status in the folder you run it from. If one says `Scope: user`, run `claude plugin uninstall world-of-agents@world-of-agents --scope user` and install it again in each project.
+`woa` holds the short commands and brings World of Agents with it. `claude plugin list` shows both; neither may say `Scope: user`. If one does, run `claude plugin uninstall <its name>@world-of-agents --scope user` and install it again in each project.
 
 **Don't install it through the desktop app's Plugins screen, and never at user scope.** That screen asks for no scope and installs it for every project (seen twice, app 5.1231). At user scope its hooks run in every session of every project, and the guard then lets no session but the Lead's start an agent or edit a file: everywhere else you'd get a Claude Code that can't edit. Project scope is only for a team: it writes to `.claude/settings.json`, which you commit, and turns the plugin on for everyone who clones the repo.
 
-### 4. Open the project in the desktop app and trust it
+### 2. Open the project in the desktop app and trust it
 
 In the Claude desktop app's Code tab, open the project folder. It asks whether you trust the folder the first time: say yes. The project's `.claude` settings are where World of Agents lives in it. Claude Code in VS Code and in a terminal asks too; in VS Code, declining starts the session without those settings: no World of Agents, no Lead/PM and none of the setup's denies.
 
-### 5. Set up the project
+### 3. Set it up
 
 Until this is done, a session in the project is plain Claude Code, and the guard lets it start no agent and edit no file. Type these two commands in the session, one after the other:
 
 ```text
-/world-of-agents:setup-project
-/world-of-agents:setup-project-write
+/woa:start
+/woa:start-write
 ```
 
-In Russian: `/world-of-agents:setup-project-ru-write` writes the same settings and sets Claude's answers to Russian (`/world-of-agents:setup-project-ru` shows them first).
+In Russian: `/woa:start-ru`, then `/woa:start-ru-write`, which also sets Claude's answers to Russian.
 
-The first shows what it would write into the project's `.claude/settings.local.json` and writes nothing: the Lead/PM as the main agent, Manual mode, subagent depth 2, a list of safe commands and a list of denies (reading `.env` files, `git push`, and World of Agents' own folder, `~/.world-of-agents`), plus a `.gitignore` line for that file. The second writes exactly that; typing it is your yes. Only you can start either one: Claude Code runs a fixed script from the plugin for both, and the model can't.
+The first shows everything the second would do and changes nothing. The second does exactly that; typing it is your yes. Only you can start either one: Claude Code runs a fixed script from the plugin, and the model can't. It does three things, and stops at the first one it can't do:
 
-Run again, it says "Already set up, nothing changed." Rules you added to that file yourself, such as the one an "Always allow" click adds, stay, and it lists them. It stops, changes nothing and names what differs (names only, never values) when one of its own settings was changed or removed or, the first time, when the file already holds settings of yours beyond permission rules and what installing the plugin wrote.
+1. **The project's settings**, in its `.claude/settings.local.json`: the Lead/PM as the main agent, Manual mode, subagent depth 2, a list of safe commands and a list of denies (reading `.env` files, `git push`, and World of Agents' own folder, `~/.world-of-agents`), plus a `.gitignore` line for that file. Rules you added yourself, such as the one an "Always allow" click adds, stay, and it lists them. It stops, changes nothing and names what differs (names only, never values) when one of its own settings was changed or removed or, the first time, when the file already holds settings of yours beyond permission rules and what installing the plugin wrote.
+2. **The project's team**, once, and never over one it has. The team is kept in `~/.world-of-agents/projects` on your PC, never in the project folder, so a cloned repo can't bring a team with it. A new team starts empty: the Lead and its four agents, and no specialists. On a PC with the shared team of v3.4 to v3.8, it is a copy of that one, its notes waiting on the Team page; the shared team stays as a backup.
+3. **Three `claude plugin` commands** that load that team, the same three every time, shown to you by the first command. They run with no shell, on your own Claude Code, never on a `claude` found inside the project.
 
-### 6. Give the project its team
+Running it again is safe. After an update it refreshes the settings and the files an older version wrote.
 
-```text
-/world-of-agents:setup-team
-/world-of-agents:setup-team-write
-```
+To add specialists, open the Team page (**Open Team page** in the pane, once the hall runs): add the starter team of eight in one click, copy another project's specialists, or make your own. See [Specialists and skills](#specialists-and-skills).
 
-On a new PC no agent starts until the project has its team, the Lead's four included: the guard says to type `/world-of-agents:setup-team`. That first command shows what it would do and writes nothing. The second gives the project a team of its own, once, and never over one it has. The team is kept in `~/.world-of-agents/projects` on your PC, never in the project folder, so a cloned repo can't bring a team with it.
-
-It prints three commands. Run them once in Git Bash, in the project folder, then type `/reload-plugins`. On a new PC the middle one, the `uninstall`, says "not found in installed plugins": that is expected, because there is nothing to remove yet, and you can skip it.
-
-On a new PC the team starts empty: the Lead and its four agents, and no specialists. To add some, open the Team page (**Open Team page** in the pane, once the hall runs; until your next session the button may still say **Give this project its own team**): add the starter team of eight in one click, copy another project's specialists, or make your own. See [Specialists and skills](#specialists-and-skills).
-
-On a PC that already has the shared team of v3.4 to v3.8, the command copies it into each project you run it in, its notes waiting on the Team page; the shared team stays as a backup. For an empty team instead, press **Give this project its own team** in the pane, once the hall runs: it gives you a one-minute link to the Team page, which offers both and then shows the same commands.
-
-### 7. Start a new session and check the mode
+### 4. Start a new session and check the mode
 
 Start a new session in the project. The selector under the prompt box should say **Manual**. If it doesn't, pick Manual once: the app remembers it for that folder. In Manual, Claude Code asks before every edit and every command but a few safe ones, and the keep shows who is waiting for you. In Auto nothing asks, so it never does.
 
-### 8. Give the Lead your task
+### 5. Give the Lead your task
 
 Type what you want built, as you would to a team. The Lead/PM plans the work and hands it to the Designer, the Frontend dev, the Backend dev and the Reviewer. The team pane opens beside the conversation after your first message: press **Open hall** to watch in the Forge Keep. For a milestone, work that needs several tasks, the Lead plans in plan mode first: you approve the plan once, and it goes into `BACKLOG.md`. A small task goes straight to work.
 
@@ -102,7 +78,7 @@ You approve edits and commands in Claude Code, never in the page. Work on a git 
 
 ### The team pane
 
-Beside the conversation: the five agents with their state and task, who is waiting for your approval, a warning in the modes that don't ask before acting (Auto, Bypass permissions) or before edits (Accept edits), how full the context is and how much of your plan's limits is used, three preset prompts ("Plan the next milestone", "Run the quality check", "Review what changed"), **Open hall** and **Open Team page**. A preset puts its prompt in the prompt box, after anything you've already typed, and you send it with Enter: the pane never sends a prompt itself. If you close the pane, `/world-of-agents:team` opens it again. Only you can run that command, and it costs no plan: the pane answers it, so it never reaches the model. It warns "World of Agents is on for every project." when your user settings turn the plugin on, and gives the command that turns it off there: `claude plugin disable world-of-agents@world-of-agents --scope user`. Projects where you installed it with `--scope local` keep it.
+Beside the conversation: the five agents with their state and task, who is waiting for your approval, a warning in the modes that don't ask before acting (Auto, Bypass permissions) or before edits (Accept edits), how full the context is and how much of your plan's limits is used, three preset prompts ("Plan the next milestone", "Run the quality check", "Review what changed"), **Open hall** and **Open Team page**. A preset puts its prompt in the prompt box, after anything you've already typed, and you send it with Enter: the pane never sends a prompt itself. If you close the pane, `/woa:team` opens it again. Only you can run that command, and it costs no plan: the pane answers it, so it never reaches the model. It warns "World of Agents is on for every project." when your user settings turn the plugin on, and gives the command that turns it off there: `claude plugin disable world-of-agents@world-of-agents --scope user`. Projects where you installed it with `--scope local` keep it.
 
 **The hall starts itself.** At your first message the pane checks that Node.js 20.19 or later is on PATH (and warns if not), then starts the hall the plugin carries, unless one is already running. The hall runs on its own, with no window: closing the session that started it, or reloading the plugin, leaves it running, and it stops itself after 30 minutes with no agent activity and no hall page open. "Open hall" shows only once the hall has proved it holds the token, the same handshake the hook script uses, so the link never points at another program. It checks again at each of the Lead's turns and starts it again if it's gone. If another program holds port 4319, the pane says "Port 4319 is used by another program." and starts nothing.
 
@@ -140,7 +116,7 @@ The Lead plans a milestone once, in plan mode, for one approval, and keeps the p
 
 ### Quality gates (optional)
 
-Off until you turn them on in a project with `/world-of-agents:setup-gates`, then `/world-of-agents:setup-gates-write`. With gates on, the project's `npm run check` runs each time a dev finishes and sends the dev back to fix what fails, at most 3 times. They run without asking you, which is why they are opt-in (see [Known limits](#known-limits)). `/world-of-agents:setup-gates-off` turns them off again.
+Off until you turn them on in a project with `/woa:gates`, then `/woa:gates-on`. With gates on, the project's `npm run check` runs each time a dev finishes and sends the dev back to fix what fails, at most 3 times. They run without asking you, which is why they are opt-in (see [Known limits](#known-limits)). `/woa:gates-off` turns them off again.
 
 ### In a window of its own
 
@@ -164,11 +140,11 @@ When a new version comes out, in a terminal (Git Bash), with the new version's t
 
 ```bash
 claude plugin marketplace remove world-of-agents
-claude plugin marketplace add kremendev/world-of-agents#v5.1.3
-claude plugin install world-of-agents@world-of-agents --scope local   # in each project folder
+claude plugin marketplace add kremendev/world-of-agents#v5.2.0
+claude plugin install woa@world-of-agents --scope local   # in each project folder
 ```
 
-Then type `/reload-plugins` in a session that is already open. Your projects' teams, notes, library and settings stay as they are. The `remove` says it deletes the plugin's data; in our tests the pane's "This PC" count and its mute stayed. If a version needs a setup step after updating, its entry in the [changelog](docs/CHANGELOG.md) and its release notes say so: `/world-of-agents:setup-project-write` upgrades the settings an earlier version wrote (`/world-of-agents:setup-project` names both versions and every change first, and your own rules stay), and `/world-of-agents:setup-team-write` refreshes the files of an older team.
+Then type `/reload-plugins` in a session that is already open. Your projects' teams, notes, library and settings stay as they are. The `remove` says it deletes the plugin's data; in our tests the pane's "This PC" count and its mute stayed. If a version needs a setup step after updating, its entry in the [changelog](docs/CHANGELOG.md) and its release notes say so: `/woa:start-write` upgrades the settings an earlier version wrote, your own rules kept, and refreshes the files of an older team (`/woa:start` names every change first).
 
 ## What it never does
 
@@ -191,12 +167,13 @@ What the hook script sends, what the guard denies and what the team pane may do,
 
 - **In one project:** run `claude plugin disable world-of-agents@world-of-agents --scope local` in the project folder. In a project where you installed it with `--scope local`, the desktop app's switch under Customize, then Plugins, does the same: on 11 Nov 2026 (app 5.1231.2) it wrote that project's `.claude/settings.local.json` and left your user settings alone. The agents, the guard, the pane, the hall and the voice all go with it. `claude plugin enable world-of-agents@world-of-agents --scope local` turns it back on.
 - **The voice only:** press **Mute voice** in the pane. It stays muted in later sessions.
-- **The pane only:** close it. `/world-of-agents:team` opens it again.
+- **The pane only:** close it. `/woa:team` opens it again.
 - **The hall:** it stops itself after 30 minutes with no agent activity and no hall page open; closing sessions doesn't stop it. A newer version of the plugin stops an older one (3.7.0 or later) before it starts its own. To stop it at once, run `Get-NetTCPConnection -LocalPort 4319 -State Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess }` in PowerShell. A hall you started with `npm run hall` stops with Ctrl+C.
 - **The setup's settings:** disabling or removing the plugin leaves them in the project's `.claude/settings.local.json`. Delete `permissions`, `env.CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` and `agent` there to remove them. Left there, `agent` names an agent that isn't loaded any more, and Claude Code starts the session as usual.
-- **For good:** run this in the project folder:
+- **For good:** run this in the project folder, both lines, or `woa` brings the other back:
 
 ```bash
+claude plugin uninstall woa@world-of-agents --scope local
 claude plugin uninstall world-of-agents@world-of-agents --scope local
 ```
 
@@ -216,7 +193,7 @@ claude plugin uninstall world-of-agents@world-of-agents --scope local
   `~/.world-of-agents/projects/<key>/team/team.json`, the project being the folder Claude Code names for the session. A
   project with no team of its own keeps its guild leads, and their specialist starts are denied with the step that gives
   it one. On a PC with no World of Agents team at all, no agent starts, and the guard says to run
-  `/world-of-agents:setup-team`.
+  `/woa:start`.
 - **One marketplace per project.** Claude Code loads a project's team as a plugin from that project's own folder
   marketplace, so `claude plugin list` shows one `woa-<project>` per project you gave a team. Removing one is
   `claude plugin marketplace remove woa-<project>`; its folder in `~/.world-of-agents/projects` stays until you delete it.

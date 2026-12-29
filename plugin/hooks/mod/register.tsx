@@ -429,6 +429,13 @@ export const register: Register = (on) => {
       text: opened.isPlaced ? 'Team pane open.' : 'Team pane open. It shows once there is room for it.',
     };
   });
+  // the same from the short commands' plugin (v5.2)
+  on('command.run', { command: 'woa:team' }, async ($) => {
+    const opened = await $.ui.open({ id: PANE, title: 'World of Agents' });
+    return {
+      text: opened.isPlaced ? 'Team pane open.' : 'Team pane open. It shows once there is room for it.',
+    };
+  });
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) =>
     drawPane(

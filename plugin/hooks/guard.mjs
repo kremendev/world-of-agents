@@ -70,11 +70,11 @@ export const REASONS = Object.freeze({
   agent: 'World of Agents guard: that start is not in the team table of who may start whom.',
   env: 'World of Agents guard: this command names a .env or .envrc file, and the team never reads those.',
   input: 'World of Agents guard: this call could not be checked, so it is denied.',
-  team: 'World of Agents guard: no World of Agents team is set up on this PC, so no agent may start. Type /world-of-agents:setup-team in this project.',
+  team: 'World of Agents guard: no World of Agents team is set up on this PC, so no agent may start. Type /woa:start in this project.',
   noTeam:
-    'World of Agents guard: this project has no team of its own yet, so no specialist may start. Type /world-of-agents:setup-team-write in this project, or press Give this project its own team in the pane.',
+    'World of Agents guard: this project has no team of its own yet, so no specialist may start. Type /woa:start-write in this project, or press Give this project its own team in the pane.',
   broken:
-    "World of Agents guard: this project's team file (in ~/.world-of-agents/projects) is broken, so no specialist may start. Type /world-of-agents:setup-team in this project to see what it says.",
+    "World of Agents guard: this project's team file (in ~/.world-of-agents/projects) is broken, so no specialist may start. Type /woa:start in this project to see what it says.",
   folder:
     'World of Agents guard: this command names the World of Agents folder (~/.world-of-agents), which only Dima changes.',
   model:
@@ -82,7 +82,7 @@ export const REASONS = Object.freeze({
   isolation:
     'World of Agents guard: an agent runs here or in a worktree, never remotely or in an isolation the guard does not know.',
   edit: 'World of Agents guard: the Lead/PM edits BACKLOG.md at the project root, and nothing else.',
-  main: "World of Agents guard: this session's main agent is not the Lead/PM, so it may not start agents or edit files. The project setup names the Lead as the main agent: type /world-of-agents:setup-project, then start a new session once it is written. Or turn World of Agents off for this project.",
+  main: "World of Agents guard: this session's main agent is not the Lead/PM, so it may not start agents or edit files. The project setup names the Lead as the main agent: type /woa:start, then start a new session once it is written. Or turn World of Agents off for this project.",
   woa: 'World of Agents guard: that file is in the World of Agents folder (~/.world-of-agents), which only Dima changes.',
   backlog:
     'World of Agents guard: BACKLOG.md here is a link, a folder or a file with more than one name, so the Lead may not write it.',

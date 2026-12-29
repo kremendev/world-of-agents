@@ -7,6 +7,11 @@
       "name": "world-of-agents",
       "source": "./plugin",
       "description": "Five agents (Lead/PM, Designer, Frontend dev, Backend dev, Reviewer) and hooks that report what each one does to the Forge Hall on 127.0.0.1."
+    },
+    {
+      "name": "woa",
+      "source": "./plugin-woa",
+      "description": "Short commands for World of Agents, /woa:start first. Installs World of Agents with it."
     }
   ]
 }

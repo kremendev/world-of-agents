@@ -564,7 +564,7 @@ export function createHall({
   };
   const BROKEN = {
     error:
-      "A team file in ~/.world-of-agents isn't as World of Agents wrote it. Type /world-of-agents:setup-team in Claude Code.",
+      "A team file in ~/.world-of-agents isn't as World of Agents wrote it. Type /woa:start in Claude Code.",
   };
 
   function teamGet(req: IncomingMessage, res: ServerResponse): void {

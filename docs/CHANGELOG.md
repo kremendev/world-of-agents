@@ -4,6 +4,14 @@ What each version brought from v3 on, newest first. Every release since then als
 [release-notes](release-notes).
 The [README](../README.md) describes the current version only.
 
+## v5.2.0
+
+Not released yet. **An easier first launch:** one line in a terminal, then `/woa:start` and `/woa:start-write` in Claude Code
+(`/woa:start-ru` and `/woa:start-ru-write` in Russian). They set up the project's settings and its team together, and run the
+three `claude plugin` commands you typed by hand before. The commands are short now: a second small plugin, `woa`, holds them
+and brings World of Agents with it: `/woa:team`, `/woa:gates`, `/woa:gates-on`, `/woa:gates-off`. The long names still work.
+Updating: install `woa@world-of-agents` in each project. Its settings and team stay, so there is no setup to repeat.
+
 ## v5.1.3
 
 Not released yet. The first house you open no longer stops the picture for half a second: every shader is made as the keep

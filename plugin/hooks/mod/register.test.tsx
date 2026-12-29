@@ -536,6 +536,38 @@ describe('the team command', () => {
     });
     expect(opened).toHaveLength(1);
   });
+
+  test('/woa:team opens the pane and answers itself: the skill never runs, no turn starts', async ($, on) => {
+    const opened: unknown[] = [];
+    let skillRan = false;
+    on('ui.open', (_, e) => {
+      opened.push(e);
+      return { value: { isPlaced: true } };
+    });
+    on('command.run', () => {
+      skillRan = true;
+      return { text: 'the skill ran' };
+    });
+    const presentation = { isFullscreen: true, columns: 120 };
+
+    const answer = await $.command.run({
+      command: 'woa:team',
+      args: '',
+      origin: { kind: 'composer' },
+      presentation,
+    });
+    expect(answer).toEqual({ text: 'Team pane open.' });
+    expect(opened).toEqual([{ id: PLUGIN, title: 'World of Agents' }]);
+    expect(skillRan).toBe(false);
+
+    // Any other command is the engine's own business.
+    expect(
+      await $.command.run({ command: 'help', args: '', origin: { kind: 'composer' }, presentation }),
+    ).toEqual({
+      text: 'the skill ran',
+    });
+    expect(opened).toHaveLength(1);
+  });
 });
 
 /** The session the engine names for every count, as Claude Code names its transcripts. */

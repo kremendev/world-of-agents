@@ -94,13 +94,13 @@ const LIVE = new Set(['pending', 'running', 'waiting', 'idle']);
 const NOTHING_ASKS = 'Nothing asks you before acting.';
 /** v3.6d: the team's generated files come from an older plugin; the setup's write refreshes only them. */
 const TEAM_OLDER =
-  "This project's specialist files are from an older plugin. Type /world-of-agents:setup-team-write to refresh them.";
+  "This project's specialist files are from an older plugin. Type /woa:start-write to refresh them.";
 /** v3.9: a project with no team of its own yet (Dima, 16 Nov): its guild leads work, its specialists can't start. */
 export const TEAM_NONE =
   "This project has no team of its own yet, so its specialists can't start. Its guild leads still work.";
 /** v4.1: no team at all on this PC: the guard denies every start, the Lead's four agents' included. */
 export const TEAM_FIRST =
-  "This PC has no World of Agents team yet, so no agent can start. Type /world-of-agents:setup-team-write to make this project's.";
+  "This PC has no World of Agents team yet, so no agent can start. Type /woa:start-write to make this project's.";
 
 /**
  * The first steps (v4.5): what a project still needs before the team can work in it, each ticked once it is done. They
@@ -114,15 +114,15 @@ export function stepLines(v: PaneView): string[] {
   return [
     setUp
       ? '✓ 1. This project is set up.'
-      : '○ 1. Set up this project: type /world-of-agents:setup-project-write, then start a new session.',
-    team ? '✓ 2. It has a team.' : '○ 2. Give it a team: type /world-of-agents:setup-team-write.',
+      : '○ 1. Set up this project: type /woa:start-write, then start a new session.',
+    team ? '✓ 2. It has a team.' : '○ 2. Give it a team: type /woa:start-write.',
     '○ 3. Give the Lead a task.',
   ];
 }
 
 /** v4.4 (Dima, 14 Nov): the project has specialists, and Claude Code offered none of them in this session. */
 export const TEAM_MISSING =
-  "This project's team didn't load, so its specialists can't start. Type /world-of-agents:setup-team for the commands that install it.";
+  "This project's team didn't load, so its specialists can't start. Type /woa:start for the commands that install it.";
 
 /** v3.3: quality gates, and the modes where they run with nothing else asking first. */
 const GATES_ON = 'Quality gates: on.';
