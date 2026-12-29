@@ -504,3 +504,11 @@ mode, and the minimum Claude Code version is 2.1.312, the oldest measured with t
     cloud; plugin.json 4.1.0, docs/release-notes/v4.1.0.md, README pins on #v4.1.0): "Copy summary" on the task board
     (src/page/summary.ts), and 4.0.2's three fixes (the plan's Later). The pane's kit tests couldn't run there: run
     `release:check` on Dima's PC first (docs/release-notes/v4.1.0-check.md).
+
+20. v5.3.0, released on 29 Dec 2026 on Dima's word, one tag for 4.1.0 to 5.3.0. 5.0.0 was built on 24 Dec; its first test on
+    his laptop (28 Dec, integrated graphics) ran at 10 frames a second, and 5.1.0 to 5.1.3 cut the drawing work to about an
+    eighth, then smoothed Low detail. He approved four loosenings that day (changed files, saved runs, a review finding in
+    the prompt box, notes for the Lead); all but the third are built. 5.2.0 is the `woa` plugin and its short commands
+    (29 Dec), and 5.3.0 what the first real run found. He checked 5.3.0 in the desktop app the same day. `release:check` ran
+    in the cloud as root: all passed but `dev-refresh.test.ts`'s unwritable file, which root can write, and the kit tests,
+    which couldn't run there. GitHub's Checks, on Windows and Linux, passed in full. The release notes say what isn't proven.

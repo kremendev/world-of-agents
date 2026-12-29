@@ -945,20 +945,17 @@ the HUD's is Dima's approved mockup in docs/v4-build-plan.md. The same rule hold
 The full story, version by version, is `docs/HISTORY.md`: search it for why something is as it is. Keep this section
 short: when a version is done, its story goes there.
 
-- **Released:** v4.0.1 (3 Dec 2026), on `main`. `woa-test` and `woa-v3-test` run it from GitHub.
-- **Prepared, not tagged:** v4.1.0, "Copy summary" and 4.0.2's fixes. `release:check` and every check that needs no
-  person passed on 24 Dec; Dima's look at the pane and the badge in the desktop app is left
-  (docs/release-notes/v4.1.0-check.md). The dev install in `woa-m2-test` has it. The roadmap's 4.1.1 (the audit, the 5.6
-  models' prices, checks.yml, this file's cut) went into it (Dima, 24 Dec).
-- **Prepared, not tagged (24 Dec):** v5.0.0, the roadmap's 4.1 to 5.0 (docs/release-notes/v5.0.0.md). What only Dima can do
-  or decide before the tag is docs/before-5.0.md: the real run, his look at the new UI, and four items that loosen a
-  security rule and are not built (file paths to the hall, runs on disk, a review finding in the prompt box, notes for the
-  Lead). No real model runs before 5.0 (Dima, 24 Dec).
+- **Released:** v5.3.0 (29 Dec 2026), on `main`, one tag for everything since v4.0.1 (Dima); 4.1.0 to 5.2.0 have none.
+- **Released without, so next on Dima's PC:** the full `release:check` (the pane's kit tests can't run in the cloud), and
+  proof that an approved note reaches the Lead (docs/before-5.0.md). `npm run dev:refresh` first.
+- **Not built:** a review finding in the prompt box (Dima said yes, 28 Dec); it waits for a PC that runs the kit tests.
+- **Idea (Dima, 29 Dec):** a security test before a release, for the Security warden: the project's own tests against its
+  own local app, never another site.
 - **Waiting for files:** the raised-hand clip, in `D:\Dev\assets\world-of-agents\tripo\raise-hand\`.
 
 Working rules that came out of it:
 
-- Work goes on `v3-next`; `main` only moves with a release, by fast-forward. Tags and releases are Dima's call.
+- Work goes on a version branch (`v5.1` last); `main` only moves with a release, by fast-forward. Tags and releases are Dima's call.
 - Commits, tags and releases carry no Claude or Anthropic credit (Dima, 16 Nov).
 - Before a tag: `npm run release:check` from `D:\` with Git Bash's `bash` on PATH (without it woa.test.ts and
   setup-skill's bash tests skip), then Dima's desktop check. Look at the traces to see it ran on the new version: v3.10.0's

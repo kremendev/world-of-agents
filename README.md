@@ -16,12 +16,12 @@ This README describes v5.3.0. What each version changed is in the [changelog](do
 
 ## What you need
 
-- **Claude Code 2.1.312 or later**, logged in with your Claude plan: the `claude` command in a terminal, which steps 1, 3 and 6 use, and the Claude desktop app (its Code tab) or that terminal to work in. Older versions refuse the team pane or weren't tested with it. Works on Pro; Max is recommended, because a team uses your plan faster. Runs count against your plan's limits, and claude.ai shares those limits. [Install Claude Code](https://code.claude.com/docs/en/quickstart) if you don't have it.
+- **Claude Code 2.1.312 or later**, logged in with your Claude plan: the `claude` command in a terminal, which steps 1 and 3 use, and the Claude desktop app (its Code tab) or that terminal to work in. Older versions refuse the team pane or weren't tested with it. Works on Pro; Max is recommended, because a team uses your plan faster. Runs count against your plan's limits, and claude.ai shares those limits. [Install Claude Code](https://code.claude.com/docs/en/quickstart) if you don't have it.
 - **Node.js 20.19 or later on PATH.** The plugin's hooks run on it. Without it, the guard blocks every agent start, edit and shell command in the project (see [Known limits](#known-limits)).
 - **Git.** On Windows, Git for Windows, which brings Git Bash: the setup commands below run through it, and nobody has tried them without it. In our tests the desktop app applied the setup's Manual mode only in a git repository.
 - **A browser that draws WebGL 2** for the Forge Keep: any recent Edge, Chrome, Firefox or Safari.
 
-Tested on Windows 11 only. The voice speaks on Windows only.
+Tested on Windows 11 only. The voice has a macOS and a Linux way too, neither tried yet.
 
 ## Get started
 
@@ -120,7 +120,7 @@ Off until you turn them on in a project with `/woa:gates`, then `/woa:gates-on`.
 
 ### In a window of its own
 
-The switches below are behind **Menu**. **Install as an app**, in Edge and Chrome (Firefox can't), opens the hall in a window of its own (it is this page, so don't look for it in a store). **Simple view** shows the run without the 3D keep: the numbers, a card for each agent and the tasks. **Low detail** draws the keep much lighter, and turns itself on when the PC is slow. **Light** is Evening, Night or By clock. **Notify me**, in the rooms panel, shows a desktop notification when an agent needs you or the Lead has answered while another window is in front. It says who, never what an agent wrote, and pressing it only brings the hall forward: you approve in Claude Code. **Night by clock** lights the keep by your PC's time, and **Low detail** makes it lighter for a weak graphics chip. All three are off until you turn them on, and the browser remembers them.
+The switches below are behind **Menu**. **Install as an app**, in Edge and Chrome (Firefox can't), opens the hall in a window of its own (it is this page, so don't look for it in a store). **Simple view** shows the run without the 3D keep: the numbers, a card for each agent and the tasks. **Low detail** draws the keep much lighter, and turns itself on when the PC is slow. **Light** is Evening, Night or By clock. **Notify me** shows a desktop notification when an agent needs you or the Lead has answered while another window is in front. It says who, never what an agent wrote, and pressing it only brings the hall forward: you approve in Claude Code. It is off until you turn it on. The browser remembers what you choose.
 
 ### A task from Flint (optional)
 
@@ -221,7 +221,7 @@ claude plugin uninstall world-of-agents@world-of-agents --scope local
 - **One port, 4319.** If another program holds it, the pane starts no hall and says so. To use another, stop the running hall, put a number from 1024 to 65535 in `~/.world-of-agents/port`, and start a new session. The browser counts the new address as another site, so the page's own choices start afresh.
 - **Apostrophes in the plugin's path.** The setup commands put the plugin's path in single quotes. One apostrophe in it makes them fail safely: Claude Code stops with "Shell command failed … unexpected EOF while looking for matching" and nothing happens. Two balance the quotes again, so the shell reads the text between them unquoted: it splits the path there, and a `$(...)` in that text would run. Only the names of your own folders reach that path, never a project's or the conversation's, so keep apostrophes out of the folders above the plugin, your user folder included.
 - **Where an organization manages Claude Code.** If its managed settings turn on `allowManagedHooksOnly`, a plugin you install yourself loads no hooks. The agents and the Lead still load, but with no guard, no team pane and no reports to the hall, so nothing denies what the guard would. Claude Code's own mods API reference (2.1.318) says so; it hasn't been tested. The validators of 2.1.299 to 2.1.301 also warned that the pane's `classic.*` hooks don't run where an organization manages Claude Code, which would leave the pane without its approval list, the approval voice and the mode warning. Later validators no longer print that warning.
-- **The voice is Windows only.** Elsewhere the pane stays quiet.
+- **The voice is tested on Windows only.** On macOS it uses `say` and on Linux `spd-say`, neither tried on a real one. Without them the pane stays quiet.
 - **A skill comes alone.** Only its SKILL.md comes into the library: scripts, references and other files never do, and the check screen names the ones its text mentions. A GitHub branch whose name holds a slash can't be told from the folder, so link that skill by its commit instead.
 - **Tested on Windows only.** `woa` may work on macOS and Linux, but nobody has tried it.
 
@@ -269,7 +269,7 @@ woa
 
 Type your task in Claude Code, and the hall follows it. You approve edits and commands in the terminal, never in the page. Press Ctrl+C in terminal 1 to stop the hall.
 
-`woa` always starts in Manual, with the Lead/PM and the guard, and needs no step 5. It does need step 6: on a new PC no agent starts until the project has its team. The setup's safe commands and denies apply only where you did step 5. You can still run `woa` in a project that has the plugin installed: for that session, `woa`'s copy replaces the installed one, so nothing loads twice.
+`woa` always starts in Manual, with the Lead/PM and the guard, so it needs no project settings. On a new PC it does need a team: no agent starts until one project has done [step 3](#3-set-it-up). The setup's safe commands and denies apply only in projects that did it. You can still run `woa` in a project that has the plugin installed: for that session, `woa`'s copy replaces the installed one, so nothing loads twice.
 
 ## How it's built
 

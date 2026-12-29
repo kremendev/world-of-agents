@@ -1,5 +1,7 @@
 # Before 5.0: what only Dima can do
 
+**Released as v5.3.0 on 29 Dec 2026, on Dima's word.** What is still open below carries on after it.
+
 5.0.0 is built and checked on this PC (24 Dec 2026). This is what is left, in the order I would do it.
 
 ## 1. Look at it
@@ -55,7 +57,7 @@ Where they stand on `v5.1` (28 Dec):
   too. What it found is 5.3.0: "needs you" stuck after his approval, tasks that didn't open, panels too big for a laptop.
 - Not built: a review finding in the prompt box. It lives in the team pane, whose tests run only on Dima's PC, and it puts
   agent text there for the first time, so it isn't built blind.
-- To prove on Dima's PC before 5.1 is released: that a plugin's `SessionStart` context reaches the Lead as the main agent
+- Still to prove on Dima's PC (v5.3.0 was released without it, and its notes say so): that a plugin's `SessionStart` context reaches the Lead as the main agent
   (approve a note with a made-up code word, open a new session, ask the Lead for it); and the pane's kit tests, since the
   pane's change log now names Lead/PM too.
 
@@ -95,6 +97,6 @@ Where they stand on `v5.1` (28 Dec):
 - [x] **Commit the 5.0 work.** Done on 24 Dec, on `v3-next`, after 4.1.0 (`6b214c2` and `53b1b69`).
 - [ ] **Push `v3-next`.** The first push also runs the tests on GitHub, on Linux for the first time, so expect something
       there to need a fix. Never push the cloud's `bc40d0e`: the same change is here as `6b214c2`.
-- [ ] **Tag 4.1.0 first, or go straight to 5.0.** I would go straight to 5.0 after the real run. If you tag 4.1.0, tag
+- [x] **Tag 4.1.0 first, or go straight to 5.0.** One tag, v5.3.0 (Dima, 29 Dec). I would go straight to 5.0 after the real run. If you tag 4.1.0, tag
       `53b1b69`.
 - [ ] **Not tried anywhere:** macOS, Linux, and the voice on either. The release notes say so.

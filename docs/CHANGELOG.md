@@ -6,7 +6,10 @@ The [README](../README.md) describes the current version only.
 
 ## v5.3.0
 
-Not released yet. After the first real run (29 Dec). **"Needs you" goes when the approved tool is done**, the Lead's own
+Released 29 Dec 2026, one release for everything since v4.0.1: v4.1.0 to v5.2.0 below came with it and have no tag of
+their own ([release notes](release-notes/v5.3.0.md)).
+
+After the first real run (29 Dec). **"Needs you" goes when the approved tool is done**, the Lead's own
 edits included; it used to stay until that agent's next tool, sometimes to the end of the run. **Every task opens**, on the
 board, in Simple view and from its tile in the top bar, and shows its agent's whole report; an agent's cut message has "Show
 all" in Simple view. **A laptop's window** gets the same panels closer together, the words the same size. Updating only:
@@ -14,7 +17,7 @@ nothing needs a new setup.
 
 ## v5.2.0
 
-Not released yet. **An easier first launch:** one line in a terminal, then `/woa:start` and `/woa:start-write` in Claude Code
+**An easier first launch:** one line in a terminal, then `/woa:start` and `/woa:start-write` in Claude Code
 (`/woa:start-ru` and `/woa:start-ru-write` in Russian). They set up the project's settings and its team together, and run the
 three `claude plugin` commands you typed by hand before. The commands are short now: a second small plugin, `woa`, holds them
 and brings World of Agents with it: `/woa:team`, `/woa:gates`, `/woa:gates-on`, `/woa:gates-off`. The long names still work.
@@ -22,25 +25,25 @@ Updating: install `woa@world-of-agents` in each project. Its settings and team s
 
 ## v5.1.3
 
-Not released yet. The first house you open no longer stops the picture for half a second: every shader is made as the keep
+The first house you open no longer stops the picture for half a second: every shader is made as the keep
 starts, and again when Low detail is switched. Nothing needs a new setup.
 
 ## v5.1.2
 
-Not released yet. The keep takes **a quarter of the drawing work** it took in v5.1.1, and looks the same: a closed house is
+The keep takes **a quarter of the drawing work** it took in v5.1.1, and looks the same: a closed house is
 drawn as one, parts that differ in colour alone are merged, and all the flames are three drawings. In Low detail the airship's
 shadow no longer stands still and jumps. Nothing needs a new setup.
 
 ## v5.1.1
 
-Not released yet. **Smooth edges:** Low detail draws at the page's full size and gives up pixels only when that is still too
+**Smooth edges:** Low detail draws at the page's full size and gives up pixels only when that is still too
 slow, a last pass smooths every edge, and far trees, grass and walls lose their bright specks. The rooms, the light and the
 views are behind a **Menu** button, and Activity starts closed, so the keep is what you see first; what you leave open stays
 open next time. In a browser that can't install the page, the menu says which can. Nothing needs a new setup.
 
 ## v5.1.0
 
-Not released yet. The keep takes **about half the drawing work** and looks the same. **Simple view** shows the run without the 3D keep. **Low detail** draws the keep much lighter and turns
+The keep takes **about half the drawing work** and looks the same. **Simple view** shows the run without the 3D keep. **Low detail** draws the keep much lighter and turns
 itself on when the PC is slow. The flames are slower, the moving grain and the colour fringe are gone, and the lines are
 softer. **Light** is Evening, Night or By clock, and the clock follows a northern winter. **Install as an app** is a button.
 The task board lists **the files each agent changed**. A run can be **saved and replayed**, only when you say so, from the
