@@ -81,7 +81,9 @@ describe('the Runs tab (v5.1)', () => {
     expect(onReplay).toHaveBeenCalledWith({ title: 'Shop', events });
     fireEvent.click(within(details).getByRole('button', { name: 'Delete' }));
     expect(sent.at(-1)).toEqual({ action: 'read', id: B });
-    fireEvent.click(within(screen.getByRole('group')).getByRole('button', { name: 'Delete' }));
+    // the question, not one of the board's tasks, which open and so are groups too
+    const question = screen.getAllByRole('group').find((g) => !g.matches('details'))!;
+    fireEvent.click(within(question).getByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('Deleted the run.')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Shop' })).toBeNull();
   });

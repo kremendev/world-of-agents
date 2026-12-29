@@ -30,27 +30,35 @@ describe('Simple view (v5.1)', () => {
     const { container } = render(
       <SimpleView office={office} costs={null} selected={null} onAgent={onAgent} />,
     );
-    const backend = screen.getByRole('button', { name: /^Backend dev, Needs you, API\. Show its activity$/ });
+    const backend = container.querySelector('[data-agent="backend"]')!;
     expect(backend).toHaveClass('needs');
+    expect(backend).toHaveTextContent('needs you');
     expect(backend).toHaveTextContent('<img src=x> see this');
     expect(backend).not.toHaveTextContent('javascript');
     expect(container.querySelector('img, a')).toBeNull();
-    fireEvent.click(backend);
+    // a short message has nothing more to show
+    expect(within(backend as HTMLElement).queryByRole('button', { name: /^Show all/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Activity of the Backend dev, Needs you/ }));
     expect(onAgent).toHaveBeenCalledWith('backend');
+  });
+
+  it('opens a cut message in place, whole, and closes it (v5.3)', () => {
+    const text = `First line.\n${'word '.repeat(60)}\nTHE END`;
+    const long = officeReducer(office, { type: 'message', from: 'designer', to: 'lead', text, at: 70_000 });
+    render(<SimpleView office={long} costs={null} selected={null} onAgent={() => {}} />);
+    expect(screen.queryByText(/THE END/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Show all of the Designer/ }));
+    expect(screen.getByText(/THE END/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Show less of the Designer/ }));
+    expect(screen.queryByText(/THE END/)).toBeNull();
   });
 
   it('lists the tasks with how long the finished ones took', () => {
     render(<SimpleView office={office} costs={null} selected={null} onAgent={() => {}} />);
-    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
-    expect(
-      rows.map((r) =>
-        within(r)
-          .getAllByRole('cell')
-          .map((c) => c.textContent),
-      ),
-    ).toEqual([
-      ['API', 'Backend dev', 'In progress', ''],
-      ['Logo', 'Designer', 'Done', '1 min 5 s'],
+    const rows = within(screen.getByRole('region', { name: 'Tasks' })).getAllByRole('listitem');
+    expect(rows.map((r) => r.querySelector('summary')?.textContent)).toEqual([
+      'In progressAPIBackend dev',
+      'DoneLogoDesigner · 1 min 5 s',
     ]);
   });
 });

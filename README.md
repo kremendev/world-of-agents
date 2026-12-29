@@ -12,7 +12,7 @@ A minute later in the same run:
 
 ![Close in on the Library, where the Reviewer, a hooded skeleton, reads the Backend dev's server.js at its desk by a candle, the bookshelves behind it. The Reviewer's card is open: Skeleton, model Opus, reading, its task and its read-only tools, with Follow and Show in Activity.](docs/media/live-review.png)
 
-This README describes v5.2.0. What each version changed is in the [changelog](docs/CHANGELOG.md).
+This README describes v5.3.0. What each version changed is in the [changelog](docs/CHANGELOG.md).
 
 ## What you need
 
@@ -32,7 +32,7 @@ One line in a terminal, two short commands in Claude Code, once per project.
 In a terminal (on Windows, Git Bash), in the project's folder. Use an existing project, or a new folder with `git init` run in it: in our tests the desktop app applied the project's Manual mode only in a git repository.
 
 ```bash
-claude plugin marketplace add kremendev/world-of-agents#v5.2.0 && claude plugin install woa@world-of-agents --scope local
+claude plugin marketplace add kremendev/world-of-agents#v5.3.0 && claude plugin install woa@world-of-agents --scope local
 ```
 
 `woa` holds the short commands and brings World of Agents with it. `claude plugin list` shows both; neither may say `Scope: user`. If one does, run `claude plugin uninstall <its name>@world-of-agents --scope user` and install it again in each project.
@@ -140,7 +140,7 @@ When a new version comes out, in a terminal (Git Bash), with the new version's t
 
 ```bash
 claude plugin marketplace remove world-of-agents
-claude plugin marketplace add kremendev/world-of-agents#v5.2.0
+claude plugin marketplace add kremendev/world-of-agents#v5.3.0
 claude plugin install woa@world-of-agents --scope local   # in each project folder
 ```
 
@@ -181,7 +181,7 @@ claude plugin uninstall world-of-agents@world-of-agents --scope local
 
 - **Without Node, nothing runs.** The guard fails closed: without Node, every agent start, every edit and every Bash or PowerShell command in a project with the plugin is blocked with `hook error: [node ${CLAUDE_PLUGIN_ROOT}/hooks/guard.mjs]: failed; blocking because onFailure is "block" Error occurred while executing hook command: Executable not found in $PATH: "node"`. Install Node, or turn the plugin off for that project: `claude plugin disable world-of-agents@world-of-agents --scope local` in the project folder.
 - **Approval flags follow a few rules.** `PermissionRequest` names the agent asking, right away.
-  - No hook says when you answered, so the flag clears at that agent's next event.
+  - No hook says when you answered, so the flag clears when the approved tool is done, or at that agent's next event. A long command keeps it up while it runs.
   - If a session sends no `PermissionRequest` (the hall started mid-wait, or an older Claude Code), the hall guesses after about 6 s: the running subagent that last used Edit, Write or Bash. With two writing at once it can name the wrong one.
   - Once a `PermissionRequest` has arrived in a session, the hall never guesses. If a later one gets lost, that wait shows no flag.
 - **The pane's approval list.** An approval stays listed until that call finishes, so a long command stays there while it runs after you approve it. The mode warning can come one prompt late: Claude Code says nothing when you switch modes, so the pane learns the mode from the next prompt or agent start.

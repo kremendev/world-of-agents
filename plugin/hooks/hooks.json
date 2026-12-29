@@ -39,7 +39,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Agent|Read|Grep|Glob|Edit|Write|Bash",
+        "matcher": "Agent|Read|Grep|Glob|Edit|Write|Bash|PowerShell",
         "hooks": [
           {
             "type": "command",
@@ -123,7 +123,20 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Agent|Edit|Write",
+        "matcher": "Agent|Edit|Write|Bash|PowerShell|ExitPlanMode",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/send.mjs"],
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Agent|Edit|Write|Bash|PowerShell|ExitPlanMode",
         "hooks": [
           {
             "type": "command",

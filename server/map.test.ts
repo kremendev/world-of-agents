@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LIMITS, parseEvent, type OfficeEvent } from '../src/events/schema';
 import { INITIAL_OFFICE, officeReducer, workingCount } from '../src/state/office';
@@ -1750,5 +1752,62 @@ describe('proposed notes (v3.7)', () => {
     ];
     for (const input of inputs) expect(proposalIn(input), JSON.stringify(input).slice(0, 80)).toBeNull();
     expect(notes(play([start, ...inputs]).events)).toEqual([]);
+  });
+});
+
+describe('needs you, taken down when the tool comes back (v5.3, Dima, 29 Dec)', () => {
+  const asks = (tool_name: string) => bySub('PermissionRequest', 'backend', 'b1', { tool_name });
+  const back = (tool_name: string, more: Partial<HookInput> = {}) =>
+    bySub('PostToolUse', 'backend', 'b1', { tool_name, ...more });
+  const run = [start, handOut('t1', 'backend'), bySub('SubagentStart', 'backend', 'b1')];
+  const last = (hooks: HookInput[]) => play([...run, ...hooks]).steps.at(-1)!.events;
+  const thinking = { type: 'state', agent: 'backend', state: 'thinking', taskId: 't1' };
+
+  it('a command you approved, and one that failed after you did', () => {
+    expect(last([asks('Bash'), back('Bash')])).toMatchObject([thinking]);
+    expect(
+      last([asks('PowerShell'), bySub('PostToolUseFailure', 'backend', 'b1', { tool_name: 'PowerShell' })]),
+    ).toMatchObject([thinking]);
+  });
+
+  it('an edit, with the file it changed', () => {
+    expect(last([asks('Edit'), back('Edit', { changed_file: 'a.ts' })])).toMatchObject([
+      { type: 'file', path: 'a.ts' },
+      thinking,
+    ]);
+  });
+
+  it('stays up for the second of two asks, and for a tool that never asked', () => {
+    expect(last([asks('Edit'), asks('Edit'), back('Edit')])).toEqual([]);
+    expect(last([asks('Edit'), asks('Edit'), back('Edit'), back('Edit')])).toMatchObject([thinking]);
+    expect(last([asks('Edit'), back('Bash')])).toEqual([]);
+  });
+
+  it('says nothing for a tool that comes back with no flag up, or after the run has stopped', () => {
+    expect(last([back('Bash')])).toEqual([]);
+    expect(last([asks('Bash'), bySub('SubagentStop', 'backend', 'b1'), back('Bash')])).toEqual([]);
+  });
+
+  it('leaves what the agent does since alone, when an old ask comes back late', () => {
+    const reads = bySub('PreToolUse', 'backend', 'b1', { tool_name: 'Read' });
+    expect(last([asks('Bash'), reads, back('Bash')])).toEqual([]);
+  });
+
+  it("the Lead's own: BACKLOG.md written, the flag is down; an old ask never holds up a new one", () => {
+    const ask = byLead('PermissionRequest', { tool_name: 'Edit' });
+    const came = byLead('PostToolUse', { tool_name: 'Edit', changed_file: 'BACKLOG.md' });
+    const down = { type: 'state', agent: 'lead', state: 'thinking' };
+    expect(play([start, ask, came]).steps.at(-1)!.events).toMatchObject([{ type: 'file' }, down]);
+    // refused: no tool comes back, the Lead reads on, and asks again
+    const again = [start, ask, byLead('PreToolUse', { tool_name: 'Read' }), ask, came];
+    expect(play(again).steps.at(-1)!.events).toMatchObject([{ type: 'file' }, down]);
+  });
+
+  it('every tool the flag can wait on reports back, whether it worked or failed', () => {
+    const { hooks } = JSON.parse(
+      readFileSync(join(import.meta.dirname, '../plugin/hooks/hooks.json'), 'utf8'),
+    ) as { hooks: Record<string, { matcher: string }[]> };
+    for (const event of ['PostToolUse', 'PostToolUseFailure'])
+      expect(hooks[event]?.map((h) => h.matcher)).toEqual(['Agent|Edit|Write|Bash|PowerShell|ExitPlanMode']);
   });
 });

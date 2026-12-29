@@ -42,6 +42,8 @@ type Props = {
   /** Live: "Play demo" and "Team", where the page offers them today. */
   onPlayDemo?: () => void;
   onTeam?: () => void;
+  /** A task's tile (v5.3): opens that task, or null for them all. */
+  onTask?: (id: string | null) => void;
   /** The menu (rooms, light, view): the disclosure button that shows and hides the rail, at every width from v5.1. */
   rooms?: {
     open: boolean;
@@ -201,6 +203,7 @@ export function TopBar({
   demo,
   onPlayDemo,
   onTeam,
+  onTask,
   rooms,
   activity,
   taskField,
@@ -303,17 +306,32 @@ export function TopBar({
               {shown.map((t) => {
                 const status = STATUS_CHIP[t.status];
                 return (
-                  <li
-                    key={t.id}
-                    className="hud-chip"
-                    title={t.title}
-                    style={{ background: status.bg, color: status.text }}
-                  >
-                    {agentById(t.owner).name} · {status.label}
+                  <li key={t.id}>
+                    <button
+                      type="button"
+                      className="hud-chip hud-tile"
+                      title={t.title}
+                      aria-label={`${agentById(t.owner).name}, ${status.label}: ${t.title}. Open the task`}
+                      style={{ background: status.bg, color: status.text }}
+                      onClick={() => onTask?.(t.id)}
+                    >
+                      {agentById(t.owner).name} {t.status === 'done' ? '✓' : `· ${status.label}`}
+                    </button>
                   </li>
                 );
               })}
-              {more > 0 && <li className="hud-chip hud-more">+{more}</li>}
+              {more > 0 && (
+                <li>
+                  <button
+                    type="button"
+                    className="hud-chip hud-more hud-tile"
+                    aria-label={`${more} more tasks. Open the task board`}
+                    onClick={() => onTask?.(null)}
+                  >
+                    +{more}
+                  </button>
+                </li>
+              )}
             </ul>
           )}
         </>

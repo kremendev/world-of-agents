@@ -1,10 +1,9 @@
 import { useId } from 'react';
 import type { RunCosts } from '../events/schema';
 import { doneCount, type OfficeState } from '../state/office';
-import { agentById } from '../office/roster';
-import { STATUS_CHIP } from '../office/tasks';
 import { CopyButton } from './CopyButton';
-import { costText, howLong, sessionText } from './costText';
+import { sessionText } from './costText';
+import { TaskList, type OpenTask } from './TaskList';
 import { fileLines, filesFull, FILES_NOTE } from './files';
 import { commitMessage, runSummary, shortNote } from './summary';
 
@@ -18,13 +17,15 @@ export function TaskBoard({
   runText = null,
   demo = false,
   costs = null,
+  openTask = null,
 }: {
   office: OfficeState;
   runText?: string | null;
   demo?: boolean;
   costs?: RunCosts | null;
+  openTask?: OpenTask | null;
 }) {
-  const { tasks, times } = office;
+  const { tasks } = office;
   const files = fileLines(office.files);
   const shownCosts = demo ? null : costs;
   const headingId = useId();
@@ -47,27 +48,7 @@ export function TaskBoard({
       {tasks.length === 0 ? (
         <p className="muted">No tasks yet</p>
       ) : (
-        <ul className="board-list">
-          {tasks.map((t) => {
-            const chip = STATUS_CHIP[t.status];
-            const time = demo ? undefined : times[t.id];
-            const cost = shownCosts?.tasks.find((c) => c.taskId === t.id);
-            const facts = [
-              t.status === 'done' && time?.to !== undefined && howLong(time.to - time.from),
-              cost && costText(cost),
-            ].filter(Boolean);
-            return (
-              <li key={t.id} className="board-row">
-                <span className="chip status-chip" style={{ background: chip.bg, color: chip.text }}>
-                  {chip.label}
-                </span>
-                <span className="board-title">{t.title}</span>
-                <span className="muted">{agentById(t.owner).name}</span>
-                {facts.length > 0 && <span className="muted board-facts">{facts.join(' · ')}</span>}
-              </li>
-            );
-          })}
-        </ul>
+        <TaskList office={office} demo={demo} costs={costs} openTask={openTask} />
       )}
       {files.length > 0 && (
         <details className="board-files">

@@ -25,6 +25,8 @@ export type Run = {
   stopped: boolean;
   /** The tool its last PermissionRequest was for, and when: its own PreToolUse may still land after it. */
   asked?: { tool: string | undefined; at: number };
+  /** The tools it asked for that haven't come back yet, while its flag is up (v5.3). */
+  open?: readonly string[];
   /** The Read, Grep and Glob calls the hall saw it start, before it stopped. None seen yet: undefined. */
   tools?: ToolCounts;
 };
@@ -42,6 +44,8 @@ export type MapState = {
   lastWriter: string | null;
   /** A PermissionRequest has arrived in this session, so they get here and a permission_prompt has nothing to guess. */
   askSeen: boolean;
+  /** The same for the Lead: the tools it asked for, while its flag is up; none: no flag. */
+  leadOpen: readonly string[];
   /** v3.4: the team's specialist runs seen, by agent_id: whose, which, and whether it has stopped. */
   specialists: Readonly<Record<string, { lead: GuildLead; name: string; stopped: boolean }>>;
 };
@@ -52,6 +56,7 @@ export const INITIAL_MAP: MapState = {
   runs: {},
   lastWriter: null,
   askSeen: false,
+  leadOpen: [],
   specialists: {},
 };
 
@@ -63,7 +68,7 @@ const PREFIX = 'world-of-agents:';
 /** What a subagent says to the Lead when its SubagentStop carries no last message (run 2, in `auto` mode). */
 const REPORT_SENT = 'Report sent to the Lead';
 const READING: ReadonlySet<string> = new Set(['Read', 'Grep', 'Glob']);
-const WRITING: ReadonlySet<string> = new Set(['Edit', 'Write', 'Bash']);
+const WRITING: ReadonlySet<string> = new Set(['Edit', 'Write', 'Bash', 'PowerShell']);
 const isReading = (tool: string): tool is keyof ToolCounts => READING.has(tool);
 const NO_CALLS: ToolCounts = { Read: 0, Grep: 0, Glob: 0 };
 /**
@@ -141,8 +146,10 @@ export function mapHook(state: MapState, input: HookInput, at: number): Step {
   const specialist = agent ? null : specialistOf(input.agent_type);
   if (!agent && !specialist) return nothing(state);
   const step = agent ? route(state, input, agent, at) : specialistHook(state, input, specialist!, at);
+  // anything else the Lead does takes its flag down, whatever it had asked for
+  const moved = step.events.some((e) => e.type === 'state' && e.agent === 'lead' && e.state !== 'needs-you');
   return {
-    state: step.state,
+    state: moved && step.state.leadOpen.length > 0 ? { ...step.state, leadOpen: [] } : step.state,
     events: step.events.flatMap((event) => {
       const result = parseEvent(event);
       return result.ok ? [result.event] : [];
@@ -205,9 +212,16 @@ function dispatch(state: MapState, input: HookInput, agent: AgentId, at: number)
           : stopRun(state, sub, agent, input.last_assistant_message, at),
         at,
       );
-    case 'PostToolUse':
-      if (input.changed_file) return { state, events: changed(input, agent, at) };
-      return byLead ? agentReturned(state, input, at) : nothing(state);
+    case 'PostToolUse': {
+      const back = came(state, sub, agent, input.tool_name, at);
+      if (input.changed_file)
+        return { state: back.state, events: [...changed(input, agent, at), ...back.events] };
+      if (!byLead) return back;
+      const step = agentReturned(back.state, input, at);
+      return { ...step, events: [...back.events, ...step.events] };
+    }
+    case 'PostToolUseFailure':
+      return came(state, sub, agent, input.tool_name, at);
     case 'Stop':
       return byLead ? withNote(input, turnEnded(state, input, at), at) : nothing(state);
     case 'StopFailure':
@@ -363,7 +377,8 @@ function counted(state: MapState, id: string, tool: string): MapState {
 
 /**
  * A PermissionRequest says who is asking, the moment Claude Code asks: a subagent's has its agent_id, the
- * Lead's has none (run 4). No hook says when you answer: the flag clears at that agent's next event.
+ * Lead's has none (run 4). No hook says when you answer: the flag clears when that tool comes back (came()), or at the
+ * agent's next event, whichever is first.
  */
 function asking(
   before: MapState,
@@ -373,15 +388,49 @@ function asking(
   at: number,
 ): Step {
   const state = { ...before, askSeen: true };
-  if (!sub) return { state, events: [lead('needs-you', at)] };
+  if (!sub)
+    return {
+      state: { ...state, leadOpen: [...state.leadOpen, tool ?? ''] },
+      events: [lead('needs-you', at)],
+    };
+  const was = state.runs[sub];
+  const open = [...(was?.state === 'needs-you' ? (was.open ?? []) : []), tool ?? ''];
   const step = act(state, sub, agent, 'needs-you', at);
   const run = step.state.runs[sub];
   return run
     ? {
         ...step,
-        state: { ...step.state, runs: { ...step.state.runs, [sub]: { ...run, asked: { tool, at } } } },
+        state: { ...step.state, runs: { ...step.state.runs, [sub]: { ...run, asked: { tool, at }, open } } },
       }
     : step;
+}
+
+/**
+ * A tool came back, so whatever it asked you is answered (v5.3, Dima, 29 Dec: his "needs you" stayed up after he had
+ * approved, until that agent's next tool, and the Lead's own edits never took it down). With two asks open, the flag
+ * stays for the other. A tool that never asked changes nothing.
+ */
+function came(
+  state: MapState,
+  sub: string | null,
+  agent: AgentId,
+  tool: string | undefined,
+  at: number,
+): Step {
+  const without = (open: readonly string[]) => {
+    const i = open.indexOf(tool ?? '');
+    return i < 0 ? null : open.filter((_, k) => k !== i);
+  };
+  if (!sub) {
+    const left = agent === 'lead' ? without(state.leadOpen) : null;
+    if (!left) return nothing(state);
+    return { state: { ...state, leadOpen: left }, events: left.length > 0 ? [] : [lead('thinking', at)] };
+  }
+  const run = state.runs[sub];
+  const left = run?.state === 'needs-you' && !run.stopped ? without(run.open ?? []) : null;
+  if (!run || !left) return nothing(state);
+  const next = { ...state, runs: { ...state.runs, [sub]: { ...run, open: left } } };
+  return left.length > 0 ? nothing(next) : act(next, sub, agent, 'thinking', at);
 }
 
 /**

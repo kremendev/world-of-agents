@@ -50,6 +50,9 @@ Where they stand on `v5.1` (28 Dec):
   through opened houses and six rooms asks for none.
 - His ask, an easier first launch with short names (29 Dec): 5.2.0, the `woa` plugin. Proven here with the real
   `claude plugin` commands in a throwaway home; `/woa:start-write` typed in the desktop app is his to check.
+- The first real run on 5.2.0 (29 Dec, `woa-todo`, his laptop): a to-do page from an empty folder in about ten minutes, all
+  five agents, a bug the Reviewer found and the Frontend dev fixed, about $1.88 at API prices, 31 of 31 tests passing here
+  too. What it found is 5.3.0: "needs you" stuck after his approval, tasks that didn't open, panels too big for a laptop.
 - Not built: a review finding in the prompt box. It lives in the team pane, whose tests run only on Dima's PC, and it puts
   agent text there for the first time, so it isn't built blind.
 - To prove on Dima's PC before 5.1 is released: that a plugin's `SessionStart` context reaches the Lead as the main agent

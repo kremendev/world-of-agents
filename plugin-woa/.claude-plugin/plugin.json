@@ -1,6 +1,6 @@
 {
   "name": "woa",
-  "version": "5.2.0",
+  "version": "5.3.0",
   "description": "Short commands for World of Agents: /woa:start sets a project up, /woa:team opens the team pane, /woa:gates shows the quality gates. Installs World of Agents with it.",
   "author": { "name": "Dima" },
   "dependencies": ["world-of-agents"]

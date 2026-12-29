@@ -42,6 +42,7 @@ import { reviewsOf } from './page/review';
 import { ReviewBoard } from './page/ReviewBoard';
 import { TaskBar } from './page/TaskBar';
 import { TaskBoard } from './page/TaskBoard';
+import type { OpenTask } from './page/TaskList';
 import { TeamPage, type TeamSession } from './page/TeamPage';
 import type { Replay } from './page/TeamRuns';
 import type { Exchange } from './team/api';
@@ -323,6 +324,15 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
   // "Show in Activity": the feed filtered to that agent, the focus on its heading. The Reviewer's opens the review board
   // over it too, as a click on the Reviewer does in the 2D hall (v3.1, D9).
   const focusActivity = useRef(false);
+  // A task's tile in the top bar (v5.3): Simple view has the tasks in view, else the drawer's board; that one open
+  const [openTask, setOpenTask] = useState<OpenTask | null>(null);
+  const showTask = (id: string | null) => {
+    if (!simple || id === null) {
+      setDrawer(true);
+      setTab('tasks');
+    }
+    setOpenTask((was) => (id === null ? null : { id, n: (was?.n ?? 0) + 1 }));
+  };
   const showActivity = (id: AgentId) => {
     setFeedAgent(id);
     setDrawer(true);
@@ -702,6 +712,7 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
                 }
                 onPlayDemo={live && hall.status !== 'checking' ? playDemo : undefined}
                 onTeam={live && hall.status !== 'checking' ? openTeam : undefined}
+                onTask={showTask}
                 rooms={{
                   open: roomsOpen,
                   controls: railId,
@@ -782,6 +793,8 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
                 costs={live ? hall.costs : null}
                 selected={feedAgent}
                 onAgent={showActivity}
+                demo={demo && !replay}
+                openTask={openTask}
               />
             ) : (
               <WorldView
@@ -842,6 +855,7 @@ export default function App({ teamSession = null }: { teamSession?: Promise<Exch
                   runText={runText}
                   demo={demo && !replay}
                   costs={live ? hall.costs : null}
+                  openTask={simple ? null : openTask}
                 />
               }
               handleRef={handleRef}

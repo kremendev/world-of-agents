@@ -631,11 +631,54 @@ p {
   gap: 8px;
 }
 
+/* v5.3: a task is a row that opens: its own arrow, the report under it */
+.board-task {
+  border-bottom: 1px solid var(--ui-line);
+}
+
+.board-list > li:last-child .board-task {
+  border-bottom: 0;
+}
+
+.board-task > summary {
+  padding: 0.375rem 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.board-task .status-chip {
+  width: auto;
+  min-width: 0;
+  padding: 0 0.5rem;
+  border-radius: 0.375rem;
+}
+
+.board-task > summary::-webkit-details-marker {
+  display: none;
+}
+
+.board-task > summary::after {
+  content: '▸';
+  grid-column: 3;
+  grid-row: 1 / 3;
+}
+
+.board-task[open] > summary::after {
+  content: '▾';
+}
+
+.board-report {
+  padding: 0.25rem 0 0.75rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+}
+
 .board-row {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 10px;
+  gap: 2px 10px;
 }
 
 .hud-status-button {
@@ -715,16 +758,6 @@ p {
   font: inherit;
   text-align: left;
   overflow-wrap: anywhere;
-  cursor: pointer;
-}
-
-.simple-agent:hover,
-.simple-agent[aria-pressed='true'] {
-  background: var(--ui-selected);
-}
-
-.simple-agent[aria-pressed='true'] {
-  border-color: var(--ui-accent);
 }
 
 .simple-agent-head {
@@ -750,26 +783,23 @@ p {
 }
 
 .simple-tasks {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
+  padding: 0.25rem 0.75rem;
 }
 
-.simple-tasks th,
-.simple-tasks td {
-  padding: 0.5rem 1rem;
-  text-align: left;
-  overflow-wrap: anywhere;
+.simple-agent p,
+.simple-agent h3 {
+  margin: 0;
+  font-size: inherit;
 }
 
-.simple-tasks th {
-  color: var(--ui-muted);
-  font-size: 0.8125rem;
-  font-weight: 600;
+.simple-agent-said.whole {
+  white-space: pre-wrap;
 }
 
-.simple-tasks tbody td {
-  border-top: 1px solid var(--ui-line);
+.simple-agent-more {
+  margin-top: auto !important;
+  display: flex;
+  gap: 1rem;
 }
 
 @media (max-width: 70rem) {
@@ -831,7 +861,7 @@ p {
 
 /* v4.3: how long a task took and what it cost, under its title */
 .board-facts {
-  grid-column: 2 / -1;
+  grid-column: 2;
 }
 
 .board-session,
@@ -2700,6 +2730,12 @@ button.tp-card:hover {
 }
 
 /* The tiles wrap onto another row where they don't fit (T: they were cut mid-word); the top bar grows with them. */
+.hud-tile {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
 .hud-tiles {
   margin: 0;
   padding: 0;
@@ -3183,6 +3219,56 @@ button.hud-needs-more {
 
   .hud-agents {
     max-width: calc(100% - var(--hud-edge) * 2);
+  }
+}
+
+/* v5.3 (Dima, 29 Dec: bulky on a laptop): a laptop's window, wide enough not to be a phone but short or narrow, gets the
+   same panels closer together. The words keep their size: only the room around them goes. */
+@media (min-width: 48.01rem) and (max-width: 90rem), (min-width: 48.01rem) and (max-height: 50rem) {
+  .app.keep {
+    --hud-edge: 0.625rem;
+    --hud-top: 4.5rem;
+    --hud-rail-w: 10.75rem;
+    --hud-drawer-w: 21rem;
+    --hud-list-h: 3rem;
+  }
+
+  .hud-top {
+    min-height: 3.25rem;
+    padding: 0.375rem 0.75rem;
+    gap: 0.375rem 0.75rem;
+  }
+
+  .hud-top h1 {
+    font-size: 1rem;
+  }
+
+  .hud-button {
+    min-height: 2rem;
+    padding: 0 0.625rem;
+  }
+
+  .simple {
+    gap: 0.625rem;
+  }
+
+  .simple-numbers > div {
+    padding: 0.375rem 0.75rem;
+  }
+
+  .simple-numbers dd {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  .simple-agents,
+  .simple-numbers {
+    gap: 0.5rem;
+  }
+
+  .simple-agent {
+    padding: 0.625rem 0.75rem;
+    gap: 0.375rem;
   }
 }
 

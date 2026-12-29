@@ -4,6 +4,14 @@ What each version brought from v3 on, newest first. Every release since then als
 [release-notes](release-notes).
 The [README](../README.md) describes the current version only.
 
+## v5.3.0
+
+Not released yet. After the first real run (29 Dec). **"Needs you" goes when the approved tool is done**, the Lead's own
+edits included; it used to stay until that agent's next tool, sometimes to the end of the run. **Every task opens**, on the
+board, in Simple view and from its tile in the top bar, and shows its agent's whole report; an agent's cut message has "Show
+all" in Simple view. **A laptop's window** gets the same panels closer together, the words the same size. Updating only:
+nothing needs a new setup.
+
 ## v5.2.0
 
 Not released yet. **An easier first launch:** one line in a terminal, then `/woa:start` and `/woa:start-write` in Claude Code

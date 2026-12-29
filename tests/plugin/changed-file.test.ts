@@ -61,7 +61,10 @@ describe('changedFile() (v5.1, Dima, 28 Dec): the one path send.mjs forwards', (
       readFileSync(join(import.meta.dirname, '../../plugin/hooks/hooks.json'), 'utf8'),
     ) as { hooks: Record<string, { matcher: string; hooks: { async: boolean }[] }[]> };
     expect(hooks.PostToolUse).toHaveLength(1);
-    expect(hooks.PostToolUse![0]).toMatchObject({ matcher: 'Agent|Edit|Write', hooks: [{ async: true }] });
+    expect(hooks.PostToolUse![0]).toMatchObject({
+      matcher: 'Agent|Edit|Write|Bash|PowerShell|ExitPlanMode',
+      hooks: [{ async: true }],
+    });
   });
 });
 

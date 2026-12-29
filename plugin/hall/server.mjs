@@ -7457,7 +7457,7 @@ function parseEvent(input) {
 }
 
 // plugin/.claude-plugin/plugin.json
-var version2 = "5.2.0";
+var version2 = "5.3.0";
 
 // src/version.ts
 var VERSION = version2;
@@ -14474,13 +14474,14 @@ var INITIAL_MAP = {
   runs: {},
   lastWriter: null,
   askSeen: false,
+  leadOpen: [],
   specialists: {}
 };
 var nothing = (state) => ({ state, events: [] });
 var PREFIX2 = "world-of-agents:";
 var REPORT_SENT = "Report sent to the Lead";
 var READING = /* @__PURE__ */ new Set(["Read", "Grep", "Glob"]);
-var WRITING = /* @__PURE__ */ new Set(["Edit", "Write", "Bash"]);
+var WRITING = /* @__PURE__ */ new Set(["Edit", "Write", "Bash", "PowerShell"]);
 var isReading = (tool) => READING.has(tool);
 var NO_CALLS = { Read: 0, Grep: 0, Glob: 0 };
 var LATE_PRE_TOOL_USE_MS = 1e3;
@@ -14527,8 +14528,9 @@ function mapHook(state, input, at) {
   const specialist = agent ? null : specialistOf(input.agent_type);
   if (!agent && !specialist) return nothing(state);
   const step = agent ? route(state, input, agent, at) : specialistHook(state, input, specialist, at);
+  const moved = step.events.some((e) => e.type === "state" && e.agent === "lead" && e.state !== "needs-you");
   return {
-    state: step.state,
+    state: moved && step.state.leadOpen.length > 0 ? { ...step.state, leadOpen: [] } : step.state,
     events: step.events.flatMap((event) => {
       const result = parseEvent(event);
       return result.ok ? [result.event] : [];
@@ -14576,9 +14578,16 @@ function dispatch(state, input, agent, at) {
         input.gate === "failed" ? gateFailed(state, sub, agent, input.last_assistant_message, at) : stopRun(state, sub, agent, input.last_assistant_message, at),
         at
       );
-    case "PostToolUse":
-      if (input.changed_file) return { state, events: changed(input, agent, at) };
-      return byLead ? agentReturned(state, input, at) : nothing(state);
+    case "PostToolUse": {
+      const back = came(state, sub, agent, input.tool_name, at);
+      if (input.changed_file)
+        return { state: back.state, events: [...changed(input, agent, at), ...back.events] };
+      if (!byLead) return back;
+      const step = agentReturned(back.state, input, at);
+      return { ...step, events: [...back.events, ...step.events] };
+    }
+    case "PostToolUseFailure":
+      return came(state, sub, agent, input.tool_name, at);
     case "Stop":
       return byLead ? withNote(input, turnEnded(state, input, at), at) : nothing(state);
     case "StopFailure":
@@ -14688,13 +14697,35 @@ function counted(state, id2, tool) {
 }
 function asking(before, agent, sub, tool, at) {
   const state = { ...before, askSeen: true };
-  if (!sub) return { state, events: [lead("needs-you", at)] };
+  if (!sub)
+    return {
+      state: { ...state, leadOpen: [...state.leadOpen, tool ?? ""] },
+      events: [lead("needs-you", at)]
+    };
+  const was = state.runs[sub];
+  const open2 = [...was?.state === "needs-you" ? was.open ?? [] : [], tool ?? ""];
   const step = act(state, sub, agent, "needs-you", at);
   const run = step.state.runs[sub];
   return run ? {
     ...step,
-    state: { ...step.state, runs: { ...step.state.runs, [sub]: { ...run, asked: { tool, at } } } }
+    state: { ...step.state, runs: { ...step.state.runs, [sub]: { ...run, asked: { tool, at }, open: open2 } } }
   } : step;
+}
+function came(state, sub, agent, tool, at) {
+  const without = (open2) => {
+    const i = open2.indexOf(tool ?? "");
+    return i < 0 ? null : open2.filter((_, k) => k !== i);
+  };
+  if (!sub) {
+    const left2 = agent === "lead" ? without(state.leadOpen) : null;
+    if (!left2) return nothing(state);
+    return { state: { ...state, leadOpen: left2 }, events: left2.length > 0 ? [] : [lead("thinking", at)] };
+  }
+  const run = state.runs[sub];
+  const left = run?.state === "needs-you" && !run.stopped ? without(run.open ?? []) : null;
+  if (!run || !left) return nothing(state);
+  const next = { ...state, runs: { ...state.runs, [sub]: { ...run, open: left } } };
+  return left.length > 0 ? nothing(next) : act(next, sub, agent, "thinking", at);
 }
 function promptOpen(state, agent, sub, at) {
   if (sub) return act(state, sub, agent, "needs-you", at);

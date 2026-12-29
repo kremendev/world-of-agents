@@ -84,11 +84,11 @@ describe("the HUD's top bar (4d.2)", () => {
     bar();
     const tiles = within(screen.getByRole('list', { name: 'Tasks' })).getAllByRole('listitem');
     expect(tiles.map((t) => t.textContent)).toEqual([
-      'Designer · Done',
+      'Designer ✓',
       'Frontend dev · In progress',
       'Backend dev · Todo',
     ]);
-    expect(tiles.map((t) => t.getAttribute('title'))).toEqual([
+    expect(tiles.map((t) => t.querySelector('button')?.getAttribute('title'))).toEqual([
       'Sketch the layout',
       'Build the cards',
       'Serve the numbers',

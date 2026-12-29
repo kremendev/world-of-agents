@@ -31,7 +31,7 @@ describe('TaskBoard', () => {
     expect(screen.getByText('1 of 3 done')).toBeInTheDocument();
     const rows = within(screen.getByRole('list'))
       .getAllByRole('listitem')
-      .map((li) => [...li.children].map((c) => c.textContent));
+      .map((li) => [...li.querySelector('summary')!.children].map((c) => c.textContent));
     expect(rows).toEqual([
       ['Done', 'Task a', 'Designer'],
       ['In progress', 'Task b', 'Backend dev'],
@@ -55,10 +55,10 @@ describe('TaskBoard', () => {
     };
     const { rerender } = render(<TaskBoard office={office} costs={costs} />);
     const facts = () => [...document.querySelectorAll('.board-facts')].map((f) => f.textContent);
-    expect(facts()).toEqual(['3 min 12 s · 45K tokens, about $0.05']);
+    expect(facts()).toEqual(['Backend dev · 3 min 12 s · 45K tokens, about $0.05', 'Frontend dev']);
     expect(screen.getByText(/^This session: 100K tokens/)).toBeInTheDocument();
     rerender(<TaskBoard office={office} costs={costs} demo />);
-    expect(facts()).toEqual([]);
+    expect(facts()).toEqual(['Backend dev', 'Frontend dev']);
     expect(screen.queryByText(/^This session/)).toBeNull();
   });
 });

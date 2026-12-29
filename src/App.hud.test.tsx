@@ -52,10 +52,10 @@ describe('Simple view and a slow PC (v5.1)', () => {
     expect(container.querySelector('.hud-agents')).toBeNull();
     const agents = screen.getByRole('group', { name: 'Agents' });
     expect(within(agents).getAllByRole('button')).toHaveLength(5);
-    // a card shows that agent's activity
-    fireEvent.click(within(agents).getByRole('button', { name: /^Backend dev/ }));
+    // a card's Activity shows that agent's
+    fireEvent.click(within(agents).getByRole('button', { name: /^Activity of the Backend dev/ }));
     expect(screen.getByRole('button', { name: 'Show everyone' })).toBeInTheDocument();
-    expect(within(agents).getByRole('button', { name: /^Backend dev/ })).toHaveAttribute(
+    expect(within(agents).getByRole('button', { name: /^Activity of the Backend dev/ })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -69,6 +69,25 @@ describe('Simple view and a slow PC (v5.1)', () => {
     await settle();
     expect(scene.create).toHaveBeenCalledOnce();
     expect(rail()).toHaveAttribute('aria-label', 'Rooms');
+  });
+
+  it("a task's tile opens that task: on the board in the drawer, or in Simple view's own list (v5.3)", async () => {
+    localStorage.clear();
+    const { container } = render(<App />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
+    await settle();
+    const tile = () => screen.getAllByRole('button', { name: /Open the task$/ })[0]!;
+    fireEvent.click(tile());
+    expect(container.querySelectorAll('.task-board details[open]')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    fireEvent.click(within(rail()).getByRole('button', { name: 'Simple view' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close the drawer' }));
+    fireEvent.click(tile());
+    expect(container.querySelectorAll('.simple details[open]')).toHaveLength(1);
+    // the tasks are in view already: no drawer over them
+    expect(main(container)).toHaveClass('drawer-closed');
   });
 
   it('turns Low detail on when the keep draws slowly, says so once, and does not keep that as a choice', async () => {

@@ -1305,9 +1305,9 @@ describe('what the run costs, on the task board (v4.3)', () => {
           JSON.stringify({ total: cost, lead: null, specialists: null, tasks: [{ taskId: 'a', ...cost }] }),
         ),
     );
-    expect(screen.getByText('45K tokens, about $0.05')).toBeInTheDocument();
+    expect(screen.getByText(/· 45K tokens, about \$0\.05/)).toBeInTheDocument();
     app.emit({ type: 'reset', at: 2 }, card(3));
-    expect(screen.queryByText('45K tokens, about $0.05')).toBeNull();
+    expect(screen.queryByText(/· 45K tokens, about \$0\.05/)).toBeNull();
   });
 });
 
