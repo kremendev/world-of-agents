@@ -479,8 +479,7 @@ export async function createWorld(opts: WorldOptions) {
       const stands = [...Object.values(H.sides), ...Object.values(H.upper?.sides ?? {})].every(
         (x) => x.s === 1,
       );
-      // the first frames draw the parts, so their shaders are ready before a house first opens
-      closed.get(H)?.show(frames > 1 && stands && H.lift === 0 && !H.upper?.lift);
+      closed.get(H)?.show(stands && H.lift === 0 && !H.upper?.lift);
     }
   }
 
@@ -943,6 +942,25 @@ export async function createWorld(opts: WorldOptions) {
     renderer.shadowMap.autoUpdate = !on;
     renderer.shadowMap.needsUpdate = true;
     setRatio();
+    warm = true;
+  }
+  // Another number of lights is another shader for every material, a hidden one's too: made with the first frame after it,
+  // not at the click that first opens a house (v5.1.3: half a second's stop in Dima's profile, 29 Dec).
+  let warm = true;
+  function warmShaders() {
+    warm = false;
+    const was = renderer.getRenderTarget();
+    renderer.setRenderTarget(composer.renderTarget1);
+    // an upper floor as it fades, see-through, then all as it stands
+    const solid = Object.values(HOUSES).flatMap((H) => (H.upper?.mats ?? []).filter((m) => !m.transparent));
+    for (const see of [true, false]) {
+      for (const m of solid) {
+        m.transparent = see;
+        m.needsUpdate = true;
+      }
+      renderer.compile(scene, camera);
+    }
+    renderer.setRenderTarget(was);
   }
   function setRatio() {
     const ratio = low ? Math.min(fullRatio, 1.5) * (LOW.scales[lowStep] ?? 1) : fullRatio;
@@ -1320,6 +1338,7 @@ export async function createWorld(opts: WorldOptions) {
     skyDome.position.copy(camera.position);
     scene.updateMatrixWorld();
     flames.update(camera);
+    if (warm) warmShaders();
     uni(gradeU, 'focus').value = camera.position.distanceTo(controls.target);
     if (low) {
       if (frames % LOW.shadowEvery === 0) renderer.shadowMap.needsUpdate = true;

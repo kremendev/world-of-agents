@@ -44,6 +44,10 @@ Where they stand on `v5.1` (28 Dec):
   late. And the airship's shadow stood and jumped: Low detail redrew the shadows every twentieth frame, and each redrawing
   cost most of a frame. 5.1.2: 3,158 draw calls a frame become 787, with Low detail 1,268 become about 430, the shadows
   redrawn every second frame (`asOne()`, `mergedParts()`, `flames.ts`; at most 0.16% of pixels differ). To measure again.
+- His fourth profile (5.1.2, Low detail, clicking around): a steady 30, 12 ms of work a frame (29 before), the airship and
+  its shadow smooth. Full detail is too much for this laptop, so Low detail stays its mode. One stop of 473 ms after a
+  click: the first house to open asked for five new shaders. 5.1.3 makes them all beforehand (`warmShaders()`), and a run
+  through opened houses and six rooms asks for none.
 - Next, his ask: an easier first launch. Fewer and shorter commands.
 - Not built: a review finding in the prompt box. It lives in the team pane, whose tests run only on Dima's PC, and it puts
   agent text there for the first time, so it isn't built blind.

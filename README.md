@@ -12,7 +12,7 @@ A minute later in the same run:
 
 ![Close in on the Library, where the Reviewer, a hooded skeleton, reads the Backend dev's server.js at its desk by a candle, the bookshelves behind it. The Reviewer's card is open: Skeleton, model Opus, reading, its task and its read-only tools, with Follow and Show in Activity.](docs/media/live-review.png)
 
-This README describes v5.1.2. What each version changed is in the [changelog](docs/CHANGELOG.md).
+This README describes v5.1.3. What each version changed is in the [changelog](docs/CHANGELOG.md).
 
 ## What you need
 
@@ -32,7 +32,7 @@ This sets up World of Agents in one project. Step 1 is once per PC, steps 2 to 7
 In a terminal (on Windows, Git Bash):
 
 ```bash
-claude plugin marketplace add kremendev/world-of-agents#v5.1.2
+claude plugin marketplace add kremendev/world-of-agents#v5.1.3
 ```
 
 This only tells Claude Code where to find World of Agents. It turns nothing on.
@@ -164,7 +164,7 @@ When a new version comes out, in a terminal (Git Bash), with the new version's t
 
 ```bash
 claude plugin marketplace remove world-of-agents
-claude plugin marketplace add kremendev/world-of-agents#v5.1.2
+claude plugin marketplace add kremendev/world-of-agents#v5.1.3
 claude plugin install world-of-agents@world-of-agents --scope local   # in each project folder
 ```
 

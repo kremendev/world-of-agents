@@ -4,6 +4,11 @@ What each version brought from v3 on, newest first. Every release since then als
 [release-notes](release-notes).
 The [README](../README.md) describes the current version only.
 
+## v5.1.3
+
+Not released yet. The first house you open no longer stops the picture for half a second: every shader is made as the keep
+starts, and again when Low detail is switched. Nothing needs a new setup.
+
 ## v5.1.2
 
 Not released yet. The keep takes **a quarter of the drawing work** it took in v5.1.1, and looks the same: a closed house is
