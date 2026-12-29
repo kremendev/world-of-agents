@@ -13,8 +13,9 @@
 // Claude Code names in CLAUDE_PROJECT_DIR, the one environment variable it reads: never the hook's cwd, which is a
 // worktree's for an agent in one. The shared team of v3.4 to v3.8 only counts as being there, for its reasons.
 // No network, no hall, no writes. Its imports are team.mjs and Node built-ins: to tell whether it runs as a script (the
-// real path of the file Node started against its own), to look at BACKLOG.md before the Lead writes it (lstat: what
-// kind of file, how many names, never its content), and to find where an edit really lands (paths, never content).
+// real path of the file Node started against its own), to look at BACKLOG.md or its plan file before the Lead writes it
+// (lstat: what kind of file, how many names, never its content), and to find where an edit really lands (paths, never
+// content).
 
 import { lstatSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -81,11 +82,12 @@ export const REASONS = Object.freeze({
     "World of Agents guard: the team's models are set in its agent files, so an Agent call may not choose one.",
   isolation:
     'World of Agents guard: an agent runs here or in a worktree, never remotely or in an isolation the guard does not know.',
-  edit: 'World of Agents guard: the Lead/PM edits BACKLOG.md at the project root, and nothing else.',
+  edit: 'World of Agents guard: the Lead/PM edits BACKLOG.md at the project root and, in plan mode, its plan file, and nothing else.',
   main: "World of Agents guard: this session's main agent is not the Lead/PM, so it may not start agents or edit files. The project setup names the Lead as the main agent: type /woa:start, then start a new session once it is written. Or turn World of Agents off for this project.",
   woa: 'World of Agents guard: that file is in the World of Agents folder (~/.world-of-agents), which only Dima changes.',
   backlog:
     'World of Agents guard: BACKLOG.md here is a link, a folder or a file with more than one name, so the Lead may not write it.',
+  plan: 'World of Agents guard: that plan file, or the folder it is in, is a link, a folder or a file with more than one name, so the Lead may not write it. Show the plan in your answer instead.',
   memory:
     'World of Agents guard: agent memory is off, so no agent writes into a memory folder (.claude/agent-memory-local, .claude/agent-memory or ~/.claude/agent-memory).',
   off: "World of Agents guard: that specialist is switched off on the hall's Team page, so it may not start until the user switches it on.",
@@ -178,9 +180,38 @@ function isBacklog(filePath, cwd) {
 }
 
 /**
+ * Is `filePath` Claude Code's plan file (v5.3.1, Dima, 29 Dec)? Plan mode keeps the plan in a Markdown file of its own,
+ * directly in ~/.claude/plans, and the approval window shows that file: without it the window is empty. By the path as
+ * written: exact, no `.` or `..` segment, a plain name ending in .md, case-blind on Windows only. A `plansDirectory` of
+ * the user's own, or a CLAUDE_CONFIG_DIR, is not followed: there the write stays denied, as before.
+ */
+function isPlanFile(filePath, home) {
+  const norm = (p) => p.replace(/\\/g, '/').replace(/\/+$/, '');
+  const fold = (p) => (process.platform === 'win32' ? p.toLowerCase() : p);
+  const folder = `${norm(home)}/.claude/plans/`;
+  const got = norm(filePath);
+  return fold(got).startsWith(fold(folder)) && /^[\w-]+\.md$/i.test(got.slice(folder.length));
+}
+
+/**
+ * ~/.claude/plans is a real folder in a real ~/.claude, or not made yet. `lstat` first, because a link whose target is
+ * missing looks like no folder at all to realpath; then where it lands, for a junction.
+ */
+function plansFolderIsReal(home) {
+  const fold = (p) => (process.platform === 'win32' ? p.toLowerCase() : p);
+  const claude = join(home, '.claude');
+  const plans = join(claude, 'plans');
+  for (const folder of [claude, plans]) {
+    const stat = lstatSync(folder, { throwIfNoEntry: false });
+    if (stat !== undefined && !stat.isDirectory()) return false;
+  }
+  return fold(canonical(plans)) === fold(join(canonical(home), '.claude', 'plans'));
+}
+
+/**
  * Edit and Write (v3.3). The Lead (the main thread) keeps the backlog and writes no code: it may edit BACKLOG.md at the
- * project root and nothing else. A subagent of ours that edits gets no answer: its own permission prompt decides. Anyone
- * else, an unknown caller included, is denied.
+ * project root and, while the session is in plan mode (v5.3.1), the plan file, and nothing else. A subagent of ours that
+ * edits gets no answer: its own permission prompt decides. Anyone else, an unknown caller included, is denied.
  */
 /**
  * BACKLOG.md as it stands (v3.3 review): a plain file with one name, or none yet (the Lead's first write creates it). A
@@ -273,6 +304,9 @@ function checkEdit(input, here, home) {
     return ours ? null : denial(REASONS.edit);
   }
   if (input.agent_type !== LEAD) return denial(REASONS.main);
+  if (input.permission_mode === 'plan' && isPlanFile(filePath, home)) {
+    return plansFolderIsReal(home) && plainOrMissing(filePath) ? null : denial(REASONS.plan);
+  }
   if (!isBacklog(filePath, input.cwd)) return denial(REASONS.edit);
   return plainOrMissing(filePath) ? null : denial(REASONS.backlog);
 }

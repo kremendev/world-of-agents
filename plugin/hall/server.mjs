@@ -7457,7 +7457,7 @@ function parseEvent(input) {
 }
 
 // plugin/.claude-plugin/plugin.json
-var version2 = "5.3.0";
+var version2 = "5.3.1";
 
 // src/version.ts
 var VERSION = version2;

@@ -12,7 +12,7 @@ A minute later in the same run:
 
 ![Close in on the Library, where the Reviewer, a hooded skeleton, reads the Backend dev's server.js at its desk by a candle, the bookshelves behind it. The Reviewer's card is open: Skeleton, model Opus, reading, its task and its read-only tools, with Follow and Show in Activity.](docs/media/live-review.png)
 
-This README describes v5.3.0. What each version changed is in the [changelog](docs/CHANGELOG.md).
+This README describes v5.3.1. What each version changed is in the [changelog](docs/CHANGELOG.md).
 
 ## What you need
 
@@ -32,7 +32,7 @@ One line in a terminal, two short commands in Claude Code, once per project.
 In a terminal (on Windows, Git Bash), in the project's folder. Use an existing project, or a new folder with `git init` run in it: in our tests the desktop app applied the project's Manual mode only in a git repository.
 
 ```bash
-claude plugin marketplace add kremendev/world-of-agents#v5.3.0 && claude plugin install woa@world-of-agents --scope local
+claude plugin marketplace add kremendev/world-of-agents#v5.3.1 && claude plugin install woa@world-of-agents --scope local
 ```
 
 `woa` holds the short commands and brings World of Agents with it. `claude plugin list` shows both; neither may say `Scope: user`. If one does, run `claude plugin uninstall <its name>@world-of-agents --scope user` and install it again in each project.
@@ -112,7 +112,7 @@ A new or changed specialist or skill counts from the next `/reload-plugins` or n
 
 ### Plans and BACKLOG.md
 
-The Lead plans a milestone once, in plan mode, for one approval, and keeps the project's state in `BACKLOG.md`, which carries on from one session to the next. It is the only file the Lead may edit. The devs and every specialist that runs checks end each task by running `npm run check` themselves and report whether it passed.
+The Lead plans a milestone once, in plan mode, for one approval, and keeps the project's state in `BACKLOG.md`, which carries on from one session to the next. It is the only file of your project the Lead may edit; while planning it also writes Claude Code's own plan file, outside the project, which is what the approval window shows. The devs and every specialist that runs checks end each task by running `npm run check` themselves and report whether it passed.
 
 ### Quality gates (optional)
 
@@ -140,7 +140,7 @@ When a new version comes out, in a terminal (Git Bash), with the new version's t
 
 ```bash
 claude plugin marketplace remove world-of-agents
-claude plugin marketplace add kremendev/world-of-agents#v5.3.0
+claude plugin marketplace add kremendev/world-of-agents#v5.3.1
 claude plugin install woa@world-of-agents --scope local   # in each project folder
 ```
 

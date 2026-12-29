@@ -512,3 +512,7 @@ mode, and the minimum Claude Code version is 2.1.312, the oldest measured with t
     (29 Dec), and 5.3.0 what the first real run found. He checked 5.3.0 in the desktop app the same day. `release:check` ran
     in the cloud as root: all passed but `dev-refresh.test.ts`'s unwritable file, which root can write, and the kit tests,
     which couldn't run there. GitHub's Checks, on Windows and Linux, passed in full. The release notes say what isn't proven.
+
+21. v5.3.1, prepared on 29 Dec 2026. The dashboard's first plan came up empty in the approval window: plan mode keeps the
+    plan in `~/.claude/plans`, and the guard denied the Lead that file. Dima said yes to the loosening. The permission mode
+    in the hook's input ties it to planning, so in every other mode the rule is as it was.

@@ -4,6 +4,14 @@ What each version brought from v3 on, newest first. Every release since then als
 [release-notes](release-notes).
 The [README](../README.md) describes the current version only.
 
+## v5.3.1
+
+Not released yet.
+
+- **The plan shows in the approval window.** Claude Code keeps a plan in a file of its own, and the guard let the Lead write
+  only `BACKLOG.md`, so the window was empty. In plan mode the Lead may now write that plan file, and nothing else new
+  ([safety](SAFETY.md)).
+
 ## v5.3.0
 
 Released 29 Dec 2026, one release for everything since v4.0.1: v4.1.0 to v5.2.0 below came with it and have no tag of

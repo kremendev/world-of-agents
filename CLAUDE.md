@@ -533,6 +533,10 @@ the HUD's is Dima's approved mockup in docs/v4-build-plan.md. The same rule hold
   the two devs get no answer (their own permission prompts decide); anyone else is denied. The Lead's tools are
   `Agent` (bare since 3.4f), Read, Grep, Glob, Edit, Write, EnterPlanMode and ExitPlanMode: it plans a milestone once in plan mode and
   keeps `BACKLOG.md`, and still writes no code.
+  From v5.3.1 (Dima, 29 Dec) it may also write Claude Code's plan file, because the approval window shows that file: only
+  while the call's `permission_mode` is `plan`, only a plain `.md` file directly in `~/.claude/plans` (`isPlanFile()`), the
+  folder and the file looked at with `lstat`, never through a link. A `plansDirectory` or `CLAUDE_CONFIG_DIR` of the user's
+  own isn't followed: there the Lead shows the plan in its answer.
 - `guard.mjs` is the one hook that answers a tool call, and it only denies: a test runs it over every input and fails on
   any answer but a deny, and another fails on any decision but `deny` in its code. Never make it allow (allow skips the
   permission prompt) and never make it async (an async hook can't block). It fails closed: an unknown caller, an agent type
@@ -946,6 +950,7 @@ The full story, version by version, is `docs/HISTORY.md`: search it for why some
 short: when a version is done, its story goes there.
 
 - **Released:** v5.3.0 (29 Dec 2026), on `main`, one tag for everything since v4.0.1 (Dima); 4.1.0 to 5.2.0 have none.
+- **Prepared, not tagged:** v5.3.1, the Lead's plan file. To prove in the desktop app: a planned milestone shows its plan.
 - **Released without, so next on Dima's PC:** the full `release:check` (the pane's kit tests can't run in the cloud), and
   proof that an approved note reaches the Lead (docs/before-5.0.md). `npm run dev:refresh` first.
 - **Not built:** a review finding in the prompt box (Dima said yes, 28 Dec); it waits for a PC that runs the kit tests.

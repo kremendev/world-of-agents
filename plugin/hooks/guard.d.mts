@@ -19,6 +19,7 @@ export const REASONS: {
   readonly noTeam: string;
   readonly broken: string;
   readonly backlog: string;
+  readonly plan: string;
   readonly team: string;
   readonly folder: string;
   readonly woa: string;
