@@ -491,7 +491,7 @@ describe('POST /api/team: the specialists (v3.6, per project from v3.9)', () => 
       `.world-of-agents/projects/${keyA}/team/team.json`,
     ]);
     expect(start('frontend', 'frontend-form-builder')).toBeNull();
-    expect(start('backend', 'frontend-form-builder')).toBe(denial(REASONS.missing));
+    expect(start('backend', 'frontend-form-builder')).toBe(denial(REASONS.agent));
     expect(start('frontend', 'frontend-form-builder', b)).toBe(denial(REASONS.noTeam));
   });
 
