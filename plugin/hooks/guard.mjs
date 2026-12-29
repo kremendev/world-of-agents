@@ -72,6 +72,8 @@ export const REASONS = Object.freeze({
   env: 'World of Agents guard: this command names a .env or .envrc file, and the team never reads those.',
   input: 'World of Agents guard: this call could not be checked, so it is denied.',
   team: 'World of Agents guard: no World of Agents team is set up on this PC, so no agent may start. Type /woa:start in this project.',
+  missing:
+    "World of Agents guard: this project's team has no specialist of that name. The hall's Team page shows who is in it; do the work yourself, and tell the user.",
   noTeam:
     'World of Agents guard: this project has no team of its own yet, so no specialist may start. Type /woa:start-write in this project, or press Give this project its own team in the pane.',
   broken:
@@ -79,9 +81,9 @@ export const REASONS = Object.freeze({
   folder:
     'World of Agents guard: this command names the World of Agents folder (~/.world-of-agents), which only Dima changes.',
   model:
-    "World of Agents guard: the team's models are set in its agent files, so an Agent call may not choose one.",
+    "World of Agents guard: the team's models are set in its agent files, so an Agent call may not choose one. Make the same call again without `model`.",
   isolation:
-    'World of Agents guard: an agent runs here or in a worktree, never remotely or in an isolation the guard does not know.',
+    'World of Agents guard: an agent runs here or in a worktree, never remotely or in an isolation the guard does not know. Make the same call again without `isolation`.',
   edit: 'World of Agents guard: the Lead/PM edits BACKLOG.md at the project root and, in plan mode, its plan file, and nothing else.',
   main: "World of Agents guard: this session's main agent is not the Lead/PM, so it may not start agents or edit files. The project setup names the Lead as the main agent: type /woa:start, then start a new session once it is written. Or turn World of Agents off for this project.",
   woa: 'World of Agents guard: that file is in the World of Agents folder (~/.world-of-agents), which only Dima changes.',
@@ -154,6 +156,9 @@ function checkAgent(input, here) {
     const specialist = isGuildLead(input.agent_type) && call.subagent_type.startsWith(TEAM_PREFIX);
     if (specialist && here.status === 'none') return denial(REASONS.noTeam);
     if (specialist && here.status === 'broken') return denial(REASONS.broken);
+    // v5.3.1: a name nobody in the project's team has says so. Another guild's specialist keeps the table's reason.
+    const inTeam = specialistsHere(here).some((p) => `${TEAM_PREFIX}${p.id}` === call.subagent_type);
+    if (specialist && !inTeam) return denial(REASONS.missing);
     return denial(REASONS.agent);
   }
   return switchedOff(here, call.subagent_type) ? denial(REASONS.off) : null;

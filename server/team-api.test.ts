@@ -491,7 +491,7 @@ describe('POST /api/team: the specialists (v3.6, per project from v3.9)', () => 
       `.world-of-agents/projects/${keyA}/team/team.json`,
     ]);
     expect(start('frontend', 'frontend-form-builder')).toBeNull();
-    expect(start('backend', 'frontend-form-builder')).toBe(denial(REASONS.agent));
+    expect(start('backend', 'frontend-form-builder')).toBe(denial(REASONS.missing));
     expect(start('frontend', 'frontend-form-builder', b)).toBe(denial(REASONS.noTeam));
   });
 
@@ -523,7 +523,7 @@ describe('POST /api/team: the specialists (v3.6, per project from v3.9)', () => 
     ).toBe(200);
     expect(existsSync(agentFile('review-security-warden'))).toBe(false);
     expect(existsSync(join(libraryDir(home), 'skills', 'owasp-checks.md'))).toBe(true);
-    expect(start('reviewer', 'review-security-warden')).toBe(denial(REASONS.agent));
+    expect(start('reviewer', 'review-security-warden')).toBe(denial(REASONS.missing));
   });
 
   it('switches one off and on: the guard denies it while off, and its agent file never changes (E11)', async () => {

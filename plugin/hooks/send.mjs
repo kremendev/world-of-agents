@@ -89,6 +89,17 @@ const tag = (prompt, name) => prompt.match(new RegExp(`<${name}>([\\w-]{1,100})<
 const STARTS_WITH_TAG = /^<[A-Za-z][\w-]*/;
 
 /**
+ * v5.3.1: text you pasted into the prompt box comes wrapped in a tag of Claude Code's own, `<pasted_content id="f0e1">`,
+ * which can also name a file on your disk (`path="…"`). It is you typing, not a frame: the tags go, whole, and the words stay.
+ */
+const PASTE_TAG = /<\/?pasted_content(?:\s[^>\n]*)?>/g;
+const STARTS_WITH_PASTE = /^\s*<pasted_content\s/;
+const withoutPasteTags = (prompt) =>
+  typeof prompt === 'string' && /<pasted_content\s/.test(prompt)
+    ? prompt.replace(PASTE_TAG, '').trim()
+    : prompt;
+
+/**
  * A background subagent finishing re-prompts the Lead with a `<task-notification>` as if the user typed it
  * (runs 1 and 3). Only its ids and status go on: its <result> is the subagent's full output and
  * <output-file> is a path.
@@ -130,13 +141,14 @@ export function allowlist(p, home = homedir(), project = process.env.CLAUDE_PROJ
   };
   // Who is asking and for which tool, nothing more: its tool_input is the very command or file waiting for you.
   if (p.hook_event_name === 'PermissionRequest') return withoutUndefined(who);
-  const framed = typeof p.prompt === 'string' && STARTS_WITH_TAG.test(p.prompt);
+  const framed =
+    typeof p.prompt === 'string' && STARTS_WITH_TAG.test(p.prompt) && !STARTS_WITH_PASTE.test(p.prompt);
   const out = {
     ...who,
     notification_type: str(p.notification_type, 40),
     source: str(p.source, 40),
     reason: str(p.reason, 40),
-    prompt: framed ? undefined : text(p.prompt, 120, home),
+    prompt: framed ? undefined : text(withoutPasteTags(p.prompt), 120, home),
     task_notification: taskNotification(p.prompt),
     agent_message: agentMessage(p.prompt),
     last_assistant_message: text(p.last_assistant_message, MAX_REPORT, home),

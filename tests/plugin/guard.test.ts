@@ -770,7 +770,7 @@ describe("the project's team (v3.9)", () => {
       expect(at(start(frontend, 'woa-team:frontend-react-dev'), a)).toBeNull();
       // B has a team of its own, with no specialists: a start of A's specialist from B is not in B's table. That is also
       // what a cloned repo gets that turns on another project's woa-team: its files load, the guard reads this project.
-      expect(at(start(frontend, 'woa-team:frontend-react-dev'), b)).toBe(denial(REASONS.agent));
+      expect(at(start(frontend, 'woa-team:frontend-react-dev'), b)).toBe(denial(REASONS.missing));
       expect(at(start(frontend, 'woa-team:frontend-react-dev'), c)).toBe(denial(REASONS.noTeam));
       expect(at(shellOf(reactDev), a)).toBeNull();
       expect(at(shellOf(reactDev), b)).toBe(denial(REASONS.shell));

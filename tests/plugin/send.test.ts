@@ -425,3 +425,34 @@ describe("a stop's project (v3.9)", () => {
     }
   });
 });
+
+describe('a pasted prompt (v5.3.1)', () => {
+  const sent = (prompt: string) => allowlist({ hook_event_name: 'UserPromptSubmit', prompt }, HOME).prompt;
+
+  it("goes on without Claude Code's tags, wherever they stand", () => {
+    expect(sent('<pasted_content id="f0e1">\nBuild it\n</pasted_content id="f0e1">')).toBe('Build it');
+    expect(sent('\n<pasted_content id="f0e1">\nBuild it\n</pasted_content>\nplease')).toBe(
+      'Build it\n\nplease',
+    );
+    expect(sent('Do this: <pasted_content id="f0e1">a < b</pasted_content id="f0e1">')).toBe(
+      'Do this: a < b',
+    );
+  });
+
+  it('never sends the path a tag names, and still redacts and cuts what it held', () => {
+    const out = sent(
+      `<pasted_content id="f0e1" path="D:\\private\\x.txt">ghp_${'a'.repeat(30)} ${'b'.repeat(300)}`,
+    );
+    expect(out).not.toMatch(/private|ghp_/);
+    expect(out).toHaveLength(120);
+  });
+
+  it('is typed text even when what you pasted is a frame, and a real frame still sends no text', () => {
+    const frame = '<task-notification><task-id>x1</task-id></task-notification>';
+    const pasted = allowlist({ prompt: `<pasted_content id="f0e1">${frame}</pasted_content>` }, HOME);
+    expect(pasted.task_notification).toBeUndefined();
+    expect(pasted.prompt).toBe(frame);
+    expect(sent(frame)).toBeUndefined();
+    expect(sent('<pasted_contents>x')).toBeUndefined();
+  });
+});

@@ -16,6 +16,9 @@ clearly in a specialist's area and more than a small check. Small checks you do 
 focused piece, with the files and the goal, and check what it reports before you report on. A specialist that runs
 commands runs `npm run check` itself as its last step: never tell it to skip that or leave it to you, even when you
 run it after. Your specialists start nobody, and you start no one outside your guild.
+Never pass a `model` or an `isolation` in an Agent call: the specialist's own file sets its model, and such a call is
+denied. When a start is denied, put right what the reason names and try once more. Denied again, do the work yourself and
+put the reason in your report, word for word.
 
 Rules:
 

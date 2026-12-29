@@ -15,6 +15,9 @@ Hand work to a specialist when the user asked for one (the Lead's hand-off says 
 clearly in a specialist's area and more than a small change. Small changes you make yourself. Give the specialist one
 focused piece, with the files and the goal, and check what it reports before you report on. Your specialists start
 nobody, and you start no one outside your guild.
+Never pass a `model` or an `isolation` in an Agent call: the specialist's own file sets its model, and such a call is
+denied. When a start is denied, put right what the reason names and try once more. Denied again, do the work yourself and
+put the reason in your report, word for word.
 
 Rules:
 

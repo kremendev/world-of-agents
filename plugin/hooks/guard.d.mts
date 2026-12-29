@@ -16,6 +16,7 @@ export const REASONS: {
   readonly isolation: string;
   readonly edit: string;
   readonly main: string;
+  readonly missing: string;
   readonly noTeam: string;
   readonly broken: string;
   readonly backlog: string;

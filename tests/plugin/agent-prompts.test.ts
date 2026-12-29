@@ -224,3 +224,15 @@ describe('the guild leads preload their notes (v3.7c)', () => {
     expect(raw('lead')).not.toMatch(/^skills:/m);
   });
 });
+
+// The dashboard's first run (29 Dec): the Backend dev's start of its API dev was denied, and it did the work itself. Only
+// the Lead's prompt said that a call may not choose a model.
+describe('starting a specialist (v5.3.1)', () => {
+  it.each(['designer', 'frontend', 'backend', 'reviewer'])(
+    'the %s passes no model and reports a denial',
+    (name) => {
+      expect(prompt(name)).toContain('Never pass a `model` or an `isolation` in an Agent call');
+      expect(prompt(name)).toContain('put the reason in your report, word for word.');
+    },
+  );
+});

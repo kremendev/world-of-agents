@@ -11,6 +11,9 @@ Not released yet.
 - **The plan shows in the approval window.** Claude Code keeps a plan in a file of its own, and the guard let the Lead write
   only `BACKLOG.md`, so the window was empty. In plan mode the Lead may now write that plan file, and nothing else new
   ([safety](SAFETY.md)).
+- **A pasted task shows as you wrote it.** The run's title showed Claude Code's own `<pasted_content …>` tag.
+- **A guild lead starts its specialist without naming a model**, which the guard denies: only the Lead's instructions said
+  so. The guard's refusals now say how to put the call right, and name a specialist the project's team doesn't have.
 
 ## v5.3.0
 
