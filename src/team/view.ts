@@ -78,6 +78,14 @@ export const PRESET_SENTENCE: Record<Preset, string> = {
   edits: 'Reads and changes files. Runs no commands.',
   'edits-and-checks': 'Also runs npm test and npm run check, and no other command.',
 };
+/** v5.4: which model a specialist runs on. Opus is twice Sonnet's API price (ledger.ts's table). */
+export type SpecialistModel = 'sonnet' | 'opus';
+export const modelOf = (p: { model?: 'opus' | undefined }): SpecialistModel => p.model ?? 'sonnet';
+export const MODEL_NAME: Record<SpecialistModel, string> = { sonnet: 'Sonnet', opus: 'Opus' };
+export const MODEL_SENTENCE: Record<SpecialistModel, string> = {
+  sonnet: 'Right for a clear, focused task. The Reviewer checks the work on Opus.',
+  opus: 'For taste and hard judgement. Costs about twice as much at API prices.',
+};
 /** The Design guild runs no commands, as its lead doesn't. */
 export const presetAllowed = (guild: Guild | null, preset: Preset) =>
   !(guild === 'design' && preset === 'edits-and-checks');
@@ -86,7 +94,7 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n ==
 
 /** "Edits files · 3 skills": a specialist's line in the list. */
 export const rowLine = (p: TeamSpecialist) =>
-  `${PRESET_SHORT[p.preset]} · ${plural(p.skills.length, 'skill')}`;
+  `${PRESET_SHORT[p.preset]} · ${plural(p.skills.length, 'skill')}${p.model === 'opus' ? ' · Opus' : ''}`;
 
 const has = (text: string, query: string) => text.toLocaleLowerCase().includes(query);
 const normal = (query: string) => query.trim().toLocaleLowerCase();
@@ -461,6 +469,7 @@ export type SpecialistDraft = {
   role: string;
   preset: Preset;
   skills: string[];
+  model: SpecialistModel;
 };
 
 /** The id a new specialist will get, or '' while its name has none. */

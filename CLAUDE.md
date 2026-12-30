@@ -537,6 +537,9 @@ the HUD's is Dima's approved mockup in docs/v4-build-plan.md. The same rule hold
   while the call's `permission_mode` is `plan`, only a plain `.md` file directly in `~/.claude/plans` (`isPlanFile()`), the
   folder and the file looked at with `lstat`, never through a link. A `plansDirectory` or `CLAUDE_CONFIG_DIR` of the user's
   own isn't followed: there the Lead shows the plan in its answer.
+- A specialist's model (v5.4, Dima, 30 Dec): Sonnet, or Opus where he picked it on the Team page. team.json holds only
+  that pick, `model: 'opus'`, and refuses any other value, `'sonnet'` included, so a team without one stays readable by
+  earlier versions. The guard still denies a `model` in an Agent call: the choice is his, never an agent's.
 - `guard.mjs` is the one hook that answers a tool call, and it only denies: a test runs it over every input and fails on
   any answer but a deny, and another fails on any decision but `deny` in its code. Never make it allow (allow skips the
   permission prompt) and never make it async (an async hook can't block). It fails closed: an unknown caller, an agent type
@@ -950,7 +953,7 @@ The full story, version by version, is `docs/HISTORY.md`: search it for why some
 short: when a version is done, its story goes there.
 
 - **Released:** v5.3.0 (29 Dec 2026), on `main`, one tag for everything since v4.0.1 (Dima); 4.1.0 to 5.2.0 have none.
-- **Prepared, not tagged:** v5.3.1, the Lead's plan file. To prove in the desktop app: a planned milestone shows its plan.
+- **Prepared, not tagged:** v5.4.0, a model for each specialist, with 5.3.1's fixes (the Lead's plan file, pasted tasks).
 - **Released without, so next on Dima's PC:** the full `release:check` (the pane's kit tests can't run in the cloud), and
   proof that an approved note reaches the Lead (docs/before-5.0.md). `npm run dev:refresh` first.
 - **Not built:** a review finding in the prompt box (Dima said yes, 28 Dec); it waits for a PC that runs the kit tests.

@@ -212,7 +212,7 @@ describe('the Team page: what it shows', () => {
     expect(pane).toHaveTextContent('Turns a design into React layouts, styles and design tokens');
     expect(pane).toHaveTextContent('Edits files Reads and changes files. Runs no commands.');
     expect(pane).toHaveTextContent('3 of 5');
-    expect(pane).toHaveTextContent('ModelSonnet, like every specialist');
+    expect(pane).toHaveTextContent('ModelSonnet');
     expect(pane).toHaveTextContent('Started byDesigner');
     expect(pane).toHaveTextContent('Its idwoa-team:design-react-designer');
   });
@@ -415,7 +415,7 @@ describe('the Team page: the specialist form', () => {
       fireEvent.click(within(skills).getByRole('checkbox', { name: new RegExp(`^${name}`) }));
     expect(skills).toHaveTextContent('5 of 5 chosen');
     expect(within(skills).getByRole('checkbox', { name: /^Secret scans/ })).toBeDisabled();
-    expect(screen.getByText('Sonnet, like every specialist')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /^Sonnet/ })).toBeChecked();
 
     await click(screen.getByRole('button', { name: 'Add specialist' }));
     expect(posts).toEqual([
@@ -481,6 +481,24 @@ describe('the Team page: the specialist form', () => {
       },
     ]);
     expect(status()).toHaveTextContent('Saved React dev.');
+  });
+
+  it('puts one on Opus and back: the pick is sent, shown in the list, and left out again for Sonnet (v5.4)', async () => {
+    const posts = hall();
+    await open();
+    await click(screen.getByRole('button', { name: /^React dev/ }));
+    await click(within(details()).getByRole('button', { name: 'Change' }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Opus/ }));
+    await click(screen.getByRole('button', { name: 'Save' }));
+    expect(posts.at(-1)).toMatchObject({ id: 'frontend-react-dev', model: 'opus' });
+    expect(details()).toHaveTextContent('ModelOpus');
+    expect(screen.getByRole('button', { name: /^React dev/ })).toHaveTextContent('2 skills · Opus');
+    await click(within(details()).getByRole('button', { name: 'Change' }));
+    expect(screen.getByRole('radio', { name: /^Opus/ })).toBeChecked();
+    fireEvent.click(screen.getByRole('radio', { name: /^Sonnet/ }));
+    await click(screen.getByRole('button', { name: 'Save' }));
+    expect(posts.at(-1)).not.toHaveProperty('model');
+    expect(details()).toHaveTextContent('ModelSonnet');
   });
 
   it("shows the hall's refusal as text, and keeps the form", async () => {

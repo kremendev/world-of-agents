@@ -6372,6 +6372,8 @@ var GENERATOR = 2;
 var SPECIALIST_ID = /^(design|frontend|backend|review)-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 var SKILL_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 var SPECIALIST_KEYS = ["id", "name", "role", "guild", "preset", "on", "skills"];
+var specialistKeys = (p) => Object.hasOwn(p, "model") ? [...SPECIALIST_KEYS, "model"] : SPECIALIST_KEYS;
+var specialistFields = (p) => Object.fromEntries(specialistKeys(p).map((k) => [k, p[k]]));
 var LINE = /^[\p{L}\p{N} .,()'&/-]+$/u;
 var INJECTED = /^\s*!`/m;
 var INVISIBLE = /[\p{Cc}\p{Cf}]/u;
@@ -6402,13 +6404,14 @@ function specialistsProblem(specialists2, skills) {
   if (!Array.isArray(specialists2) || specialists2.length > MAX_SPECIALISTS) return "specialists";
   const ids = /* @__PURE__ */ new Set();
   for (const p of specialists2) {
-    if (!isObject2(p) || !keysAre(p, SPECIALIST_KEYS)) return "a specialist";
+    if (!isObject2(p) || !keysAre(p, specialistKeys(p))) return "a specialist";
     if (typeof p.id !== "string" || p.id.length > 48 || !SPECIALIST_ID.test(p.id) || ids.has(p.id))
       return "a specialist id";
     if (!GUILDS.includes(p.guild) || !p.id.startsWith(`${p.guild}-`)) return `specialist ${p.id}'s guild`;
     if (!PRESETS.includes(p.preset)) return `specialist ${p.id}'s preset`;
     if (p.guild === "design" && p.preset === "edits-and-checks") return `specialist ${p.id}'s preset`;
     if (typeof p.on !== "boolean") return `specialist ${p.id}'s switch`;
+    if (Object.hasOwn(p, "model") && p.model !== "opus") return `specialist ${p.id}'s model`;
     if (!line(p.name, 40) || !line(p.role, 200)) return `specialist ${p.id}`;
     if (!Array.isArray(p.skills) || p.skills.length > MAX_PRELOADED) return `specialist ${p.id}'s skills`;
     const known = (s) => skills === null ? typeof s === "string" && s.length <= 48 && SKILL_ID.test(s) : skills.has(s);
@@ -6483,7 +6486,7 @@ function buildAgent(p) {
     "---",
     `name: ${quoted(p.id)}`,
     `description: ${quoted(`${p.role}. A specialist in the World of Agents ${guildName(p.guild)} guild, started by its guild lead.`)}`,
-    "model: sonnet",
+    `model: ${p.model === "opus" ? "opus" : "sonnet"}`,
     `tools: ${toolsOf(p)}`,
     ...p.skills.length > 0 ? [`skills: ${quoted(p.skills.join(", "))}`] : [],
     "---",
@@ -6624,7 +6627,8 @@ function specialistChange(specialists2, skill, change) {
       guild: change.guild,
       preset: change.preset,
       on: true,
-      skills: [...change.skills]
+      skills: [...change.skills],
+      ...change.model === void 0 ? {} : { model: change.model }
     });
     entry = { what: "specialist-added", specialist: change.name, guild: GUILD_NAMES[change.guild] };
   } else if (change.action === "change-specialist") {
@@ -6634,6 +6638,8 @@ function specialistChange(specialists2, skill, change) {
     p.role = change.role;
     p.preset = change.preset;
     p.skills = [...change.skills];
+    if (change.model === void 0) delete p.model;
+    else p.model = change.model;
     entry = { what: "specialist-changed", specialist: p.name, guild: GUILD_NAMES[p.guild] };
   } else if (change.action === "delete-specialist") {
     const gone = specialist(change.id);
@@ -6986,7 +6992,7 @@ function writeProjectTeam(home, key, checked, library, texts, notes) {
   const team = {
     version: 3,
     generator: GENERATOR,
-    specialists: checked.specialists.map((p) => Object.fromEntries(SPECIALIST_KEYS.map((k) => [k, p[k]])))
+    specialists: checked.specialists.map(specialistFields)
   };
   const dir = projectTeamDir(home, key);
   writeFiles(dir, team.specialists, skills, texts);
@@ -7457,7 +7463,7 @@ function parseEvent(input) {
 }
 
 // plugin/.claude-plugin/plugin.json
-var version2 = "5.3.1";
+var version2 = "5.4.0";
 
 // src/version.ts
 var VERSION = version2;
@@ -7551,6 +7557,7 @@ var sourceSchema = discriminatedUnion("kind", [
 var keyBodySchema = strictObject({ key: string2().regex(KEY) });
 var keyPostSchema = strictObject({ key: string2().regex(KEY), project: shown(1024) });
 var preset = _enum(PRESETS2);
+var model = literal("opus").optional();
 var noteId = string2().regex(/^[A-Za-z0-9_-]{16}$/);
 var noteAgent = _enum(NOTE_AGENTS2);
 var noteText = string2().min(1).max(MAX_NOTE2 * 2).refine((t) => Array.from(t).length <= MAX_NOTE2);
@@ -7588,14 +7595,16 @@ var teamChangeSchema = discriminatedUnion("action", [
     guild: _enum(GUILDS2),
     role: line2(200),
     preset,
-    skills: preloaded
+    skills: preloaded,
+    model
   }),
   strictObject({
     action: literal("change-specialist"),
     id: specialistId,
     role: line2(200),
     preset,
-    skills: preloaded
+    skills: preloaded,
+    model
   }),
   strictObject({ action: literal("delete-specialist"), id: specialistId }),
   strictObject({ action: literal("switch"), id: specialistId, on: boolean2() }),
@@ -7617,7 +7626,8 @@ var specialistSchema = strictObject({
   guild: _enum(GUILDS2),
   preset: _enum(PRESETS2),
   on: boolean2(),
-  skills: array(skillId).max(MAX_PRELOADED2)
+  skills: array(skillId).max(MAX_PRELOADED2),
+  model
 });
 var skillSchema = strictObject({ id: skillId, name: line2(60), description: described() });
 var specialists = array(specialistSchema).max(GUILDS2.length * MAX_PER_GUILD2);

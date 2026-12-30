@@ -62,6 +62,7 @@ describe('search', () => {
     expect(rowLine({ ...warden, preset: 'edits-and-checks', skills: ['a'] })).toBe(
       'Edits + runs checks · 1 skill',
     );
+    expect(rowLine({ ...warden, model: 'opus' })).toBe('Reads only · 3 skills · Opus');
   });
 });
 
@@ -73,6 +74,7 @@ describe('the refusals agree with the hall', () => {
     guild: 'frontend',
     role: 'Builds forms',
     preset: 'reads',
+    model: 'sonnet',
     skills: [],
     ...more,
   });

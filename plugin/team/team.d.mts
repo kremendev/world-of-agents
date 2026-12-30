@@ -10,6 +10,8 @@ export type Specialist = {
   preset: Preset;
   on: boolean;
   skills: string[];
+  /** v5.4: only when it runs on Opus; without it, Sonnet. */
+  model?: 'opus' | undefined;
 };
 export type Skill = { id: string; name: string; description: string };
 export type Team = { version: 2; generator: number; specialists: Specialist[]; skills: Skill[] };
@@ -44,8 +46,23 @@ export type TeamChange =
   | { action: 'delete-skill'; id: string }
   | { action: 'attach'; specialist: string; skill: string; at?: number }
   | { action: 'detach'; specialist: string; skill: string }
-  | { action: 'add-specialist'; name: string; guild: Guild; role: string; preset: Preset; skills: string[] }
-  | { action: 'change-specialist'; id: string; role: string; preset: Preset; skills: string[] }
+  | {
+      action: 'add-specialist';
+      name: string;
+      guild: Guild;
+      role: string;
+      preset: Preset;
+      skills: string[];
+      model?: 'opus' | undefined;
+    }
+  | {
+      action: 'change-specialist';
+      id: string;
+      role: string;
+      preset: Preset;
+      skills: string[];
+      model?: 'opus' | undefined;
+    }
   | { action: 'delete-specialist'; id: string }
   | { action: 'switch'; id: string; on: boolean };
 export type ChangeEntry =

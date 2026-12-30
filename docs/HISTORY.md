@@ -516,3 +516,7 @@ mode, and the minimum Claude Code version is 2.1.312, the oldest measured with t
 21. v5.3.1, prepared on 29 Dec 2026. The dashboard's first plan came up empty in the approval window: plan mode keeps the
     plan in `~/.claude/plans`, and the guard denied the Lead that file. Dima said yes to the loosening. The permission mode
     in the hook's input ties it to planning, so in every other mode the rule is as it was.
+
+22. v5.4.0, prepared on 30 Dec 2026 while the dashboard was being built with 5.3.1. Dima doubted Sonnet for the React
+    designer; its first design was plain mostly because it had the three short starter skills and none of the new ones.
+    With them it did much better, so the model is a choice to compare, not a new default.

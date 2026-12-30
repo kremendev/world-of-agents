@@ -19,6 +19,9 @@ import {
   PRESET_LONG,
   PRESET_SENTENCE,
   PRESET_SHORT,
+  MODEL_NAME,
+  MODEL_SENTENCE,
+  modelOf,
   presetAllowed,
   plural,
   rowLine,
@@ -87,7 +90,16 @@ export function SpecialistsTab({
           actions.focus(ids.details);
         }}
         onAdd={() =>
-          setDraft({ mode: 'add', id: '', name: '', guild: null, role: '', preset: 'reads', skills: [] })
+          setDraft({
+            mode: 'add',
+            id: '',
+            name: '',
+            guild: null,
+            role: '',
+            preset: 'reads',
+            skills: [],
+            model: 'sonnet',
+          })
         }
       />
     );
@@ -105,6 +117,7 @@ export function SpecialistsTab({
             role: d.role,
             preset: d.preset,
             skills: d.skills,
+            ...(d.model === 'opus' ? { model: d.model } : {}),
           }
         : {
             action: 'change-specialist' as const,
@@ -112,6 +125,7 @@ export function SpecialistsTab({
             role: d.role,
             preset: d.preset,
             skills: d.skills,
+            ...(d.model === 'opus' ? { model: d.model } : {}),
           };
     const said = d.mode === 'add' ? `Added specialist ${d.name}.` : `Saved ${d.name}.`;
     if (await actions.send(change, said)) {
@@ -192,6 +206,7 @@ export function SpecialistsTab({
                   role: current.role,
                   preset: current.preset,
                   skills: [...current.skills],
+                  model: modelOf(current),
                 })
               }
             />
@@ -401,7 +416,7 @@ function SpecialistDetails({
       <dl className="tp-facts">
         <div>
           <dt>Model</dt>
-          <dd>Sonnet, like every specialist</dd>
+          <dd>{MODEL_NAME[modelOf(p)]}</dd>
         </div>
         <div>
           <dt>Started by</dt>
@@ -622,9 +637,26 @@ function SpecialistForm({
         </div>
       </fieldset>
 
-      <p className="tp-model">
-        <span>Model</span> <span className="tp-muted">Sonnet, like every specialist</span>
-      </p>
+      <fieldset className="tp-field">
+        <legend>Model</legend>
+        <div className="tp-cards tp-cards-2">
+          {(['sonnet', 'opus'] as const).map((model) => (
+            <label key={model} className="tp-card tp-choice">
+              <input
+                type="radio"
+                name={`${own}-model`}
+                value={model}
+                checked={draft.model === model}
+                onChange={() => set({ model })}
+              />
+              <span>
+                <span className="tp-card-title">{MODEL_NAME[model]}</span>
+                <span className="tp-card-text">{MODEL_SENTENCE[model]}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       {refusals.length > 0 && (
         <ul id={`${own}-refusals`} className="tp-refusals">

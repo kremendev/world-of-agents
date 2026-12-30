@@ -97,6 +97,8 @@ export const keyBodySchema = z.strictObject({ key: z.string().regex(KEY) });
 export const keyPostSchema = z.strictObject({ key: z.string().regex(KEY), project: shown(1024) });
 
 const preset = z.enum(PRESETS);
+/** v5.4: a specialist's model is written only when it is Opus; without it, Sonnet. */
+const model = z.literal('opus').optional();
 /** v3.7: a note's or a proposal's id, 12 random bytes as base64url, and its guild lead. */
 const noteId = z.string().regex(/^[A-Za-z0-9_-]{16}$/);
 const noteAgent = z.enum(NOTE_AGENTS);
@@ -151,6 +153,7 @@ export const teamChangeSchema = z.discriminatedUnion('action', [
     role: line(200),
     preset,
     skills: preloaded,
+    model,
   }),
   z.strictObject({
     action: z.literal('change-specialist'),
@@ -158,6 +161,7 @@ export const teamChangeSchema = z.discriminatedUnion('action', [
     role: line(200),
     preset,
     skills: preloaded,
+    model,
   }),
   z.strictObject({ action: z.literal('delete-specialist'), id: specialistId }),
   z.strictObject({ action: z.literal('switch'), id: specialistId, on: z.boolean() }),
@@ -203,6 +207,7 @@ const specialistSchema = z.strictObject({
   preset: z.enum(PRESETS),
   on: z.boolean(),
   skills: z.array(skillId).max(MAX_PRELOADED),
+  model,
 });
 const skillSchema = z.strictObject({ id: skillId, name: line(60), description: described() });
 

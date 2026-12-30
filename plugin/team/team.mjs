@@ -59,6 +59,13 @@ const SKILL_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** A specialist's keys in version 2 (v3.6), in the order team.json is written. */
 const SPECIALIST_KEYS = ['id', 'name', 'role', 'guild', 'preset', 'on', 'skills'];
 /**
+ * v5.4: a specialist runs on Sonnet unless Dima picked Opus for it on the Team page. Only that pick is written, as
+ * `model: 'opus'`, so a team without one is byte for byte what earlier versions wrote and read. No other value passes:
+ * an Agent call still can't choose a model (guard.mjs).
+ */
+const specialistKeys = (p) => (Object.hasOwn(p, 'model') ? [...SPECIALIST_KEYS, 'model'] : SPECIALIST_KEYS);
+const specialistFields = (p) => Object.fromEntries(specialistKeys(p).map((k) => [k, p[k]]));
+/**
  * A name, role or description goes into YAML frontmatter, so it may hold letters, digits, spaces and a little
  * punctuation, and nothing that could start a new key, a comment or a quote: no colon, no line break, no #.
  */
@@ -112,13 +119,14 @@ function specialistsProblem(specialists, skills) {
   if (!Array.isArray(specialists) || specialists.length > MAX_SPECIALISTS) return 'specialists';
   const ids = new Set();
   for (const p of specialists) {
-    if (!isObject(p) || !keysAre(p, SPECIALIST_KEYS)) return 'a specialist';
+    if (!isObject(p) || !keysAre(p, specialistKeys(p))) return 'a specialist';
     if (typeof p.id !== 'string' || p.id.length > 48 || !SPECIALIST_ID.test(p.id) || ids.has(p.id))
       return 'a specialist id';
     if (!GUILDS.includes(p.guild) || !p.id.startsWith(`${p.guild}-`)) return `specialist ${p.id}'s guild`;
     if (!PRESETS.includes(p.preset)) return `specialist ${p.id}'s preset`;
     if (p.guild === 'design' && p.preset === 'edits-and-checks') return `specialist ${p.id}'s preset`;
     if (typeof p.on !== 'boolean') return `specialist ${p.id}'s switch`;
+    if (Object.hasOwn(p, 'model') && p.model !== 'opus') return `specialist ${p.id}'s model`;
     if (!line(p.name, 40) || !line(p.role, 200)) return `specialist ${p.id}`;
     if (!Array.isArray(p.skills) || p.skills.length > MAX_PRELOADED) return `specialist ${p.id}'s skills`;
     const known = (s) =>
@@ -160,7 +168,7 @@ export function upgrade(team) {
 const canonical = (team) => ({
   version: 2,
   generator: GENERATOR,
-  specialists: team.specialists.map((p) => Object.fromEntries(SPECIALIST_KEYS.map((k) => [k, p[k]]))),
+  specialists: team.specialists.map(specialistFields),
   skills: team.skills.map((s) => ({ id: s.id, name: s.name, description: s.description })),
 });
 
@@ -239,7 +247,7 @@ export function buildAgent(p) {
     '---',
     `name: ${quoted(p.id)}`,
     `description: ${quoted(`${p.role}. A specialist in the World of Agents ${guildName(p.guild)} guild, started by its guild lead.`)}`,
-    'model: sonnet',
+    `model: ${p.model === 'opus' ? 'opus' : 'sonnet'}`,
     `tools: ${toolsOf(p)}`,
     ...(p.skills.length > 0 ? [`skills: ${quoted(p.skills.join(', '))}`] : []),
     '---',
@@ -490,6 +498,7 @@ function specialistChange(specialists, skill, change) {
       preset: change.preset,
       on: true,
       skills: [...change.skills],
+      ...(change.model === undefined ? {} : { model: change.model }),
     });
     entry = { what: 'specialist-added', specialist: change.name, guild: GUILD_NAMES[change.guild] };
   } else if (change.action === 'change-specialist') {
@@ -500,6 +509,8 @@ function specialistChange(specialists, skill, change) {
     p.role = change.role;
     p.preset = change.preset;
     p.skills = [...change.skills];
+    if (change.model === undefined) delete p.model;
+    else p.model = change.model;
     entry = { what: 'specialist-changed', specialist: p.name, guild: GUILD_NAMES[p.guild] };
   } else if (change.action === 'delete-specialist') {
     // Its skills stay in the team. A run of it under way finishes; the guard denies the next start.
@@ -1066,7 +1077,7 @@ export function writeProjectTeam(home, key, checked, library, texts, notes) {
   const team = {
     version: 3,
     generator: GENERATOR,
-    specialists: checked.specialists.map((p) => Object.fromEntries(SPECIALIST_KEYS.map((k) => [k, p[k]]))),
+    specialists: checked.specialists.map(specialistFields),
   };
   const dir = projectTeamDir(home, key);
   writeFiles(dir, team.specialists, skills, texts);

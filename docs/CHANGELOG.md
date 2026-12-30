@@ -4,9 +4,16 @@ What each version brought from v3 on, newest first. Every release since then als
 [release-notes](release-notes).
 The [README](../README.md) describes the current version only.
 
-## v5.3.1
+## v5.4.0
 
 Not released yet.
+
+- **Sonnet or Opus for each specialist**, chosen on the Team page. Sonnet stays the start, and an Agent call still can't
+  choose a model. A project with a specialist on Opus needs v5.4.0 or later: an earlier version reads its team as broken.
+
+## v5.3.1
+
+Came with v5.4.0, no tag of its own.
 
 - **The plan shows in the approval window.** Claude Code keeps a plan in a file of its own, and the guard let the Lead write
   only `BACKLOG.md`, so the window was empty. In plan mode the Lead may now write that plan file, and nothing else new

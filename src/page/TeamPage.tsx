@@ -216,6 +216,7 @@ export function TeamPage({
         role: '',
         preset: 'reads',
         skills: [],
+        model: 'sonnet',
       });
     } else {
       setSkillDraft(null);

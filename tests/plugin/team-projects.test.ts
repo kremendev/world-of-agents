@@ -625,3 +625,38 @@ describe('v3.10: the library rules', () => {
     });
   });
 });
+
+describe("a specialist's model (v5.4)", () => {
+  it('goes on disk as Opus alone, reaches the agent file, survives other changes, and leaves no trace on Sonnet', () => {
+    const home = mkdtempSync(join(tmpdir(), 'woa-model-'));
+    const folder = mkdtempSync(join(tmpdir(), 'woa-model-project-'));
+    try {
+      giveOwnTeam(home, folder, 'empty', 1);
+      const key = projectOf(folder)!.key;
+      const dir = projectTeamDir(home, key);
+      const json = () => readFileSync(join(dir, 'team.json'), 'utf8');
+      const agent = () => readFileSync(join(dir, 'agents', 'design-react-designer.md'), 'utf8');
+      changeProject(home, key, { action: 'add-starter' }, 2);
+      const [before, agentBefore] = [json(), agent()];
+      const p = readProjectTeam(home, key)!.specialists.find((s) => s.id === 'design-react-designer')!;
+      const change = {
+        action: 'change-specialist' as const,
+        id: p.id,
+        role: p.role,
+        preset: p.preset,
+        skills: p.skills,
+      };
+      changeProject(home, key, { ...change, model: 'opus' }, 3);
+      expect(agent()).toContain('\nmodel: opus\n');
+      expect(json().match(/"model"/g)).toHaveLength(1);
+      changeProject(home, key, { action: 'switch', id: p.id, on: false }, 4);
+      changeProject(home, key, { action: 'detach', specialist: p.id, skill: p.skills[0]! }, 5);
+      expect(agent()).toContain('\nmodel: opus\n');
+      changeProject(home, key, { action: 'switch', id: p.id, on: true }, 6);
+      changeProject(home, key, change, 7);
+      expect([json(), agent()]).toEqual([before, agentBefore]);
+    } finally {
+      for (const d of [home, folder]) rmSync(d, { recursive: true, force: true, maxRetries: 5 });
+    }
+  });
+});

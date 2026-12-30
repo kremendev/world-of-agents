@@ -12,7 +12,7 @@ A minute later in the same run:
 
 ![Close in on the Library, where the Reviewer, a hooded skeleton, reads the Backend dev's server.js at its desk by a candle, the bookshelves behind it. The Reviewer's card is open: Skeleton, model Opus, reading, its task and its read-only tools, with Follow and Show in Activity.](docs/media/live-review.png)
 
-This README describes v5.3.1. What each version changed is in the [changelog](docs/CHANGELOG.md).
+This README describes v5.4.0. What each version changed is in the [changelog](docs/CHANGELOG.md).
 
 ## What you need
 
@@ -32,7 +32,7 @@ One line in a terminal, two short commands in Claude Code, once per project.
 In a terminal (on Windows, Git Bash), in the project's folder. Use an existing project, or a new folder with `git init` run in it: in our tests the desktop app applied the project's Manual mode only in a git repository.
 
 ```bash
-claude plugin marketplace add kremendev/world-of-agents#v5.3.1 && claude plugin install woa@world-of-agents --scope local
+claude plugin marketplace add kremendev/world-of-agents#v5.4.0 && claude plugin install woa@world-of-agents --scope local
 ```
 
 `woa` holds the short commands and brings World of Agents with it. `claude plugin list` shows both; neither may say `Scope: user`. If one does, run `claude plugin uninstall <its name>@world-of-agents --scope user` and install it again in each project.
@@ -102,7 +102,7 @@ The four guild leads (Designer, Frontend dev, Backend dev, Reviewer) can hand fo
 
 On the Team page (**Open Team page** in the pane):
 
-- **Specialists:** add one with a name, a guild, one line of what it does and what it may do (Reads only, Edits files, or Edits files and runs checks: `npm test` and `npm run check`, no other command), up to 5 skills, always on Sonnet. Change it, delete it, or switch it off: its guild lead can't start it until you switch it on again.
+- **Specialists:** add one with a name, a guild, one line of what it does and what it may do (Reads only, Edits files, or Edits files and runs checks: `npm test` and `npm run check`, no other command), up to 5 skills, and its model: Sonnet, or Opus, which costs about twice as much at API prices. Only you choose it, never an agent. Change it, delete it, or switch it off: its guild lead can't start it until you switch it on again.
 - **Skills:** **+ Add a skill** on the Library tab takes one from your Claude skills (`~/.claude/skills`), from a GitHub link to one SKILL.md, by pasting a whole SKILL.md, or by writing one. The first three end on one check screen: the whole text with its flags, what its header held that the library leaves out, the files it names that don't come along, what it costs every time a specialist that has it starts, and any reason it can't be added. What is saved is exactly the text you saw. A skill from GitHub can be checked for an update, which shows the differences line by line before you take them.
 - A skill's text may be up to 20,000 characters, and a specialist's skills 40,000 together.
 - **Notes:** a guild lead, or the Lead, may end a report with one proposed note, a fact about the project worth remembering. Nothing is written until you approve it on the Notes tab; an approved note reaches that agent at the start of its later runs, the Lead at the start of a session.
@@ -140,7 +140,7 @@ When a new version comes out, in a terminal (Git Bash), with the new version's t
 
 ```bash
 claude plugin marketplace remove world-of-agents
-claude plugin marketplace add kremendev/world-of-agents#v5.3.1
+claude plugin marketplace add kremendev/world-of-agents#v5.4.0
 claude plugin install woa@world-of-agents --scope local   # in each project folder
 ```
 
