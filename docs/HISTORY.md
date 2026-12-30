@@ -521,5 +521,5 @@ mode, and the minimum Claude Code version is 2.1.312, the oldest measured with t
     designer; its first design was plain mostly because it had the three short starter skills and none of the new ones.
     With them it did much better, so the model is a choice to compare, not a new default.
     The same day its `wada-colors` stayed old after he had replaced it in the library: the path it reported was the desktop
-    app's own folder of his account's skills. The agent file named the skill without `woa-team:`; generator 3 adds it. Not
-    seen in a real run yet: a specialist loading the project's text while the account has one of the same name.
+    app's own folder of his account's skills. The agent file named the skill without `woa-team:`; generator 3 adds it.
+    Seen in his run that evening: the React designer named `woa-team:wada-colors` and the project's own team folder.
