@@ -80,7 +80,7 @@ describe('the frontmatter parses back as exactly the team data (3.6e)', () => {
         description: `${p.role}. A specialist in the World of Agents ${p.guild.charAt(0).toUpperCase()}${p.guild.slice(1)} guild, started by its guild lead.`,
         model: 'sonnet',
         tools: 'Read, Grep, Glob',
-        skills: p.skills.join(', '),
+        skills: p.skills.map((id) => `woa-team:${id}`).join(', '),
       });
     }
   });
@@ -92,10 +92,10 @@ describe('the frontmatter parses back as exactly the team data (3.6e)', () => {
     }
   });
 
-  it('a lone skill whose id is digits stays a string in the skills line', () => {
+  it('a lone skill whose id is digits stays a string in the skills line, with the team prefix', () => {
     const p = team.specialists[0]!;
     expect(p.skills).toEqual(['2024']);
-    expect((parse(front(buildAgent(p))) as { skills: unknown }).skills).toBe('2024');
+    expect((parse(front(buildAgent(p))) as { skills: unknown }).skills).toBe('woa-team:2024');
   });
 });
 

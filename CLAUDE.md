@@ -540,6 +540,9 @@ the HUD's is Dima's approved mockup in docs/v4-build-plan.md. The same rule hold
 - A specialist's model (v5.4, Dima, 30 Dec): Sonnet, or Opus where he picked it on the Team page. team.json holds only
   that pick, `model: 'opus'`, and refuses any other value, `'sonnet'` included, so a team without one stays readable by
   earlier versions. The guard still denies a `model` in an Agent call: the choice is his, never an agent's.
+- A specialist's `skills:` line names each skill as `woa-team:<id>` (v5.4, generator 3). A bare id can also be a skill of
+  the user's Claude account, which the desktop app loads beside ours: on 30 Dec the React designer got the account's older
+  `wada-colors` in every start, whatever the library held.
 - `guard.mjs` is the one hook that answers a tool call, and it only denies: a test runs it over every input and fails on
   any answer but a deny, and another fails on any decision but `deny` in its code. Never make it allow (allow skips the
   permission prompt) and never make it async (an async hook can't block). It fails closed: an unknown caller, an agent type

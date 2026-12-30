@@ -10,6 +10,9 @@ Not released yet.
 
 - **Sonnet or Opus for each specialist**, chosen on the Team page. Sonnet stays the start, and an Agent call still can't
   choose a model. A project with a specialist on Opus needs v5.4.0 or later: an earlier version reads its team as broken.
+- **A specialist loads the project's own skill.** Its file now names each skill with the team's prefix, `woa-team:`. Without
+  it, a skill of the same name in your Claude account could be loaded instead. After updating, type `/woa:start-write` in
+  each project with a team: it rewrites only the generated files.
 
 ## v5.3.1
 

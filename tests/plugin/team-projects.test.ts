@@ -142,7 +142,7 @@ describe("the guard's view of a project (projectTeamOf)", () => {
     expect(projectTeamOf(home, undefined).status).toBe('none');
     const { project } = giveOwnTeam(home, folder, 'empty', NOW);
     const own = projectTeamOf(home, folder);
-    expect(own).toEqual({ status: 'own', team: { version: 3, generator: 2, specialists: [] } });
+    expect(own).toEqual({ status: 'own', team: { version: 3, generator: 3, specialists: [] } });
     writeFileSync(join(projectTeamDir(home, project.key), 'team.json'), '{"version":3}');
     expect(projectTeamOf(home, folder).status).toBe('broken');
   });

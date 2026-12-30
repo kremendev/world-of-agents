@@ -6368,7 +6368,7 @@ var MAX_TEXT = 2e4;
 var MAX_DESCRIPTION = 1024;
 var MAX_SPECIALIST_TEXT = 4e4;
 var PRESETS = Object.freeze(["reads", "edits", "edits-and-checks"]);
-var GENERATOR = 2;
+var GENERATOR = 3;
 var SPECIALIST_ID = /^(design|frontend|backend|review)-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 var SKILL_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 var SPECIALIST_KEYS = ["id", "name", "role", "guild", "preset", "on", "skills"];
@@ -6488,7 +6488,9 @@ function buildAgent(p) {
     `description: ${quoted(`${p.role}. A specialist in the World of Agents ${guildName(p.guild)} guild, started by its guild lead.`)}`,
     `model: ${p.model === "opus" ? "opus" : "sonnet"}`,
     `tools: ${toolsOf(p)}`,
-    ...p.skills.length > 0 ? [`skills: ${quoted(p.skills.join(", "))}`] : [],
+    // v5.4: with the team's own prefix. A bare id also names a skill of the user's own Claude account, and a real run (30
+    // Dec) loaded that one, an older text, in place of the project's.
+    ...p.skills.length > 0 ? [`skills: ${quoted(p.skills.map((id2) => `woa-team:${id2}`).join(", "))}`] : [],
     "---",
     "",
     `You are the ${p.name}, a specialist in the World of Agents ${guildName(p.guild)} guild: ${p.role}.`,

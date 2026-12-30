@@ -52,7 +52,7 @@ export const PRESETS = Object.freeze(['reads', 'edits', 'edits-and-checks']);
  * The version of the generated text (v3.6, E9): raise it whenever buildAgent() or buildSkill() writes anything
  * different, so the pane can say a team's files are older (team-check.mjs). team.test.ts pins the text to it.
  */
-export const GENERATOR = 2;
+export const GENERATOR = 3;
 /** A specialist's id starts with its guild, so the hall and the pane can place it without reading the file. */
 const SPECIALIST_ID = /^(design|frontend|backend|review)-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SKILL_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -249,7 +249,9 @@ export function buildAgent(p) {
     `description: ${quoted(`${p.role}. A specialist in the World of Agents ${guildName(p.guild)} guild, started by its guild lead.`)}`,
     `model: ${p.model === 'opus' ? 'opus' : 'sonnet'}`,
     `tools: ${toolsOf(p)}`,
-    ...(p.skills.length > 0 ? [`skills: ${quoted(p.skills.join(', '))}`] : []),
+    // v5.4: with the team's own prefix. A bare id also names a skill of the user's own Claude account, and a real run (30
+    // Dec) loaded that one, an older text, in place of the project's.
+    ...(p.skills.length > 0 ? [`skills: ${quoted(p.skills.map((id) => `woa-team:${id}`).join(', '))}`] : []),
     '---',
     '',
     `You are the ${p.name}, a specialist in the World of Agents ${guildName(p.guild)} guild: ${p.role}.`,

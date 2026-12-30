@@ -520,3 +520,6 @@ mode, and the minimum Claude Code version is 2.1.312, the oldest measured with t
 22. v5.4.0, prepared on 30 Dec 2026 while the dashboard was being built with 5.3.1. Dima doubted Sonnet for the React
     designer; its first design was plain mostly because it had the three short starter skills and none of the new ones.
     With them it did much better, so the model is a choice to compare, not a new default.
+    The same day its `wada-colors` stayed old after he had replaced it in the library: the path it reported was the desktop
+    app's own folder of his account's skills. The agent file named the skill without `woa-team:`; generator 3 adds it. Not
+    seen in a real run yet: a specialist loading the project's text while the account has one of the same name.
