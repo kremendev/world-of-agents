@@ -956,6 +956,10 @@ short: when a version is done, its story goes there.
 - **Not built:** a review finding in the prompt box (Dima said yes, 28 Dec); it waits for a PC that runs the kit tests.
 - **Idea (Dima, 29 Dec):** a security test before a release, for the Security warden: the project's own tests against its
   own local app, never another site.
+- **Idea (Dima, 30 Dec):** a reminder to start a new session once a milestone is closed and the session has grown big. Two
+  halves: the Lead says it when it closes a milestone in `BACKLOG.md`, after checking that what the next one needs is
+  written there; the pane shows one line when the Lead's last answer read a lot of context (the counts the ledger already
+  gets, a number and never text). It only reminds: it never starts, clears or compacts a session.
 - **Waiting for files:** the raised-hand clip, in `D:\Dev\assets\world-of-agents\tripo\raise-hand\`.
 
 Working rules that came out of it:
